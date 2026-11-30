@@ -17,6 +17,7 @@ export class MassBrowserTracksView extends BrowserViewBase {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
       return;
     }
+    this.loading = true;
     const collectionData = this.collectionData as mediaCardTracksData;
     if (collectionData.dynamic) {
       await this.getDynamicPlaylistTracks();
@@ -24,6 +25,7 @@ export class MassBrowserTracksView extends BrowserViewBase {
     } else {
       await this.getSimilarTracks();
     }
+    this.loading = false;
     this.setHiddenElements();
     if (collectionData.dynamic) {
       this._enqueue_buttons = this._enqueue_buttons.filter((button) => {

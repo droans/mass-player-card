@@ -24,11 +24,13 @@ export class MassBrowserPlaylistView extends BrowserViewBase {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
       return;
     }
+    this.loading = true;
     const tracks = await this.browserActions.actionGetPlaylistTracks(
       this.collectionData.media_content_id,
       this.activePlayer.entity_id,
     );
     this.tracks = tracks.response.tracks;
+    this.loading = false;
     let dur = 0;
     this.tracks.forEach((track) => {
       dur += track.duration ?? 0;
