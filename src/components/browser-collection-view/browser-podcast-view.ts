@@ -15,29 +15,26 @@ export class MassBrowserPodcastView extends BrowserViewBase {
   @state() private podcastMetadata?: getPodcastServiceResponse;
 
   // Ask HA to return the episodes in the podcast
-  public getTracks() {
+  public async getTracks() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
       return;
     }
-    void this.browserActions
-      .actionGetPodcastEpisodes(
-        this.collectionData.media_content_id,
-        this.activePlayer.entity_id,
-      )
-      .then((resp) => {
-        if (!this.podcastMetadata) {
-          this.tracks = resp.response.episodes;
-        }
-        const tracks = resp.response.episodes.map((track) => {
-          track.media_image =
-            track.media_image.length > 0 ? track.media_image : img;
-          return track;
-        });
-        this.tracks = tracks;
-      });
+    const resp = await this.browserActions.actionGetPodcastEpisodes(
+      this.collectionData.media_content_id,
+      this.activePlayer.entity_id,
+    );
+    if (!this.podcastMetadata) {
+      this.tracks = resp.response.episodes;
+    }
     const img = this.collectionData.media_image;
+    const tracks = resp.response.episodes.map((track) => {
+      track.media_image =
+        track.media_image.length > 0 ? track.media_image : img;
+      return track;
+    });
+    this.tracks = tracks;
     this.setHiddenElements();
-    void this.getPodcastMetadata();
+    await this.getPodcastMetadata();
   }
   public async getPodcastMetadata() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {

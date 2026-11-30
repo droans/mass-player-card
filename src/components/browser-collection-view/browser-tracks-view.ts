@@ -13,16 +13,16 @@ export class MassBrowserTracksView extends BrowserViewBase {
   @query("#collection-artists") private artistsElement?: HTMLElement;
   // Ask HA to return the tracks in the album
 
-  public getTracks() {
+  public async getTracks() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
       return;
     }
     const collectionData = this.collectionData as mediaCardTracksData;
     if (collectionData.dynamic) {
-      void this.getDynamicPlaylistTracks();
-      void this.getDynamicPlaylistMetadata();
+      await this.getDynamicPlaylistTracks();
+      await this.getDynamicPlaylistMetadata();
     } else {
-      void this.getSimilarTracks();
+      await this.getSimilarTracks();
     }
     this.setHiddenElements();
     if (collectionData.dynamic) {
