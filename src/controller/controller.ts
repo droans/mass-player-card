@@ -325,7 +325,7 @@ export class MassCardController {
   }
   private _throwMAUserError() {
     const hassUser = this.hass!.user.id;
-    const userConfig = typeof this.config!.user;
+    const userConfig = this.config!.user;
     const formattedConfig =
       typeof userConfig === "string" ? userConfig : JSON.stringify(userConfig);
     const eventDetail = {
