@@ -1,10 +1,18 @@
 /* eslint-disable no-console */
-import { ExtendedHass, QueueItems } from "../const/types";
 import {
   getQueueItemsServiceData,
   getQueueItemsServiceResponse,
   getQueueItemsServiceSchema,
 } from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
+import {
+  getInfoWSResponseSchema,
+  getInfoWSServiceSchema,
+} from "mass-queue-types/packages/mass_queue/ws/get_info";
+import {
+  getImageWSServiceResponse,
+  getImageWSServiceSchema,
+} from "../const/actions";
+import { ExtendedHass, QueueItems } from "../const/types";
 
 export default class QueueActions {
   private _hass!: ExtendedHass;
@@ -117,19 +125,44 @@ export default class QueueActions {
       entity_id: entityId,
     });
   }
-  async getLocalImage(url: string) {
-    if (typeof url != "string") {
-      return "";
+  async getMediaImage(
+    mediaUri: string,
+    forceDownload = false,
+    entityIdOrConfigEntryId: string,
+  ): Promise<string> {
+    const configEntry = entityIdOrConfigEntryId.includes(".")
+      ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
+      : entityIdOrConfigEntryId;
+    const data: getImageWSServiceSchema = {
+      type: "mass_queue/get_image",
+      config_entry_id: configEntry,
+      media_uri: mediaUri,
+      force_download: forceDownload,
+    };
+    const resp = await this.hass.callWS<getImageWSServiceResponse>(data);
+    if (resp.status) {
+      return resp.image;
     }
-    try {
-      const result = await this.hass.callWS({
-        type: "mass_queue/download_and_encode_image",
-        url,
-      });
-      return result;
-    } catch (error) {
-      console.error("Error getting image", error);
-      return "";
+    throw new Error(`No image found for URI ${mediaUri}`);
+  }
+  private async getPlayerMassQueueConfigEntry(
+    entityId: string,
+  ): Promise<string> {
+    const info = await this.actionGetPlayerInfo(entityId);
+    if (!info) {
+      throw new Error(
+        `Unable to find Music Assistant Queue Actions integration for ${entityId}!`,
+      );
     }
+    return info.entries.mass_queue;
+  }
+  async actionGetPlayerInfo(
+    entityId: string,
+  ): Promise<getInfoWSResponseSchema | null> {
+    const data: getInfoWSServiceSchema = {
+      type: "mass_queue/get_info",
+      entity_id: entityId,
+    };
+    return await this.hass.callWS(data);
   }
 }

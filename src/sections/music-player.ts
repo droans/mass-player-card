@@ -199,17 +199,17 @@ export class MusicPlayerCard extends LitElement {
   private async generatePlaylistData(
     playlist: MediaLibraryItem,
   ): Promise<PlaylistDialogItem> {
+    const imgs = await asyncImageURLWithFallback(
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+      this.controller.hass!,
+      playlist.uri,
+      this.activeEntity.entity_id,
+      Thumbnail.PLAYLIST,
+      this.cardConfig?.proxy_all_artwork,
+    );
     return {
       name: playlist.name,
-      image: await asyncImageURLWithFallback(
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        this.controller.hass!,
-        playlist.image ?? ``,
-        Thumbnail.PLAYLIST,
-        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-        this.controller.config!.download_local,
-        this.cardConfig?.proxy_all_artwork,
-      ),
+      image: imgs,
       uri: playlist.uri,
     };
   }
