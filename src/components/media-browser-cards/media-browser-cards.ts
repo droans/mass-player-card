@@ -5,16 +5,20 @@ import "./media-card";
 
 import { mediaCardData, MediaCardItem } from "../../const/types";
 
-import { jsonMatch } from "../../utils/utility";
-import { literal } from "lit/static-html.js";
-import { EnqueueOptions } from "../../const/enums";
-import { CardEnqueueService, CardSelectedService } from "../../const/actions";
-import styles from "./media-browser-cards-styles";
-import { consume } from "@lit/context";
-import { IconsContext } from "../../const/context";
-import { Icons } from "../../const/icons";
 import { flow } from "@lit-labs/virtualizer/layouts/flow.js";
 import { grid } from "@lit-labs/virtualizer/layouts/grid.js";
+import { consume } from "@lit/context";
+import { literal } from "lit/static-html.js";
+import {
+  CardEnqueueService,
+  CardSelectedService,
+  GoToArtistService,
+  GoToDynamicPlaylistService,
+} from "../../const/actions";
+import { IconsContext } from "../../const/context";
+import { EnqueueOptions } from "../../const/enums";
+import { Icons } from "../../const/icons";
+import styles from "./media-browser-cards-styles";
 
 export type SectionType = "favorite" | "recent" | "recommendation" | "search";
 
@@ -35,6 +39,10 @@ export class MediaBrowserCards extends LitElement {
     mediaId: string,
     mediaTitle: string,
   ) => void;
+  @property({ attribute: false })
+  public onGoToArtistAction!: GoToArtistService;
+  @property({ attribute: false })
+  public onGoToDynamicPlaylistAction!: GoToDynamicPlaylistService;
   @property({ attribute: "section-type", type: String })
   public sectionType!: SectionType | "drill";
   @property({ attribute: "hide-drilldown", type: Boolean })
@@ -49,8 +57,7 @@ export class MediaBrowserCards extends LitElement {
 
   @property({ attribute: false })
   public set cards(cards: MediaCardItem[]) {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    if (!cards || jsonMatch(cards, this._cards)) {
+    if (cards == this._cards) {
       return;
     }
     this._cards = cards;
@@ -83,6 +90,8 @@ export class MediaBrowserCards extends LitElement {
         .config=${card}
         .onSelectAction=${this.onItemSelected}
         .onEnqueueAction=${this.onEnqueue}
+        .onGoToArtistAction=${this.onGoToArtistAction}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylistAction}
         direction="${this.direction}"
         ${queueable}
       ></mpc-browser-media-card>
