@@ -210,6 +210,12 @@ export class ActivePlayerController {
   }
 
   private set activeEntityConfig(config: EntityConfig) {
+    if (config === this._activeEntityConfig.value) {
+      return;
+    }
+    const updatedEntityId = config.entity_id;
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const currentEntityId = this.activeEntityConfig?.entity_id;
     this._activeEntityConfig.setValue(config);
     const states = this.hass.states;
     this.activePlayerName = config.name;
@@ -218,13 +224,18 @@ export class ActivePlayerController {
     this.activeEntityID = config.entity_id;
     this.volumeEntityId = config.volume_entity_id;
     this.configController.activeEntityConfig = config;
-    void this.setCanGroupWith();
+    if (updatedEntityId != currentEntityId) {
+      void this.setCanGroupWith();
+    }
   }
   public get activeEntityConfig() {
     return this._activeEntityConfig.value;
   }
 
   public set activeEntityID(entityId: string) {
+    if (entityId == this.activeEntityID) {
+      return;
+    }
     this._activeEntityID.setValue(entityId);
     void this.setQueueInfo();
   }
