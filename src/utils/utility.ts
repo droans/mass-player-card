@@ -184,8 +184,7 @@ export function ensureThumbnail(img: string, hass: UIServicesHass): string {
   // If `img` is a Thumbnail enum, returns the image related to the enum.
   // Otherwise, returns `img`
   if (Object.values(Thumbnail).includes(img as Thumbnail)) {
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    return getThumbnail(hass, img as Thumbnail)!;
+    return getThumbnail(hass, img as Thumbnail);
   }
   return img;
 }

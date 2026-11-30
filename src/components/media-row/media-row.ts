@@ -122,20 +122,15 @@ export class MediaRow extends LitElement {
   }
 
   protected async getTrackImage() {
-    if (!this.hassUIServices || !this.media_item) {
+    if (!this.hassUIServices || !this.media_item || !this.entityConfig) {
       return;
     }
     const track = this.media_item;
-    const mediaImg =
-      track.media_image.length > 0 ? track.media_image : Thumbnail.CLEFT;
-    const locImg = track.local_image_encoded?.length
-      ? track.local_image_encoded
-      : mediaImg;
     const imgs = await asyncImageURLWithFallback(
       this.hassUIServices,
-      locImg,
-      mediaImg,
-      this.cardConfig.download_local,
+      track.media_content_id,
+      this.entityConfig.entity_id,
+      Thumbnail.CLEFT,
       this.cardConfig.proxy_all_artwork,
     );
     this.defaultImageURL = imgs.image_url;
@@ -253,8 +248,10 @@ export class MediaRow extends LitElement {
       this.imgElemErrorCount >= this.maxImgElemErrorCount
     ) {
       this.imagesExhausted = true;
-      this.thumbnailElement.src =
-        getThumbnail(this.hassUIServices, Thumbnail.CLEFT) ?? "";
+      this.thumbnailElement.src = getThumbnail(
+        this.hassUIServices,
+        Thumbnail.CLEFT,
+      );
       return;
     }
     this.thumbnailElement.src = thumb;

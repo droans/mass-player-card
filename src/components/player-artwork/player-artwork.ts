@@ -25,7 +25,10 @@ import {
   UIServicesHass,
 } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
-import { asyncImageURLWithFallback } from "../../utils/thumbnails";
+import {
+  asyncImageURLWithFallback,
+  ImageURLWithFallback,
+} from "../../utils/thumbnails";
 import { delay, jsonMatch, playerHasUpdated } from "../../utils/utility";
 import styles from "./player-artwork-styles";
 
@@ -63,6 +66,7 @@ export class MassPlayerArtwork extends LitElement {
   private _slidesInserted = false;
   private _pushingArtwork = false;
   private _touchActive = false;
+  private imgs!: ImageURLWithFallback;
 
   @consume({ context: activeMediaPlayerContext, subscribe: true })
   public set activePlayer(player: ExtendedHassEntity) {
@@ -274,22 +278,28 @@ export class MassPlayerArtwork extends LitElement {
         fallbacks.push(url);
         void this.updateCarouselImg(
           idx,
-          entityImageLocal,
+          item.media_content_id,
           item.queue_item_id,
           fallbacks,
           true,
+          entityImageLocal,
         );
       } else {
-        void this.updateCarouselImg(idx, url, item.queue_item_id);
+        void this.updateCarouselImg(
+          idx,
+          item.media_content_id,
+          item.queue_item_id,
+        );
       }
     });
   }
   protected async updateCarouselImg(
     index: number,
-    imageUrl: string,
+    mediaContentId: string,
     queueItemId: string,
     fallbacks: string[] = [],
     playing = false,
+    imageUrl?: string,
   ) {
     const element = this.carouselElement?.querySelectorAll("img")[index];
     if (!element) {
@@ -297,28 +307,26 @@ export class MassPlayerArtwork extends LitElement {
     }
     const imgs = await asyncImageURLWithFallback(
       this.hass,
-      imageUrl,
+      mediaContentId,
+      this.activePlayer.entity_id,
       Thumbnail.CLEFT,
-      this.Config.download_local,
       this.Config.proxy_all_artwork,
     );
-    element.src =
-      imgs.image_url.length > 0 ? imgs.image_url : imgs.fallback_url;
+    this.imgs = imgs;
+    if (imageUrl) {
+      element.src = imageUrl;
+    } else {
+      element.src =
+        imgs.image_url.length > 0 ? imgs.image_url : imgs.fallback_url;
+    }
     // eslint-disable-next-line unicorn/prefer-add-event-listener
-    element.onerror = async () => {
-      const urls = [imageUrl, ...fallbacks, Thumbnail.CLEFT];
+    element.onerror = () => {
+      const urls = [imgs.image_url, ...fallbacks, Thumbnail.CLEFT];
       const currentIdx = urls.findIndex((item) => {
         return element.src == item;
       });
       const url = urls[currentIdx + 1] ?? Thumbnail.CLEFT;
-      const imgUrls = await asyncImageURLWithFallback(
-        this.hass,
-        url,
-        Thumbnail.CLEFT,
-        this.Config.download_local,
-        this.Config.proxy_all_artwork,
-      );
-      element.src = imgUrls.image_url;
+      element.src = url;
     };
     element.parentElement?.setAttribute("data-queueitem", queueItemId);
     if (playing) {

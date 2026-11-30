@@ -132,6 +132,7 @@ export class PlayerRow extends LitElement {
     if (ev.target.src == newSource) {
       ev.target.removeEventListener("error", this._renderThumbnailFallback);
     }
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     ev.target.src = newSource ?? "";
   };
   private renderThumbnail() {

@@ -532,7 +532,7 @@ export default class BrowserActions {
     const result = entry.config_entry_id;
     return result;
   }
-  private async getPlayerMassQueueConfigEntry(
+  public async getPlayerMassQueueConfigEntry(
     entityId: string,
   ): Promise<string> {
     const info = await this.actionGetPlayerInfo(entityId);
@@ -543,7 +543,7 @@ export default class BrowserActions {
     }
     return info.entries.mass_queue;
   }
-  private async actionGetPlayerInfo(
+  public async actionGetPlayerInfo(
     entityId: string,
   ): Promise<getInfoWSResponseSchema | null> {
     const data: getInfoWSServiceSchema = {

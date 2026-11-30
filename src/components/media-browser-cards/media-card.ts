@@ -18,6 +18,8 @@ import {
   GoToDynamicPlaylistService,
 } from "../../const/actions";
 import {
+  activeEntityIDContext,
+  configContext,
   hassUIServicesContext,
   IconsContext,
   mediaBrowserConfigContext,
@@ -37,6 +39,7 @@ import {
 
 import styles from "./media-card-styles";
 
+import { Config } from "../../config/config";
 import {
   HIDDEN_BUTTON_VALUE,
   MediaBrowserConfig,
@@ -72,13 +75,22 @@ export class MediaCard extends LitElement {
   @state() private _thumbnail?: string;
 
   public _hassUI?: UIServicesHass;
+
   @consume({
     context: mediaBrowserHiddenElementsConfigContext,
     subscribe: true,
   })
   private hide!: MediaBrowserHiddenElementsConfig;
+  @consume({
+    context: activeEntityIDContext,
+    subscribe: true,
+  })
+  private activeEntityId?: string;
+  @consume({ context: configContext, subscribe: true })
+  private cardConfig?: Config;
 
-  @query("#enqueue-dropdown") dropdownElement?: HaDropdownMenuElement;
+  @query("#enqueue-dropdown")
+  dropdownElement?: HaDropdownMenuElement;
 
   public onSelectAction!: CardSelectedService;
 
@@ -112,20 +124,27 @@ export class MediaCard extends LitElement {
   }
 
   private async getThumbnail() {
-    if (!this.hassUI || !this.config) {
+    if (!this.hassUI || !this.config || !this.activeEntityId) {
       return;
     }
     if (this._thumbnail && this._fallback) {
       return;
     }
-    const thumbs = await asyncImageURLWithFallback(
+    const data = this.config.data;
+    if (data.type == "item" || data.type == "section" || !this.cardConfig) {
+      this._thumbnail = this.config.thumbnail;
+      this._fallback = this.config.fallback;
+      return;
+    }
+    const imgs = await asyncImageURLWithFallback(
       this.hassUI,
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      this.config.thumbnail ?? Thumbnail.DISC,
+      data.media_content_id,
+      this.activeEntityId,
       Thumbnail.DISC,
+      this.cardConfig.proxy_all_artwork,
     );
-    this._thumbnail = thumbs.image_url;
-    this._fallback = thumbs.fallback_url;
+    this._thumbnail = imgs.image_url;
+    this._fallback = imgs.fallback_url;
   }
 
   @consume({ context: mediaBrowserConfigContext, subscribe: true })

@@ -141,19 +141,14 @@ export class MassPlaylistTrackRow extends LitElement {
   }
 
   private async getTrackImage() {
-    if (!this.browserController || this.hasThumbnails()) {
+    if (!this.activeEntityId || this.hasThumbnails()) {
       return;
     }
-    const locImg = this.track.local_image_encoded?.length
-      ? this.track.local_image_encoded
-      : undefined;
-    const mediaImg =
-      this.track.media_image.length > 0 ? this.track.media_image : undefined;
     const imgs = await asyncImageURLWithFallback(
-      this.browserController.hass,
-      locImg ?? ``,
-      mediaImg ?? Thumbnail.CLEFT,
-      this.cardConfig.download_local,
+      this.uiHass,
+      this.track.media_content_id,
+      this.activeEntityId,
+      Thumbnail.CLEFT,
       this.cardConfig.proxy_all_artwork,
     );
     this.defaultImageURL = imgs.image_url;

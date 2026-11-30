@@ -1,10 +1,13 @@
 import { MediaTypes } from "mass-queue-types/packages/music_assistant/types";
+import {
+  getImageWSServiceResponse,
+  getImageWSServiceSchema,
+} from "../const/actions";
 import { DarkModeThumbnails, LightModeThumbnails } from "../const/common";
 import { Thumbnail } from "../const/enums";
 import { Icons } from "../const/icons";
 import { getSearchMediaButtons } from "../const/media-browser";
 import { UIServicesHass } from "../const/types";
-import { CheckURLResult, getUrlAccessibility } from "./url";
 
 export interface ImageURLWithFallback {
   image_url: string;
@@ -13,27 +16,28 @@ export interface ImageURLWithFallback {
 
 export async function asyncImageURLWithFallback(
   hass: UIServicesHass,
-  imageURL: string,
-  fallback: string,
-  downloadLocal = true,
+  mediaUri: string,
+  entityIdOrConfigEntryId: string,
+  fallback: Thumbnail,
   proxyAll = false,
 ): Promise<ImageURLWithFallback> {
-  fallback = Object.values(Thumbnail).includes(fallback as Thumbnail)
-    ? (getThumbnail(hass, fallback as Thumbnail) ?? "")
-    : await encodeImageIfLocal(hass, fallback, proxyAll);
-  if ((downloadLocal || proxyAll) && !imageURL.startsWith("/api/")) {
-    imageURL = await encodeImageIfLocal(hass, imageURL, proxyAll);
-  }
+  const mediaImage = await getMediaImage(
+    hass,
+    mediaUri,
+    entityIdOrConfigEntryId,
+    proxyAll,
+  );
+  const encodedFallback = getThumbnail(hass, fallback);
   return {
-    image_url: imageURL,
-    fallback_url: fallback,
+    image_url: mediaImage,
+    fallback_url: encodedFallback,
   };
 }
 
 export function getThumbnail(
   hass: UIServicesHass | undefined,
   thumbnail: Thumbnail,
-): string | undefined {
+): string {
   if (!hass) {
     return LightModeThumbnails[thumbnail];
   }
@@ -56,39 +60,37 @@ export function getMediaTypeSvg(
 
 export async function encodeImageIfLocal(
   hass: UIServicesHass,
-  imageURL: string,
+  mediaUri: string,
+  entityIdOrConfigEntryId: string,
   proxyAll: boolean,
 ): Promise<string> {
-  if (!proxyAll) {
-    const accessible = getUrlAccessibility(imageURL);
-    if (accessible == CheckURLResult.NOT_URL) {
-      return "";
-    }
-    if (accessible == CheckURLResult.ACCESSIBLE) {
-      return imageURL;
-    }
-  }
-  return await getLocalImage(hass, imageURL);
+  return await getMediaImage(hass, mediaUri, entityIdOrConfigEntryId, proxyAll);
 }
 
-async function getLocalImage(
+async function getMediaImage(
   hass: UIServicesHass,
-  url: string,
-): Promise<string> {
-  if (typeof url != "string") {
-    return "";
+  mediaUri: string,
+  entityIdOrConfigEntryId: string,
+  forceDownload = false,
+) {
+  const _entityConfigEntryData = entityIdOrConfigEntryId.startsWith(
+    `media_player.`,
+  )
+    ? { entity_id: entityIdOrConfigEntryId }
+    : { config_entry_id: entityIdOrConfigEntryId };
+  const data: getImageWSServiceSchema = {
+    type: "mass_queue/get_image",
+    media_uri: mediaUri,
+    force_download: forceDownload,
+    ..._entityConfigEntryData,
+  };
+  const resp = await hass.callWS<getImageWSServiceResponse>(data);
+  if (resp.status) {
+    return resp.image;
   }
-  try {
-    const result: string = await hass.callWS({
-      type: "mass_queue/download_and_encode_image",
-      url,
-    });
-    return result;
-  } catch (error) {
-    // eslint-disable-next-line no-console
-    console.error(`Error getting image: ${url}`, error);
-    return "";
-  }
+  throw new Error(
+    `No image found for URI ${mediaUri}: ${JSON.stringify(resp)}`,
+  );
 }
 
 export function getTrackFallbackImg(
@@ -98,7 +100,7 @@ export function getTrackFallbackImg(
   fallbackImg?: string,
   thumbnail: Thumbnail = Thumbnail.CLEFT,
 ): string {
-  const thumb = getThumbnail(hass, thumbnail) as string;
+  const thumb = getThumbnail(hass, thumbnail);
   const fallback = fallbackImg?.length ? fallbackImg : thumb;
   const defaultImg = defaultImgURL.length > 0 ? defaultImgURL : fallback;
   if (currentURL == "" || currentURL == document.location.href) {

@@ -46,10 +46,10 @@ import {
   getThumbnail,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
+import { jsonMatch } from "../../utils/utility";
 import "../lit-virtualizer/lit-virtualizer";
 import "../marquee-text/marquee-text";
 import "./browser-collection-track-row";
-import { jsonMatch } from "../../utils/utility";
 
 export class BrowserViewBase extends LitElement {
   protected _collectionData?: mediaCardCollectionType | undefined;
@@ -178,14 +178,18 @@ export class BrowserViewBase extends LitElement {
     // Implemented by components
   }
   protected async getCollectionImage() {
-    if (!this.hassUIServices || !this.collectionData) {
+    if (
+      !this.hassUIServices ||
+      !this.collectionData ||
+      !this.activeEntityConf
+    ) {
       return;
     }
     const imgs = await asyncImageURLWithFallback(
       this.hassUIServices,
-      this.collectionData.media_image,
+      this.collectionData.media_content_id,
+      this.activeEntityConf.entity_id,
       Thumbnail.PLAYLIST,
-      this.cardConfig.download_local,
       this.cardConfig.proxy_all_artwork,
     );
     this.collectionImageURL =
@@ -341,10 +345,7 @@ export class BrowserViewBase extends LitElement {
   protected _renderImageFallback = (event_: Event) => {
     // eslint-disable-next-line unicorn/prevent-abbreviations
     const ev_ = event_ as HTMLImageElementEvent;
-    ev_.target.src = getThumbnail(
-      this.hassUIServices,
-      Thumbnail.PLAYLIST,
-    ) as string;
+    ev_.target.src = getThumbnail(this.hassUIServices, Thumbnail.PLAYLIST);
     ev_.target.removeEventListener("error", this._renderImageFallback);
   };
   protected renderImage(): TemplateResult {

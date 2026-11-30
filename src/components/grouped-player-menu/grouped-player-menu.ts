@@ -131,7 +131,7 @@ export class MassCardPlayerSelector extends LitElement {
       this.playersHass.states[entityConfig.entity_id]?.attributes;
     const locImg = attributes?.entity_picture_local;
     const nonLocImg = attributes?.entity_picture;
-    const fallback = getThumbnail(this.uiHass, Thumbnail.HEADPHONES) as string;
+    const fallback = getThumbnail(this.uiHass, Thumbnail.HEADPHONES);
     const currentSource = event_.target.src;
     event_.target.src =
       currentSource == locImg ? (nonLocImg ?? fallback) : fallback;
