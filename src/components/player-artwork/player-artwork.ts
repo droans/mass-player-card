@@ -122,7 +122,7 @@ export class MassPlayerArtwork extends LitElement {
   };
 
   private onSwipe = (idx: number) => {
-    if (!this.queue?.length) {
+    if (!this.queue?.length || idx == -1) {
       return;
     }
     this.queue[idx].playing = true;
