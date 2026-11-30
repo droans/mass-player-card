@@ -352,7 +352,6 @@ export class MediaCard extends LitElement {
       </ha-dropdown-item>
     `;
   }
-  protected renderEnqueueMenu(): TemplateResult {
   protected renderCardMenu(): TemplateResult {
     if (!this._enqueueButtons?.length || !this.renderDropdown) {
       return html``;
