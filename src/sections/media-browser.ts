@@ -57,6 +57,7 @@ import {
   mediaCardPlaylistData,
   mediaCardServiceData,
   mediaCardTracksData,
+  MediaItemMetadata,
   MediaRecommendationSection,
   newMediaBrowserItemsConfig,
   UIServicesHass,
@@ -392,6 +393,67 @@ export class MediaBrowser extends LitElement {
     this.mediaType = selection as ConfigMediaTypes;
     this.setActiveCards();
   };
+  private findImageFromMetadata(
+    metadata: MediaItemMetadata | null,
+  ): string | undefined {
+    if (!metadata) {
+      return;
+    }
+    const images = metadata.images;
+    if (!images?.length) {
+      return;
+    }
+    const accessibleImages = images.filter((img) => {
+      return img.path && img.remotely_accessible;
+    });
+    if (accessibleImages.length > 0) {
+      return accessibleImages[0].path;
+    }
+    return images[0].path;
+  }
+  private onGoToArtist = async (
+    data: mediaCardAlbumData | mediaCardServiceData,
+  ) => {
+    if (!this.browserController) {
+      return;
+    }
+    const albumData = await this.browserController.actions.actionGetAlbumData(
+      data.media_content_id,
+      this.activeEntityConfig.entity_id,
+    );
+    const artists = albumData.response.artists;
+    if (artists.length === 0) {
+      return;
+    }
+    const artist = artists[0];
+    const uri = artist.uri;
+    const img = this.findImageFromMetadata(
+      artist.metadata as MediaItemMetadata,
+    );
+    if (!uri || !img) {
+      return;
+    }
+    const artistData: mediaCardArtistData = {
+      type: "artist",
+      media_content_id: uri,
+      media_image: img,
+      media_title: artist.name,
+    };
+    this.browserController.activeArtistCollectionData = artistData;
+  };
+  private onGoToDynamicPlaylist = (data: mediaCardTracksData) => {
+    if (!this.browserController) {
+      return;
+    }
+    const playlistData: mediaCardTracksData = {
+      type: "tracks",
+      media_content_id: data.media_content_id,
+      media_image: data.media_image,
+      media_title: data.media_title,
+      dynamic: true,
+    };
+    this.browserController.activeTracksCollectionData = playlistData;
+  };
   private onEnqueue = (
     data: mediaCardPlaylistData,
     enqueue: EnqueueOptions,
@@ -400,7 +462,7 @@ export class MediaBrowser extends LitElement {
       return;
     }
     const contentId: string = data.media_content_id;
-    const contentType = "playlist";
+    const contentType = data.type;
     const user = this.browserController.massUser;
     void this.browserController.actions.actionEnqueueMedia(
       this.activeEntityConfig.entity_id,
@@ -807,6 +869,8 @@ export class MediaBrowser extends LitElement {
             .onSelectAction=${this.onSelect}
             .onDrillAction=${this.onDrillDown}
             .cards=${rec.items}
+            .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+            .onGoToArtistAction=${this.onGoToArtist}
             section-type="recommendation"
             id=${rec.title}
           ></mpc-browser-cards>
@@ -823,6 +887,8 @@ export class MediaBrowser extends LitElement {
           .onEnqueueAction=${this.onEnqueue}
           .onSelectAction=${this.onSelect}
           .cards=${this.drillCards}
+          .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+          .onGoToArtistAction=${this.onGoToArtist}
           section-type="drill"
         ></mpc-browser-cards>
       </div>
@@ -847,6 +913,8 @@ export class MediaBrowser extends LitElement {
         .onEnqueueAction=${this.onEnqueue}
         .onSelectAction=${this.onSelect}
         .onDrillAction=${this.onDrillDown}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+        .onGoToArtistAction=${this.onGoToArtist}
       ></mpc-browser-cards>
     `;
   }
@@ -860,6 +928,8 @@ export class MediaBrowser extends LitElement {
             section-type="search"
             hide-drilldown
             .cards=${[]}
+            .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+            .onGoToArtistAction=${this.onGoToArtist}
             skeleton
           ></mpc-browser-cards>
         </div>
@@ -897,6 +967,8 @@ export class MediaBrowser extends LitElement {
           .onSelectAction=${this.onSelect}
           .onDrillAction=${this.onDrillDown}
           .cards=${this.recentsCards}
+          .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+          .onGoToArtistAction=${this.onGoToArtist}
           section-type="recent"
         ></mpc-browser-cards>
       </div>
@@ -921,6 +993,8 @@ export class MediaBrowser extends LitElement {
           .onSelectAction=${this.onSelect}
           .onDrillAction=${this.onDrillDown}
           .cards=${this.favoriteCards}
+          .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+          .onGoToArtistAction=${this.onGoToArtist}
           section-type="favorite"
         ></mpc-browser-cards>
       </div>

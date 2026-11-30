@@ -1,4 +1,6 @@
 import { getArtistTracksServiceData } from "mass-queue-types/packages/mass_queue/actions/get_artist_tracks";
+import { getPlaylistServiceData } from "mass-queue-types/packages/mass_queue/actions/get_playlist";
+import { getPlaylistTracksServiceData } from "mass-queue-types/packages/mass_queue/actions/get_playlist_tracks";
 import {
   Album,
   Artist,
@@ -9,9 +11,14 @@ import {
   Track,
 } from "mass-queue-types/packages/mass_queue/utils";
 import { EnqueueOptions } from "./enums";
-import { mediaCardData } from "./types";
-import { getPlaylistTracksServiceData } from "mass-queue-types/packages/mass_queue/actions/get_playlist_tracks";
-import { getPlaylistServiceData } from "mass-queue-types/packages/mass_queue/actions/get_playlist";
+import {
+  mediaCardAlbumData,
+  mediaCardArtistData,
+  mediaCardData,
+  mediaCardPlaylistData,
+  mediaCardServiceData,
+  mediaCardTracksData,
+} from "./types";
 
 export type QueueService = (queue_item_id: string) => void;
 export type QueueItemSelectedService = (queue_item_id: string) => void;
@@ -32,6 +39,17 @@ export type BrowserItemSelectedService = (
 export type CardSelectedService = (
   data: mediaCardData,
   target: HTMLElement,
+) => void;
+
+export type GoToArtistService = (
+  data: mediaCardAlbumData | mediaCardServiceData,
+) => Promise<void>;
+export type GoToDynamicPlaylistService = (
+  data:
+    | mediaCardAlbumData
+    | mediaCardArtistData
+    | mediaCardPlaylistData
+    | mediaCardTracksData,
 ) => void;
 
 export type CardEnqueueService = (

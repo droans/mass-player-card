@@ -11,10 +11,13 @@ import { html } from "lit/static-html.js";
 
 import "../menu-button/menu-button";
 
-import { CardEnqueueService, CardSelectedService } from "../../const/actions";
 import {
-  activeEntityConfigContext,
-  EntityConfig,
+  CardEnqueueService,
+  CardSelectedService,
+  GoToArtistService,
+  GoToDynamicPlaylistService,
+} from "../../const/actions";
+import {
   hassUIServicesContext,
   IconsContext,
   mediaBrowserConfigContext,
@@ -22,7 +25,6 @@ import {
 } from "../../const/context";
 import {
   getEnqueueButtons,
-  getSearchMediaButtons,
   SHOW_ARTIST_SUBTITLE_SECTIONS,
 } from "../../const/media-browser";
 import {
@@ -44,8 +46,11 @@ import { HaDropdownMenuElement } from "../../const/elements";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
 import { HaDropdownEventData, HTMLImageElementEvent } from "../../const/events";
 import { Icons } from "../../const/icons";
-import { asyncImageURLWithFallback } from "../../utils/thumbnails";
-import { jsonMatch } from "../../utils/utility";
+import {
+  asyncImageURLWithFallback,
+  getThumbnail,
+} from "../../utils/thumbnails";
+import { getTranslation } from "../../utils/translations";
 
 @customElement("mpc-browser-media-card")
 export class MediaCard extends LitElement {
@@ -55,12 +60,18 @@ export class MediaCard extends LitElement {
   @property({ type: Boolean, attribute: "skeleton" }) skeleton = false;
   @property({ type: String, attribute: "size" }) size!: "medium" | "large";
   @property({ attribute: false }) onEnqueueAction!: CardEnqueueService;
+  public onGoToArtistAction?: GoToArtistService;
+  @property({ attribute: false })
+  @property({ attribute: false })
+  public onGoToDynamicPlaylistAction?: GoToDynamicPlaylistService;
 
-  @state() code!: TemplateResult;
   @state() renderDropdown = false;
+  @state() private _icons!: Icons;
+  @state() private _sectionConfig!: MediaBrowserConfig;
+  @state() private _config!: MediaCardItem;
+  @state() private _thumbnail?: string;
 
-  @consume({ context: hassUIServicesContext, subscribe: true })
-  public hassUI?: UIServicesHass;
+  public _hassUI?: UIServicesHass;
   @consume({
     context: mediaBrowserHiddenElementsConfigContext,
     subscribe: true,
@@ -71,28 +82,29 @@ export class MediaCard extends LitElement {
 
   public onSelectAction!: CardSelectedService;
 
-  private _search_buttons!: ListItems;
-  private _firstLoaded = false;
-  private _icons!: Icons;
-  private _sectionConfig!: MediaBrowserConfig;
-  private _play = false;
-  private _config!: MediaCardItem;
-  private _entityConfig!: EntityConfig;
   private timeout?: number;
   private holdDelayMs = 500;
   private _enqueueButtons?: ListItems;
-  private _thumbnail?: string;
   private _fallback?: string;
 
-  public set config(config: MediaCardItem | undefined) {
-    if (!config) {
+  @consume({ context: hassUIServicesContext, subscribe: true })
+  public set hassUI(hass: UIServicesHass | undefined) {
+    if (!hass) {
       return;
     }
-    if (jsonMatch(this._config, config)) {
+    this._hassUI = hass;
+    void this.getThumbnail();
+    this.updateHiddenElements();
+  }
+  public get hassUI() {
+    return this._hassUI;
+  }
+  public set config(config: MediaCardItem | undefined) {
+    if (!config || this._config == config) {
       return;
     }
     this._config = config;
-    this.generateCode();
+    // this.generateCode();
     void this.getThumbnail();
   }
   public get config() {
@@ -103,9 +115,13 @@ export class MediaCard extends LitElement {
     if (!this.hassUI || !this.config) {
       return;
     }
+    if (this._thumbnail && this._fallback) {
+      return;
+    }
     const thumbs = await asyncImageURLWithFallback(
       this.hassUI,
-      this.config.thumbnail,
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      this.config.thumbnail ?? Thumbnail.DISC,
       Thumbnail.DISC,
     );
     this._thumbnail = thumbs.image_url;
@@ -114,41 +130,48 @@ export class MediaCard extends LitElement {
 
   @consume({ context: mediaBrowserConfigContext, subscribe: true })
   public set sectionConfig(config: MediaBrowserConfig | undefined) {
-    if (jsonMatch(this._sectionConfig, config) || !config) {
+    if (!config || config == this.sectionConfig) {
       return;
     }
     this._sectionConfig = config;
-    this.updateHiddenElements();
-    this.generateCode();
+    // this.generateCode();
   }
   public get sectionConfig() {
     return this._sectionConfig;
   }
   @consume({ context: IconsContext, subscribe: true })
   public set Icons(icons: Icons | undefined) {
-    if (jsonMatch(this._icons, icons) || !icons) {
+    if (!icons) {
       return;
     }
     this._icons = icons;
+    this.updateHiddenElements();
   }
   public get Icons() {
     return this._icons;
   }
 
-  @consume({ context: activeEntityConfigContext, subscribe: true })
-  public set entityConfig(config: EntityConfig | undefined) {
-    if (jsonMatch(this._entityConfig, config) || !config) {
-      return;
+  private canGoToArtist(): boolean {
+    if (!this.config || !this.onGoToArtistAction) {
+      return false;
     }
-    this._entityConfig = config;
-    this.updateHiddenElements();
-    if (this.hassUI && this.Icons) {
-      this._search_buttons = getSearchMediaButtons(this.Icons, this.hassUI);
-    }
-    this.generateCode();
+    const isAlbum = this.config.data.type == "album";
+    const isTrack =
+      this.config.data.type == "service" &&
+      this.config.data.media_content_type == "track";
+    return isAlbum || isTrack;
   }
-  public get entityConfig() {
-    return this._entityConfig;
+  private canGoToDynamicPlaylist(): boolean {
+    if (!this.config || !this.onGoToDynamicPlaylistAction) {
+      return false;
+    }
+    const itemType = this.config.data.type;
+    return (
+      itemType == "album" ||
+      itemType == "artist" ||
+      itemType == "playlist" ||
+      itemType == "tracks"
+    );
   }
 
   private subtitlesEnabled(): boolean {
@@ -180,14 +203,48 @@ export class MediaCard extends LitElement {
     });
     this._enqueueButtons = options;
   }
+  private goToArtist() {
+    if (!this.onGoToArtistAction) {
+      return;
+    }
+    if (
+      this.config?.data.type == "album" ||
+      this.config?.data.type == "service"
+    ) {
+      void this.onGoToArtistAction(this.config.data);
+    }
+  }
+  private goToDynamicPlaylist() {
+    if (!this.onGoToDynamicPlaylistAction) {
+      return;
+    }
+    const data = this.config?.data;
+    if (
+      data?.type == "album" ||
+      data?.type == "artist" ||
+      data?.type == "playlist" ||
+      data?.type == "tracks"
+    ) {
+      this.onGoToDynamicPlaylistAction(data);
+    }
+  }
   private onEnqueueSelect = (event_: HaDropdownEventData) => {
     event_.stopPropagation();
     if (this.skeleton) {
       return;
     }
     const target = event_.detail;
-    const value = target.item.value as unknown as EnqueueOptions;
-    this.onEnqueueAction(this._config.data, value);
+    const value = target.item.value;
+    if (value == "go_to_dynamic_playlist") {
+      this.goToDynamicPlaylist();
+    } else if (value == "go_to_artist") {
+      this.goToArtist();
+    } else {
+      this.onEnqueueAction(
+        this._config.data,
+        value as unknown as EnqueueOptions,
+      );
+    }
   };
   private onHold = () => {
     if (this.dropdownElement) {
@@ -196,7 +253,8 @@ export class MediaCard extends LitElement {
     }
     this.removePointerEvents();
     this.renderDropdown = true;
-    this.generateCode();
+    this.updateEnqueueButtons();
+    // this.generateCode();
   };
   private onPointerMove = () => {
     this.timeout = undefined;
@@ -256,11 +314,50 @@ export class MediaCard extends LitElement {
       </ha-dropdown-item>
     `;
   }
+  protected renderGoToDynamicPlaylistMenuItem(): TemplateResult {
+    if (!this.Icons || !this.canGoToDynamicPlaylist()) {
+      return html``;
+    }
+    const translation = getTranslation(
+      `player.label.go_to_dynamic_playlist`,
+      this.hassUI,
+    );
+    return html`
+      <ha-dropdown-item class="enqueue" value="go_to_dynamic_playlist">
+        <ha-svg-icon
+          class="icon"
+          slot="icon"
+          .path=${this.Icons.PLAYLIST}
+        ></ha-svg-icon>
+        ${translation}
+      </ha-dropdown-item>
+    `;
+  }
+  protected renderGoToArtistMenuItem(): TemplateResult {
+    if (!this.Icons || !this.canGoToArtist()) {
+      return html``;
+    }
+    const translation = getTranslation(
+      `player.label.go_to_artist`,
+      this.hassUI,
+    );
+    return html`
+      <ha-dropdown-item class="enqueue" value="go_to_artist">
+        <ha-svg-icon
+          class="icon"
+          slot="icon"
+          .path=${this.Icons.ARTIST}
+        ></ha-svg-icon>
+        ${translation}
+      </ha-dropdown-item>
+    `;
+  }
   protected renderEnqueueMenu(): TemplateResult {
+  protected renderCardMenu(): TemplateResult {
     if (!this._enqueueButtons?.length || !this.renderDropdown) {
       return html``;
     }
-    const dropdownHtml = this._enqueueButtons.map((button) => {
+    const enqueueHtml = this._enqueueButtons.map((button) => {
       return this.renderEnqueueButton(button);
     });
     return html`
@@ -271,7 +368,8 @@ export class MediaCard extends LitElement {
         open
       >
         <button class="hidden" slot="trigger"></button>
-        ${dropdownHtml}
+        ${enqueueHtml} ${this.renderGoToArtistMenuItem()}
+        ${this.renderGoToDynamicPlaylistMenuItem()}
       </ha-dropdown>
     `;
   }
@@ -285,7 +383,7 @@ export class MediaCard extends LitElement {
     ev.target.removeEventListener("error", this._renderImageFallback);
   };
   protected renderThumbnail() {
-    const img = this._thumbnail;
+    const img = this._thumbnail ?? getThumbnail(this.hassUI, Thumbnail.DISC);
     return html`
       <img
         id="thumbnail-img"
@@ -331,31 +429,34 @@ export class MediaCard extends LitElement {
         <div slot="media" id="media">${this.renderThumbnail()}</div>
         ${this.renderTitle()}
       </wa-card>
-      ${this.renderEnqueueMenu()}
+      ${this.renderCardMenu()}
     `;
   }
-  private generateCode() {
-    if (
-      !this.hassUI ||
-      !this.sectionConfig ||
-      !this.Icons ||
-      !this.entityConfig
-    ) {
-      return;
-    }
-    this.code = html`
+  // private generateCode() {
+  //   if (
+  //     !this.hassUI ||
+  //     !this.sectionConfig ||
+  //     !this.Icons ||
+  //     !this.entityConfig
+  //   ) {
+  //     return;
+  //   }
+  //   this.code = html`
+  //     <div id="container-outer">
+  //       <div id="container">
+  //         ${this.skeleton ? this.generateSkeleton() : this.generateCard()}
+  //       </div>
+  //     </div>
+  //   `;
+  // }
+  protected render() {
+    return html`
       <div id="container-outer">
         <div id="container">
           ${this.skeleton ? this.generateSkeleton() : this.generateCard()}
         </div>
       </div>
     `;
-  }
-  protected render() {
-    return this.code;
-  }
-  protected firstUpdated(): void {
-    this._firstLoaded = true;
   }
   protected shouldUpdate(_changedProperties: PropertyValues): boolean {
     return _changedProperties.size > 0;

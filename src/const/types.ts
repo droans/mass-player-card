@@ -334,3 +334,37 @@ export type UIServicesHass = Pick<
 >;
 
 export type PlayersHass = Pick<ExtendedHass, "states" | "connected">;
+
+interface MediaItemLinkType {
+  type: string;
+  url: string;
+}
+interface MediaItemChapter {
+  position: number;
+  name: string;
+  start: number;
+  end: number | null;
+}
+
+export interface MediaItemMetadata {
+  description: string | null;
+  review: string | null;
+  explicit: boolean | null;
+  images: MediaItemImage[] | null;
+  grouping: string | null;
+  genres: string[] | null;
+  mood: string | null;
+  style: string | null;
+  copyright: string | null;
+  lyrics: string | null;
+  lrc_lyrics: string | null;
+  label: string | null;
+  links: MediaItemLinkType[] | null;
+  performers: string[] | null;
+  preview: string | null;
+  popularity: number | null;
+  release_date: string | null;
+  languages: string[] | null;
+  chapters: MediaItemChapter | null;
+  last_refresh: number | null;
+}
