@@ -210,6 +210,9 @@ export class ActivePlayerController {
   }
 
   private set activeEntityConfig(config: EntityConfig) {
+    if (config === this._activeEntityConfig.value) {
+      return;
+    }
     this._activeEntityConfig.setValue(config);
     const states = this.hass.states;
     this.activePlayerName = config.name;
