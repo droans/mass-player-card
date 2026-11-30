@@ -233,6 +233,9 @@ export class ActivePlayerController {
   }
 
   public set activeEntityID(entityId: string) {
+    if (entityId == this.activeEntityID) {
+      return;
+    }
     this._activeEntityID.setValue(entityId);
     void this.setQueueInfo();
   }
