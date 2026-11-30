@@ -125,6 +125,8 @@ export class MassPlayerArtwork extends LitElement {
     if (!this.queue?.length || idx == -1) {
       return;
     }
+    const currentIdx = this.getActiveIndex();
+    this.queue[currentIdx].playing = false;
     this.queue[idx].playing = true;
     const item = this.queue[idx];
     const mediaContentId = item.media_content_id;
