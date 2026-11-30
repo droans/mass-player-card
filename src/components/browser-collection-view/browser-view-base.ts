@@ -49,6 +49,7 @@ import { getTranslation } from "../../utils/translations";
 import "../lit-virtualizer/lit-virtualizer";
 import "../marquee-text/marquee-text";
 import "./browser-collection-track-row";
+import { jsonMatch } from "../../utils/utility";
 
 export class BrowserViewBase extends LitElement {
   protected _collectionData?: mediaCardCollectionType | undefined;
@@ -124,7 +125,9 @@ export class BrowserViewBase extends LitElement {
   public set hassPlayers(hass: PlayersHass | undefined) {
     if (!this._hass) {
       this._hass = hass;
-      this.getTracks();
+      if (!this.tracks?.length) {
+        void this.getTracks();
+      }
       void this.getCollectionImage();
       return;
     }
@@ -138,7 +141,9 @@ export class BrowserViewBase extends LitElement {
   public set activePlayer(player: ExtendedHassEntity | undefined) {
     if (!this.activePlayer) {
       this._activePlayer = player;
-      this.getTracks();
+      if (!this.tracks?.length) {
+        void this.getTracks();
+      }
       return;
     }
     this._activePlayer = player;
@@ -149,9 +154,13 @@ export class BrowserViewBase extends LitElement {
 
   @property({ attribute: false })
   public set collectionData(data: mediaCardCollectionType | undefined) {
+    if (jsonMatch(this.collectionData, data)) {
+      return;
+    }
     this._collectionData = data;
+    this.tracks = [];
     this.collectionImageURL = data?.media_image ?? ``;
-    this.getTracks();
+    void this.getTracks();
     void this.getCollectionImage();
   }
   public get collectionData() {
@@ -164,7 +173,7 @@ export class BrowserViewBase extends LitElement {
     }
     this.updateEnqueueButtons();
   }
-  protected getTracks() {
+  protected async getTracks() {
     // Implemented by components
   }
   protected async getCollectionImage() {

@@ -71,20 +71,26 @@ export class MassBrowserArtistView extends BrowserViewBase {
   }
 
   // Ask HA to return the tracks in the artist
-  public getTracks() {
+  public async getTracks() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
       return;
     }
-    void this.browserActions
-      .actionGetArtistTopTracks(
-        this.collectionData.media_content_id,
-        this.activePlayer.entity_id,
-      )
-      .then((tracks) => {
-        this.tracks = tracks.response.tracks;
-      });
+    const topTracks = await this.browserActions.actionGetArtistTopTracks(
+      this.collectionData.media_content_id,
+      this.activePlayer.entity_id,
+    );
+    this.tracks = topTracks.response.tracks;
+    if (topTracks.response.tracks.length > 0) {
+      this.tracks = topTracks.response.tracks;
+      return;
+    }
+    const tracks = await this.browserActions.actionGetArtistTracks(
+      this.collectionData.media_content_id,
+      this.activePlayer.entity_id,
+    );
+    this.tracks = tracks.response.tracks;
     this.setHiddenElements();
-    void this.getMetadata();
+    await this.getMetadata();
     this.getArtistAlbums();
     this.getSimilarArtists();
   }

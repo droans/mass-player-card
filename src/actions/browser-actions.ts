@@ -353,7 +353,7 @@ export default class BrowserActions {
     return await this.hass.callWS(data);
   }
   async actionGetArtistTracks(
-    playlistUri: string,
+    artistUri: string,
     entityIdOrConfigEntryId: string,
   ): Promise<getArtistTracksServiceResponse> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
@@ -364,7 +364,7 @@ export default class BrowserActions {
       domain: "mass_queue",
       service: "get_artist_tracks",
       service_data: {
-        uri: playlistUri,
+        uri: artistUri,
         config_entry_id: configEntry,
       },
       return_response: true,
@@ -372,7 +372,7 @@ export default class BrowserActions {
     return await this.hass.callWS(data);
   }
   async actionGetArtistTopTracks(
-    playlistUri: string,
+    artistUri: string,
     entityIdOrConfigEntryId: string,
   ): Promise<getArtistTracksServiceResponse> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
@@ -383,7 +383,7 @@ export default class BrowserActions {
       domain: "mass_queue",
       service: "get_artist_top_tracks",
       service_data: {
-        uri: playlistUri,
+        uri: artistUri,
         config_entry_id: configEntry,
       },
       return_response: true,

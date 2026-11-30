@@ -44,7 +44,7 @@ import { HaDropdownMenuElement } from "../../const/elements";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
 import { HaDropdownEventData, HTMLImageElementEvent } from "../../const/events";
 import { Icons } from "../../const/icons";
-import { getThumbnail } from "../../utils/thumbnails";
+import { asyncImageURLWithFallback } from "../../utils/thumbnails";
 import { jsonMatch } from "../../utils/utility";
 
 @customElement("mpc-browser-media-card")
@@ -81,6 +81,8 @@ export class MediaCard extends LitElement {
   private timeout?: number;
   private holdDelayMs = 500;
   private _enqueueButtons?: ListItems;
+  private _thumbnail?: string;
+  private _fallback?: string;
 
   public set config(config: MediaCardItem | undefined) {
     if (!config) {
@@ -91,9 +93,23 @@ export class MediaCard extends LitElement {
     }
     this._config = config;
     this.generateCode();
+    void this.getThumbnail();
   }
   public get config() {
     return this._config;
+  }
+
+  private async getThumbnail() {
+    if (!this.hassUI || !this.config) {
+      return;
+    }
+    const thumbs = await asyncImageURLWithFallback(
+      this.hassUI,
+      this.config.thumbnail,
+      Thumbnail.DISC,
+    );
+    this._thumbnail = thumbs.image_url;
+    this._fallback = thumbs.fallback_url;
   }
 
   @consume({ context: mediaBrowserConfigContext, subscribe: true })
@@ -260,20 +276,16 @@ export class MediaCard extends LitElement {
     `;
   }
   private _renderImageFallback = (event_: Event) => {
-    const fallback = getThumbnail(
-      this.hassUI,
-      this.config?.fallback ?? Thumbnail.DISC,
-    );
     // eslint-disable-next-line unicorn/prevent-abbreviations
     const ev = event_ as HTMLImageElementEvent;
-    if (fallback == ev.target.src) {
+    if (this._fallback == ev.target.src) {
       ev.target.removeEventListener("error", this._renderImageFallback);
     }
-    ev.target.src = fallback as string;
+    ev.target.src = this._fallback as string;
     ev.target.removeEventListener("error", this._renderImageFallback);
   };
   protected renderThumbnail() {
-    const img = this.config?.thumbnail;
+    const img = this._thumbnail;
     return html`
       <img
         id="thumbnail-img"

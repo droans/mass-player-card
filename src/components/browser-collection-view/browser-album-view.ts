@@ -16,20 +16,17 @@ export class MassBrowserAlbumView extends BrowserViewBase {
   @state() private albumMetadata?: getAlbumServiceResponse;
 
   // Ask HA to return the tracks in the album
-  public getTracks() {
+  public async getTracks() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
       return;
     }
-    void this.browserActions
-      .actionGetAlbumTracks(
-        this.collectionData.media_content_id,
-        this.activePlayer.entity_id,
-      )
-      .then((data) => {
-        this.tracks = data.response.tracks;
-      });
+    const tracks = await this.browserActions.actionGetAlbumTracks(
+      this.collectionData.media_content_id,
+      this.activePlayer.entity_id,
+    );
+    this.tracks = tracks.response.tracks;
     this.setHiddenElements();
-    void this.getMetadata();
+    await this.getMetadata();
   }
   public async getMetadata() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
