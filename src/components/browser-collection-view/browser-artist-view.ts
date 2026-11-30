@@ -80,6 +80,15 @@ export class MassBrowserArtistView extends BrowserViewBase {
       this.activePlayer.entity_id,
     );
     this.tracks = topTracks.response.tracks;
+    if (topTracks.response.tracks.length > 0) {
+      this.tracks = topTracks.response.tracks;
+      return;
+    }
+    const tracks = await this.browserActions.actionGetArtistTracks(
+      this.collectionData.media_content_id,
+      this.activePlayer.entity_id,
+    );
+    this.tracks = tracks.response.tracks;
     this.setHiddenElements();
     await this.getMetadata();
     this.getArtistAlbums();
