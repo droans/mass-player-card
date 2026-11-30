@@ -20,11 +20,13 @@ export class MassBrowserAlbumView extends BrowserViewBase {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
       return;
     }
+    this.loading = true;
     const tracks = await this.browserActions.actionGetAlbumTracks(
       this.collectionData.media_content_id,
       this.activePlayer.entity_id,
     );
     this.tracks = tracks.response.tracks;
+    this.loading = false;
     this.setHiddenElements();
     await this.getMetadata();
   }

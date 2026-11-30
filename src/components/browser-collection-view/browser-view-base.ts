@@ -58,6 +58,7 @@ export class BrowserViewBase extends LitElement {
   protected _browserConfig?: MediaBrowserConfig;
   protected _activeEntityConf?: EntityConfig;
   protected _Icons?: Icons;
+  @state() protected loading = false;
 
   @query("#title") protected titleElement?: HTMLElement;
   @query("#enqueue-button") protected enqueueElement?: HTMLElement;
@@ -416,7 +417,7 @@ export class BrowserViewBase extends LitElement {
   }
 
   protected renderTracks(): TemplateResult {
-    if (!this.tracks) {
+    if (!this.tracks?.length && this.loading) {
       return html`
         <link
           href="https://cdn.jsdelivr.net/npm/beercss@4.0.20/dist/cdn/beer.min.css"
@@ -427,7 +428,7 @@ export class BrowserViewBase extends LitElement {
         </div>
       `;
     }
-    if (this.tracks.length === 0) {
+    if (this.tracks?.length === 0) {
       return this.renderNoTracks();
     }
     return html`

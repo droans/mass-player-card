@@ -19,6 +19,7 @@ export class MassBrowserPodcastView extends BrowserViewBase {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
       return;
     }
+    this.loading = true;
     const resp = await this.browserActions.actionGetPodcastEpisodes(
       this.collectionData.media_content_id,
       this.activePlayer.entity_id,
@@ -33,6 +34,7 @@ export class MassBrowserPodcastView extends BrowserViewBase {
       return track;
     });
     this.tracks = tracks;
+    this.loading = false;
     this.setHiddenElements();
     await this.getPodcastMetadata();
   }
