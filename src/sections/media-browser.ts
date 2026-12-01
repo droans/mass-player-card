@@ -419,6 +419,10 @@ export class MediaBrowser extends LitElement {
     );
     const artists = albumData.response.artists;
     if (artists.length === 0) {
+      const toastData: ShowToastParameters = {
+        message: `Can't go to artist- Artist not found for ${data.type}.`,
+      };
+      fireToast(this, toastData);
       return;
     }
     const artist = artists[0];
@@ -427,6 +431,10 @@ export class MediaBrowser extends LitElement {
       artist.metadata as MediaItemMetadata,
     );
     if (!uri || !img) {
+      const toastData: ShowToastParameters = {
+        message: `Can't go to artist- No artist found for ${data.type}.`,
+      };
+      fireToast(this, toastData);
       return;
     }
     const artistData: mediaCardArtistData = {

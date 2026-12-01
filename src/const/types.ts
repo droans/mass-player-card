@@ -368,3 +368,14 @@ export interface MediaItemMetadata {
   chapters: MediaItemChapter | null;
   last_refresh: number | null;
 }
+
+export interface ShowToastParameters {
+  id?: string;
+  message: string;
+  supportingText?: string;
+  announceMessage?: string;
+  dismiss?: () => void;
+  duration?: number;
+  dismissable?: boolean;
+  bottomOffset?: number;
+}
