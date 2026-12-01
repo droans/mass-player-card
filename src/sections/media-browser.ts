@@ -481,9 +481,9 @@ export class MediaBrowser extends LitElement {
       media_title: artist.name,
     };
   }
-  private onGoToArtist = async (
-    data: mediaCardAlbumData | mediaCardServiceData,
-  ) => {
+  private async _getArtistDataForAlbum(
+    data: mediaCardAlbumData,
+  ): Promise<mediaCardArtistData | undefined> {
     if (!this.browserController) {
       return;
     }
@@ -511,12 +511,24 @@ export class MediaBrowser extends LitElement {
       fireToast(this, toastData);
       return;
     }
-    const artistData: mediaCardArtistData = {
+    return {
       type: "artist",
       media_content_id: uri,
       media_image: img,
       media_title: artist.name,
     };
+  }
+
+  private onGoToArtist = async (
+    data: mediaCardAlbumData | mediaCardServiceData,
+  ) => {
+    if (!this.browserController) {
+      return;
+    }
+    const artistData =
+      data.type == "album"
+        ? await this._getArtistDataForAlbum(data)
+        : await this._getArtistDataForTrack(data);
     this.browserController.activeArtistCollectionData = artistData;
   };
   private onGoToDynamicPlaylist = (data: mediaCardTracksData) => {
