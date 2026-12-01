@@ -81,7 +81,9 @@ export class MediaRow extends LitElement {
       return;
     }
     this._hassUIServices = hass;
-    void this.getTrackImage();
+    if (!this.defaultImageURL) {
+      void this.getTrackImage();
+    }
   }
   private get hassUIServices() {
     return this._hassUIServices;
@@ -104,6 +106,9 @@ export class MediaRow extends LitElement {
       return;
     }
     this._entityConfig = config;
+    if (!this.defaultImageURL) {
+      void this.getTrackImage();
+    }
   }
   public get entityConfig() {
     return this._entityConfig;
@@ -115,7 +120,9 @@ export class MediaRow extends LitElement {
       return;
     }
     this._media_item = mediaItem;
-    void this.getTrackImage();
+    if (!this.defaultImageURL) {
+      void this.getTrackImage();
+    }
   }
   public get media_item() {
     return this._media_item;
