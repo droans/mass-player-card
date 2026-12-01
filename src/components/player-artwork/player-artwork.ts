@@ -3,7 +3,13 @@ import type WaCarouselItem from "@droans/webawesome/dist/components/carousel-ite
 import "@droans/webawesome/dist/components/carousel/carousel.js";
 import type WaCarousel from "@droans/webawesome/dist/components/carousel/carousel.js";
 import { consume } from "@lit/context";
-import { CSSResultGroup, html, LitElement, TemplateResult } from "lit";
+import {
+  CSSResultGroup,
+  html,
+  LitElement,
+  PropertyValues,
+  TemplateResult,
+} from "lit";
 import { customElement, query, queryAll, state } from "lit/decorators.js";
 import { Config } from "../../config/config";
 import { PlayerConfig } from "../../config/player";
@@ -25,10 +31,7 @@ import {
   UIServicesHass,
 } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
-import {
-  asyncImageURLWithFallback,
-  ImageURLWithFallback,
-} from "../../utils/thumbnails";
+import { asyncImageURLWithFallback } from "../../utils/thumbnails";
 import { delay, jsonMatch, playerHasUpdated } from "../../utils/utility";
 import styles from "./player-artwork-styles";
 
@@ -57,16 +60,16 @@ export class MassPlayerArtwork extends LitElement {
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hass!: UIServicesHass;
 
-  @state() private _queue: QueueItems | null = null;
+  @state() public _queue: QueueItems | null = null;
 
   @query("#carousel") private carouselElement?: WaCarousel;
-  @query("#active-slide") private activeSlide?: WaCarouselItem;
+
+  @state() @query("#active-slide") private activeSlide?: WaCarouselItem;
   @queryAll("wa-carousel-item") private carouselItems?: WaCarouselItem[];
 
   private _slidesInserted = false;
   private _pushingArtwork = false;
   private _touchActive = false;
-  private imgs!: ImageURLWithFallback;
 
   @consume({ context: activeMediaPlayerContext, subscribe: true })
   public set activePlayer(player: ExtendedHassEntity) {
@@ -130,7 +133,9 @@ export class MassPlayerArtwork extends LitElement {
       return;
     }
     const currentIdx = this.getActiveIndex();
-    this.queue[currentIdx].playing = false;
+    if (currentIdx != -1) {
+      this.queue[currentIdx].playing = false;
+    }
     this.queue[idx].playing = true;
     const item = this.queue[idx];
     const mediaContentId = item.media_content_id;
@@ -251,9 +256,9 @@ export class MassPlayerArtwork extends LitElement {
     this._pushingArtwork = true;
     await delay(300);
     this._pushQueueArtwork();
+    this._pushingArtwork = false;
     const activeIdx = this.getActiveIndex();
     this.delayedGoToSlide(activeIdx);
-    this._pushingArtwork = false;
   }
   protected _pushQueueArtwork() {
     const queue = this.queue;
@@ -312,7 +317,6 @@ export class MassPlayerArtwork extends LitElement {
       Thumbnail.CLEFT,
       this.Config.proxy_all_artwork,
     );
-    this.imgs = imgs;
     if (imageUrl) {
       element.src = imageUrl;
     } else {
@@ -488,6 +492,9 @@ export class MassPlayerArtwork extends LitElement {
     if (this.controller.ActivePlayer) {
       this.controller.ActivePlayer.carouselElement = this.carouselElement;
     }
+  }
+  protected shouldUpdate(_changedProperties: PropertyValues): boolean {
+    return _changedProperties.size > 0;
   }
 
   disconnectedCallback(): void {

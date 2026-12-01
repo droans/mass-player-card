@@ -9,6 +9,10 @@ import {
   getInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_info";
 import {
+  getQueueServiceResponse,
+  getQueueServiceSchema,
+} from "mass-queue-types/packages/music_assistant/actions/get_queue";
+import {
   getImageWSServiceResponse,
   getImageWSServiceSchema,
 } from "../const/actions";
@@ -37,7 +41,6 @@ export default class QueueActions {
   public get player_entity() {
     return this._player_entity;
   }
-
   async getQueue(options?: {
     limit_before?: number;
     limit_after?: number;
@@ -69,6 +72,18 @@ export default class QueueActions {
     const resp = await this.hass.callWS<getQueueItemsServiceResponse>(data);
     const result: QueueItems = resp.response[this.player_entity];
     return result;
+  }
+  async getQueueDetails(entityId: string): Promise<getQueueServiceResponse> {
+    const data: getQueueServiceSchema = {
+      type: "call_service",
+      domain: "music_assistant",
+      service: "get_queue",
+      service_data: {
+        entity_id: entityId,
+      },
+      return_response: true,
+    };
+    return await this.hass.callWS<getQueueServiceResponse>(data);
   }
   async playQueueItem(queueItemId: string) {
     try {

@@ -97,6 +97,8 @@ export class QueueController {
   }
 
   private set activeMediaPlayer(player: ExtendedHassEntity | undefined) {
+    const currentPlayerId = this.activeMediaPlayer?.entity_id;
+    const newPlayerId = player?.entity_id;
     if (this._activeMediaPlayer) {
       const updated = playerHasUpdated(player, this._activeMediaPlayer, true, [
         "media_content_id",
@@ -106,7 +108,7 @@ export class QueueController {
         return;
       }
     }
-    if (player) {
+    if (player && currentPlayerId != newPlayerId) {
       this._activeMediaPlayer = player;
       this._activeQueueID = player.attributes.active_queue ?? "";
       this.actions.player_entity = player.entity_id;
@@ -188,18 +190,28 @@ export class QueueController {
     this.queue = [];
     return [];
   };
-  private setActiveTrack(queue: QueueItems) {
-    if (!this.activeMediaPlayer) {
-      return;
-    }
-    const activeTrack = this.activeMediaPlayer.attributes.media_content_id;
-    const activeIndex = queue.findIndex(
-      (i) => i.media_content_id == activeTrack,
-    );
+  private async setActiveTrack(queue: QueueItems) {
+    const activeIndex = await this.findActiveIndex(queue);
     if (activeIndex !== -1) {
       queue[activeIndex].playing = true;
     }
     return queue;
+  }
+  public async findActiveIndex(queue: QueueItems): Promise<number> {
+    if (!this.activeMediaPlayer) {
+      return -1;
+    }
+    const entityId = this.activeMediaPlayer.entity_id;
+    const queueDetails = await this.actions.getQueueDetails(entityId);
+    const currentItem = queueDetails.response[entityId].current_item;
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (!currentItem) {
+      return -1;
+    }
+    const activeQueueItemId = currentItem.queue_item_id;
+    return queue.findIndex((item) => {
+      return item.queue_item_id == activeQueueItemId;
+    });
   }
   public resetQueueFailures() {
     this._fails = 0;
@@ -247,7 +259,7 @@ export class QueueController {
           return;
         }
         this._fails = 0;
-        queue = this.setActiveTrack(queue) ?? null;
+        queue = await this.setActiveTrack(queue);
         this.queue = queue;
         this.getCurNextPrQueueItems();
         this._updatingQueue = false;
