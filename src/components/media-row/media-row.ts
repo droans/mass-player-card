@@ -30,12 +30,10 @@ import {
   PlayerQueueHiddenElementsConfig,
   QueueConfig,
 } from "../../config/player-queue";
-import { HTMLImageElementEvent } from "../../const/events";
 import { Icons } from "../../const/icons";
 import {
   asyncImageURLWithFallback,
-  getThumbnail,
-  getTrackFallbackImg,
+  handleImageFallback,
 } from "../../utils/thumbnails";
 import { jsonMatch, queueItemhasUpdated } from "../../utils/utility";
 
@@ -115,7 +113,7 @@ export class MediaRow extends LitElement {
   }
 
   @property({ attribute: false })
-  public set media_item(mediaItem: QueueItem | undefined) {
+  public set mediaItem(mediaItem: QueueItem | undefined) {
     if (!mediaItem) {
       return;
     }
@@ -124,15 +122,15 @@ export class MediaRow extends LitElement {
       void this.getTrackImage();
     }
   }
-  public get media_item() {
+  public get mediaItem() {
     return this._media_item;
   }
 
   protected async getTrackImage() {
-    if (!this.hassUIServices || !this.media_item || !this.entityConfig) {
+    if (!this.hassUIServices || !this.mediaItem || !this.entityConfig) {
       return;
     }
-    const track = this.media_item;
+    const track = this.mediaItem;
     const imgs = await asyncImageURLWithFallback(
       this.hassUIServices,
       track.media_content_id,
@@ -146,7 +144,7 @@ export class MediaRow extends LitElement {
 
   private actionButtonsHidden() {
     return (
-      !this.media_item?.show_action_buttons ||
+      !this.mediaItem?.show_action_buttons ||
       this.hide.action_buttons ||
       (this.hide.move_down_button &&
         this.hide.move_next_button &&
@@ -157,57 +155,57 @@ export class MediaRow extends LitElement {
 
   /* eslint-disable @typescript-eslint/no-unnecessary-condition */
   private callMoveItemUpService = (event_: Event) => {
-    if (!this.media_item) {
+    if (!this.mediaItem) {
       return;
     }
     if (navigator.vibrate) {
       navigator.vibrate(VibrationPattern.Queue.ACTION_MOVE_UP);
     }
     event_.stopPropagation();
-    this.moveQueueItemUpService(this.media_item.queue_item_id);
+    this.moveQueueItemUpService(this.mediaItem.queue_item_id);
     this.changeActionButtonVisibility(false);
   };
   private callMoveItemDownService = (event_: Event) => {
-    if (!this.media_item) {
+    if (!this.mediaItem) {
       return;
     }
     if (navigator.vibrate) {
       navigator.vibrate(VibrationPattern.Queue.ACTION_MOVE_DOWN);
     }
     event_.stopPropagation();
-    this.moveQueueItemDownService(this.media_item.queue_item_id);
+    this.moveQueueItemDownService(this.mediaItem.queue_item_id);
     this.changeActionButtonVisibility(false);
   };
   private callMoveItemNextService = (event_: Event) => {
-    if (!this.media_item) {
+    if (!this.mediaItem) {
       return;
     }
     if (navigator.vibrate) {
       navigator.vibrate(VibrationPattern.Queue.ACTION_MOVE_NEXT);
     }
     event_.stopPropagation();
-    this.moveQueueItemNextService(this.media_item.queue_item_id);
+    this.moveQueueItemNextService(this.mediaItem.queue_item_id);
     this.changeActionButtonVisibility(false);
   };
   private callRemoveItemService = (event_: Event) => {
-    if (!this.media_item) {
+    if (!this.mediaItem) {
       return;
     }
     event_.stopPropagation();
     if (navigator.vibrate) {
       navigator.vibrate(VibrationPattern.Queue.ACTION_REMOVE);
     }
-    this.removeService(this.media_item.queue_item_id);
+    this.removeService(this.mediaItem.queue_item_id);
     this.changeActionButtonVisibility(false);
   };
   private callOnQueueItemSelectedService = (event_: PointerEvent) => {
     if (event_.button != 0) {
       return;
     }
-    if (!this.media_item) {
+    if (!this.mediaItem) {
       return;
     }
-    this.selectedService(this.media_item.queue_item_id);
+    this.selectedService(this.mediaItem.queue_item_id);
     this.changeActionButtonVisibility(false);
   };
   /* eslint-enable @typescript-eslint/no-unnecessary-condition */
@@ -230,80 +228,36 @@ export class MediaRow extends LitElement {
   };
 
   protected shouldUpdate(_changedProperties: PropertyValues<this>): boolean {
-    if (_changedProperties.has("media_item")) {
-      const oldItem = _changedProperties.get("media_item") as queueItem;
-      return queueItemhasUpdated(oldItem, this.media_item);
+    if (_changedProperties.has("mediaItem")) {
+      const oldItem = _changedProperties.get("mediaItem") as queueItem;
+      return (
+        _changedProperties.size > 1 ||
+        queueItemhasUpdated(oldItem, this.mediaItem)
+      );
     }
     return _changedProperties.size > 0;
   }
 
-  private _renderThumbnailFallback = (event_: Event) => {
-    this.imgElemErrorCount++;
-    if (!this.hassUIServices) {
-      return;
-    }
-    const currentSource = this.thumbnailElement.src;
-    const thumb = getTrackFallbackImg(
-      this.hassUIServices,
-      currentSource,
-      this.defaultImageURL ?? ``,
-      this.fallbackImageURL,
-      Thumbnail.CLEFT,
-    );
-    if (
-      thumb == currentSource ||
-      this.imgElemErrorCount >= this.maxImgElemErrorCount
-    ) {
-      this.imagesExhausted = true;
-      this.thumbnailElement.src = getThumbnail(
-        this.hassUIServices,
-        Thumbnail.CLEFT,
-      );
-      return;
-    }
-    this.thumbnailElement.src = thumb;
-    if (this.imagesExhausted) {
-      (event_ as HTMLImageElementEvent).target.removeEventListener(
-        "error",
-        this._renderThumbnailFallback,
-      );
-    }
-  };
   private renderThumbnail(): TemplateResult {
-    if (!this.media_item) {
+    if (!this.mediaItem || (!this.defaultImageURL && !this.fallbackImageURL)) {
       return html``;
     }
     /* eslint-disable
           @typescript-eslint/no-unnecessary-condition
     */
-    const img = this.defaultImageURL?.length
-      ? this.defaultImageURL
-      : this.fallbackImageURL?.length
-        ? this.fallbackImageURL
-        : getThumbnail(this.hassUIServices, Thumbnail.CLEFT);
+    const imgs = [this.defaultImageURL, this.fallbackImageURL];
     const played =
-      !this.media_item.show_action_buttons && !this.media_item?.playing;
+      !this.mediaItem.show_action_buttons && !this.mediaItem?.playing;
     /* eslint-enable
           @typescript-eslint/no-unnecessary-condition
     */
-    if (this.imagesExhausted) {
-      const fallbackImage = getThumbnail(this.hassUIServices, Thumbnail.CLEFT);
-      return html`
-        <img
-          class="thumbnail ${played ? "disabled" : ""}"
-          slot="start"
-          src="${fallbackImage}"
-          loading="lazy"
-        />
-      `;
-    }
     if (this.showAlbumCovers && !this.hide.album_covers) {
       return html`
         <img
           class="thumbnail ${played ? "disabled" : ""}"
           slot="start"
-          src="${img}"
-          @error=${this._renderThumbnailFallback}
+          src="${this.defaultImageURL}"
+          @error=${handleImageFallback(imgs)}
           loading="lazy"
         />
       `;
@@ -312,13 +266,13 @@ export class MediaRow extends LitElement {
   }
   private renderTitle(): TemplateResult {
     const played =
-      !this.media_item?.show_action_buttons && !this.media_item?.playing;
+      !this.mediaItem?.show_action_buttons && !this.mediaItem?.playing;
     return html`
       <div
         class="title track
         ${played ? "disabled" : ""}"
       >
-        ${this.media_item?.media_title}
+        ${this.mediaItem?.media_title}
       </span>
     `;
   }
@@ -327,18 +281,18 @@ export class MediaRow extends LitElement {
       return html``;
     }
     const played =
-      !this.media_item?.show_action_buttons && !this.media_item?.playing;
+      !this.mediaItem?.show_action_buttons && !this.mediaItem?.playing;
     return html`
       <div
         class="title artist
         ${played ? "disabled" : ""}"
       >
-        ${this.media_item?.media_artist}
+        ${this.mediaItem?.media_artist}
       </span>
     `;
   }
   private renderChevron(): TemplateResult {
-    if (this.actionButtonsHidden() || !this.media_item?.show_action_buttons) {
+    if (this.actionButtonsHidden() || !this.mediaItem?.show_action_buttons) {
       return html``;
     }
     const icon = this.actionButtonsExpanded
@@ -389,7 +343,7 @@ export class MediaRow extends LitElement {
     `;
   }
   private renderMoveNextButton(): TemplateResult {
-    if (this.hide.move_next_button || !this.media_item?.show_move_up_next) {
+    if (this.hide.move_next_button || !this.mediaItem?.show_move_up_next) {
       return html``;
     }
     return html`
@@ -410,7 +364,7 @@ export class MediaRow extends LitElement {
     `;
   }
   private renderMoveUpButton(): TemplateResult {
-    if (this.hide.move_up_button || !this.media_item?.show_move_up_next) {
+    if (this.hide.move_up_button || !this.mediaItem?.show_move_up_next) {
       return html``;
     }
     return html`
@@ -474,7 +428,7 @@ export class MediaRow extends LitElement {
   }
 
   render(): TemplateResult {
-    const playing = this.media_item?.playing ? `active` : ``;
+    const playing = this.mediaItem?.playing ? `active` : ``;
     const hideCovers = this.showAlbumCovers ? `` : `hide-covers`;
     return html`
       <ha-list-item-button

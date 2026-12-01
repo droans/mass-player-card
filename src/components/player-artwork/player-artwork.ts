@@ -31,7 +31,10 @@ import {
   UIServicesHass,
 } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
-import { asyncImageURLWithFallback } from "../../utils/thumbnails";
+import {
+  asyncImageURLWithFallback,
+  handleImageFallback,
+} from "../../utils/thumbnails";
 import { delay, jsonMatch, playerHasUpdated } from "../../utils/utility";
 import styles from "./player-artwork-styles";
 
@@ -323,15 +326,13 @@ export class MassPlayerArtwork extends LitElement {
       element.src =
         imgs.image_url.length > 0 ? imgs.image_url : imgs.fallback_url;
     }
+    const fallbackImages: (string | undefined | null)[] = [
+      imgs.image_url,
+      imgs.fallback_url,
+      ...fallbacks,
+    ];
     // eslint-disable-next-line unicorn/prefer-add-event-listener
-    element.onerror = () => {
-      const urls = [imgs.image_url, ...fallbacks, Thumbnail.CLEFT];
-      const currentIdx = urls.findIndex((item) => {
-        return element.src == item;
-      });
-      const url = urls[currentIdx + 1] ?? Thumbnail.CLEFT;
-      element.src = url;
-    };
+    element.onerror = handleImageFallback(fallbackImages);
     element.parentElement?.setAttribute("data-queueitem", queueItemId);
     if (playing) {
       element.setAttribute("id", "img-playing");
@@ -438,14 +439,35 @@ export class MassPlayerArtwork extends LitElement {
       return this.renderEmptyQueue();
     }
     const attributes = this.activePlayer.attributes;
-    const url = attributes.entity_picture_local ?? attributes.entity_picture;
+    const entityPictureLocalUrl = attributes.entity_picture_local;
+    const entityPictureUrl = attributes.entity_picture;
+    const activePicture = activeItem.media_image;
+    const localImageEncoded = activeItem.local_image_encoded;
+    const fallbackImages = [
+      entityPictureLocalUrl,
+      entityPictureUrl,
+      activePicture,
+      localImageEncoded,
+    ];
+    const usedUrl =
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      entityPictureLocalUrl ??
+      entityPictureUrl ??
+      activePicture ??
+      localImageEncoded;
     return html`
       <wa-carousel-item
         id="active-slide"
         data-queueitem="${activeItem.queue_item_id}"
       >
         <div class="slot">
-          <img class="artwork" id="img-playing" src="${url}" loading="lazy" />
+          <img
+            class="artwork"
+            id="img-playing"
+            src="${usedUrl}"
+            loading="lazy"
+            @error=${handleImageFallback(fallbackImages)}
+          />
         </div>
       </wa-carousel-item>
     `;

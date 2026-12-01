@@ -30,7 +30,7 @@ import {
   useVibrantContext,
 } from "../../const/context";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
-import { HTMLImageElementEvent, MenuButtonEventData } from "../../const/events";
+import { MenuButtonEventData } from "../../const/events";
 import { Icons } from "../../const/icons";
 import { getEnqueueButtons } from "../../const/media-browser";
 import {
@@ -44,6 +44,8 @@ import { ActionsController } from "../../controller/actions";
 import {
   asyncImageURLWithFallback,
   getThumbnail,
+  handleImageFallback,
+  ImageURLWithFallback,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
 import { jsonMatch } from "../../utils/utility";
@@ -71,7 +73,7 @@ export class BrowserViewBase extends LitElement {
   protected enqueueControlElement!: HTMLElement;
   protected enqueueIconElement!: HTMLElement;
   protected animationsAdded = false;
-  protected collectionImageURL!: string;
+  protected collectionImages!: ImageURLWithFallback;
 
   // Set which enqueue elements are hidden
   @consume({
@@ -160,7 +162,6 @@ export class BrowserViewBase extends LitElement {
     }
     this._collectionData = data;
     this.tracks = [];
-    this.collectionImageURL = data?.media_image ?? ``;
     void this.getTracks();
     void this.getCollectionImage();
   }
@@ -185,15 +186,13 @@ export class BrowserViewBase extends LitElement {
     ) {
       return;
     }
-    const imgs = await asyncImageURLWithFallback(
+    this.collectionImages = await asyncImageURLWithFallback(
       this.hassUIServices,
       this.collectionData.media_content_id,
       this.activeEntityConf.entity_id,
       Thumbnail.PLAYLIST,
       this.cardConfig.proxy_all_artwork,
     );
-    this.collectionImageURL =
-      imgs.image_url.length > 0 ? imgs.image_url : imgs.fallback_url;
   }
 
   public get browserActions() {
@@ -342,20 +341,19 @@ export class BrowserViewBase extends LitElement {
     this._enqueue_buttons = options;
   }
 
-  protected _renderImageFallback = (event_: Event) => {
-    // eslint-disable-next-line unicorn/prevent-abbreviations
-    const ev_ = event_ as HTMLImageElementEvent;
-    ev_.target.src = getThumbnail(this.hassUIServices, Thumbnail.PLAYLIST);
-    ev_.target.removeEventListener("error", this._renderImageFallback);
-  };
   protected renderImage(): TemplateResult {
-    const img = this.collectionImageURL;
+    const fallbackImages = [
+      this.collectionImages.image_url,
+      this.collectionImages.fallback_url,
+      this.collectionData?.media_image,
+      getThumbnail(this.hassUIServices, Thumbnail.PLAYLIST),
+    ];
     return html`
       <img
-        src="${img}"
+        src="${this.collectionImages.image_url}"
         id="img-header"
         class="thumbnail"
-        @error=${this._renderImageFallback}
+        @error=${handleImageFallback(fallbackImages)}
         loading="lazy"
       />
     `;

@@ -47,11 +47,12 @@ import {
 } from "../../config/media-browser";
 import { HaDropdownMenuElement } from "../../const/elements";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
-import { HaDropdownEventData, HTMLImageElementEvent } from "../../const/events";
+import { HaDropdownEventData } from "../../const/events";
 import { Icons } from "../../const/icons";
 import {
   asyncImageURLWithFallback,
   getThumbnail,
+  handleImageFallback,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
 
@@ -391,24 +392,16 @@ export class MediaCard extends LitElement {
       </ha-dropdown>
     `;
   }
-  private _renderImageFallback = (event_: Event) => {
-    // eslint-disable-next-line unicorn/prevent-abbreviations
-    const ev = event_ as HTMLImageElementEvent;
-    if (this._fallback == ev.target.src) {
-      ev.target.removeEventListener("error", this._renderImageFallback);
-    }
-    ev.target.src = this._fallback as string;
-    ev.target.removeEventListener("error", this._renderImageFallback);
-  };
   protected renderThumbnail() {
-    const img = this._thumbnail ?? getThumbnail(this.hassUI, Thumbnail.DISC);
+    const thumb = getThumbnail(this.hassUI, Thumbnail.DISC);
+    const fallbackImages = [this._thumbnail, this._fallback, thumb];
     return html`
       <img
         id="thumbnail-img"
         slot="media"
         class="wa-grid ${this.size}"
-        src="${img}"
-        @error=${this._renderImageFallback}
+        src="${this._thumbnail}"
+        @error=${handleImageFallback(fallbackImages)}
         loading="lazy"
       />
     `;

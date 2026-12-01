@@ -218,7 +218,7 @@ export class QueueCard extends LitElement {
     return html`
       <mpc-queue-media-row
         class="${itemStatusClass} ${itemLocationClass}"
-        .media_item=${queueItem}
+        .mediaItem=${queueItem}
         .showAlbumCovers=${showAlbumCovers}
         .selectedService=${this.onQueueItemSelected}
         .removeService=${this.onQueueItemRemoved}
