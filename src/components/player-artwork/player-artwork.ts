@@ -250,9 +250,9 @@ export class MassPlayerArtwork extends LitElement {
     this._pushingArtwork = true;
     await delay(300);
     this._pushQueueArtwork();
+    this._pushingArtwork = false;
     const activeIdx = this.getActiveIndex();
     this.delayedGoToSlide(activeIdx);
-    this._pushingArtwork = false;
   }
   protected _pushQueueArtwork() {
     const queue = this.queue;
