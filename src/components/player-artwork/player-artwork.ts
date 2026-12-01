@@ -60,10 +60,11 @@ export class MassPlayerArtwork extends LitElement {
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hass!: UIServicesHass;
 
-  @state() private _queue: QueueItems | null = null;
+  @state() public _queue: QueueItems | null = null;
 
   @query("#carousel") private carouselElement?: WaCarousel;
-  @query("#active-slide") private activeSlide?: WaCarouselItem;
+
+  @state() @query("#active-slide") private activeSlide?: WaCarouselItem;
   @queryAll("wa-carousel-item") private carouselItems?: WaCarouselItem[];
 
   private _slidesInserted = false;
