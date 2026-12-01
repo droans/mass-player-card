@@ -14,6 +14,7 @@ import "../menu-button/menu-button";
 import {
   CardEnqueueService,
   CardSelectedService,
+  GoToAlbumService,
   GoToArtistService,
   GoToDynamicPlaylistService,
 } from "../../const/actions";
@@ -34,6 +35,7 @@ import {
   ListItems,
   mediaCardCollectionData,
   MediaCardItem,
+  mediaCardServiceData,
   UIServicesHass,
 } from "../../const/types";
 
@@ -66,6 +68,7 @@ export class MediaCard extends LitElement {
   @property({ attribute: false }) onEnqueueAction!: CardEnqueueService;
   public onGoToArtistAction?: GoToArtistService;
   @property({ attribute: false })
+  public onGoToAlbumAction?: GoToAlbumService;
   @property({ attribute: false })
   public onGoToDynamicPlaylistAction?: GoToDynamicPlaylistService;
 
@@ -180,6 +183,16 @@ export class MediaCard extends LitElement {
       this.config.data.media_content_type == "track";
     return isAlbum || isTrack;
   }
+
+  private canGoToAlbum(): boolean {
+    if (!this.config || !this.onGoToArtistAction) {
+      return false;
+    }
+    const isTrack =
+      this.config.data.type == "service" &&
+      this.config.data.media_content_type == "track";
+    return isTrack;
+  }
   private canGoToDynamicPlaylist(): boolean {
     if (!this.config || !this.onGoToDynamicPlaylistAction) {
       return false;
@@ -233,6 +246,14 @@ export class MediaCard extends LitElement {
       void this.onGoToArtistAction(this.config.data);
     }
   }
+  private goToAlbum() {
+    if (!this.onGoToAlbumAction || !this.config) {
+      return;
+    }
+    if (this.canGoToAlbum()) {
+      void this.onGoToAlbumAction(this.config.data as mediaCardServiceData);
+    }
+  }
   private goToDynamicPlaylist() {
     if (!this.onGoToDynamicPlaylistAction) {
       return;
@@ -254,7 +275,9 @@ export class MediaCard extends LitElement {
     }
     const target = event_.detail;
     const value = target.item.value;
-    if (value == "go_to_dynamic_playlist") {
+    if (value == "go_to_album") {
+      this.goToAlbum();
+    } else if (value == "go_to_dynamic_playlist") {
       this.goToDynamicPlaylist();
     } else if (value == "go_to_artist") {
       this.goToArtist();
@@ -352,6 +375,22 @@ export class MediaCard extends LitElement {
       </ha-dropdown-item>
     `;
   }
+  protected renderGoToAlbumMenuItem(): TemplateResult {
+    if (!this.Icons || !this.canGoToAlbum()) {
+      return html``;
+    }
+    const translation = getTranslation(`player.label.go_to_album`, this.hassUI);
+    return html`
+      <ha-dropdown-item class="enqueue" value="go_to_album">
+        <ha-svg-icon
+          class="icon"
+          slot="icon"
+          .path=${this.Icons.ALBUM}
+        ></ha-svg-icon>
+        ${translation}
+      </ha-dropdown-item>
+    `;
+  }
   protected renderGoToArtistMenuItem(): TemplateResult {
     if (!this.Icons || !this.canGoToArtist()) {
       return html``;
@@ -386,7 +425,8 @@ export class MediaCard extends LitElement {
         open
       >
         <button class="hidden" slot="trigger"></button>
-        ${enqueueHtml} ${this.renderGoToArtistMenuItem()}
+        ${enqueueHtml} ${this.renderGoToAlbumMenuItem()}
+        ${this.renderGoToArtistMenuItem()}
         ${this.renderGoToDynamicPlaylistMenuItem()}
       </ha-dropdown>
     `;

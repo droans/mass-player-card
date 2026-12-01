@@ -60,6 +60,7 @@ import {
   MediaItemMetadata,
   MediaRecommendationSection,
   newMediaBrowserItemsConfig,
+  ShowToastParameters,
   UIServicesHass,
 } from "../const/types";
 import { MediaBrowserController } from "../controller/browser";
@@ -70,7 +71,8 @@ import {
   getBrowserChips,
 } from "../utils/media-browser";
 import { getTranslation } from "../utils/translations";
-import { jsonMatch } from "../utils/utility";
+import { fireToast, jsonMatch } from "../utils/utility";
+import { Artist } from "mass-queue-types/packages/mass_queue/types/media-items";
 // eslint-disable-next-line import/no-duplicates
 import { SectionType } from "../components/media-browser-cards/media-browser-cards";
 // eslint-disable-next-line import/no-duplicates
@@ -406,6 +408,70 @@ export class MediaBrowser extends LitElement {
       return accessibleImages[0].path;
     }
     return images[0].path;
+  }
+  private onGoToAlbum = async (data: mediaCardServiceData) => {
+    if (!this.browserController) {
+      return;
+    }
+    const trackUri = data.media_content_id;
+    const trackData = await this.browserController.actions.actionGetTrack(
+      trackUri,
+      this.activeEntityConfig.entity_id,
+    );
+    const albumData = trackData.response.result.album;
+    if (!albumData) {
+      const toastData: ShowToastParameters = {
+        message: `No album found for track!`,
+      };
+      fireToast(this, toastData);
+      return;
+    }
+    const albumUri = albumData.uri;
+    const collectionData: mediaCardAlbumData = {
+      type: "album",
+      media_artist: data.media_artist ?? ``,
+      media_content_id: albumUri,
+      media_image: albumData.image ?? ``,
+      media_title: albumData.name,
+    };
+    this.browserController.activeAlbumCollectionData = collectionData;
+  };
+  private async _getArtistDataForTrack(
+    data: mediaCardServiceData,
+  ): Promise<mediaCardArtistData | undefined> {
+    if (!this.browserController) {
+      return;
+    }
+    const trackData = await this.browserController.actions.actionGetTrack(
+      data.media_content_id,
+      this.activeEntityConfig.entity_id,
+    );
+    const artists = trackData.response.result.artists;
+    if (!artists?.length) {
+      const toastData: ShowToastParameters = {
+        message: `Can't go to artist- No artist found for ${data.type}.`,
+      };
+      fireToast(this, toastData);
+      return;
+    }
+    const artist = artists[0] as Artist;
+    const uri = artist.uri;
+    const img = this.findImageFromMetadata(
+      artist.metadata as MediaItemMetadata,
+    );
+    if (!uri || !img) {
+      const toastData: ShowToastParameters = {
+        message: `Can't go to artist- No artist found for ${data.type}.`,
+      };
+      fireToast(this, toastData);
+      return;
+    }
+    return {
+      type: "artist",
+      media_content_id: uri,
+      media_image: img,
+      media_title: artist.name,
+    };
   }
   private onGoToArtist = async (
     data: mediaCardAlbumData | mediaCardServiceData,
@@ -875,6 +941,7 @@ export class MediaBrowser extends LitElement {
             .cards=${rec.items}
             .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
             .onGoToArtistAction=${this.onGoToArtist}
+            .onGoToAlbumAction=${this.onGoToAlbum}
             section-type="recommendation"
             id=${rec.title}
           ></mpc-browser-cards>
@@ -893,6 +960,7 @@ export class MediaBrowser extends LitElement {
           .cards=${this.drillCards}
           .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
           .onGoToArtistAction=${this.onGoToArtist}
+          .onGoToAlbumAction=${this.onGoToAlbum}
           section-type="drill"
         ></mpc-browser-cards>
       </div>
@@ -919,6 +987,7 @@ export class MediaBrowser extends LitElement {
         .onDrillAction=${this.onDrillDown}
         .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
         .onGoToArtistAction=${this.onGoToArtist}
+        .onGoToAlbumAction=${this.onGoToAlbum}
       ></mpc-browser-cards>
     `;
   }
@@ -934,6 +1003,7 @@ export class MediaBrowser extends LitElement {
             .cards=${[]}
             .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
             .onGoToArtistAction=${this.onGoToArtist}
+            .onGoToAlbumAction=${this.onGoToAlbum}
             skeleton
           ></mpc-browser-cards>
         </div>
@@ -973,6 +1043,7 @@ export class MediaBrowser extends LitElement {
           .cards=${this.recentsCards}
           .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
           .onGoToArtistAction=${this.onGoToArtist}
+          .onGoToAlbumAction=${this.onGoToAlbum}
           section-type="recent"
         ></mpc-browser-cards>
       </div>
@@ -999,6 +1070,7 @@ export class MediaBrowser extends LitElement {
           .cards=${this.favoriteCards}
           .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
           .onGoToArtistAction=${this.onGoToArtist}
+          .onGoToAlbumAction=${this.onGoToAlbum}
           section-type="favorite"
         ></mpc-browser-cards>
       </div>

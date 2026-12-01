@@ -45,6 +45,7 @@ export type CardSelectedService = (
 export type GoToArtistService = (
   data: mediaCardAlbumData | mediaCardServiceData,
 ) => Promise<void>;
+export type GoToAlbumService = (data: mediaCardServiceData) => Promise<void>;
 export type GoToDynamicPlaylistService = (
   data:
     | mediaCardAlbumData
