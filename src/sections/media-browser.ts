@@ -92,7 +92,8 @@ const MEDIA_TYPE_TRANSLATION_KEYS: Record<ConfigMediaTypes, string> = {
 export class MediaBrowser extends LitElement {
   @property({ attribute: false }) private _config!: MediaBrowserConfig;
   @property({ attribute: false }) public onMediaSelectedAction!: () => void;
-  @property() private activeCollectionData!: mediaCardCollectionType;
+  @property() private activeCollectionData?: mediaCardCollectionType;
+  @property() private previousCollections: mediaCardCollectionType[] = [];
   @property()
   private mediaType: ConfigMediaTypes | "" = "";
 
@@ -282,6 +283,9 @@ export class MediaBrowser extends LitElement {
   private setPreviousSection() {
     this.previousSections.push(this.activeSection);
     this.previousSubSections.push(this.activeSubSection);
+    if (this.activeCollectionData) {
+      this.previousCollections.push(this.activeCollectionData);
+    }
   }
 
   private async searchMedia() {
@@ -311,8 +315,8 @@ export class MediaBrowser extends LitElement {
     if (!collectionData) {
       return;
     }
-    this.activeCollectionData = collectionData;
     this.setPreviousSection();
+    this.activeCollectionData = collectionData;
     this.activeSubSection = "collection";
   }
 
@@ -331,6 +335,10 @@ export class MediaBrowser extends LitElement {
     this.activeSection = this.previousSections.pop() ?? DEFAULT_ACTIVE_SECTION;
     this.activeSubSection =
       this.previousSubSections.pop() ?? DEFAULT_ACTIVE_SUBSECTION;
+    this.activeCollectionData = undefined;
+    if (this.previousCollections.length > 0) {
+      this.activeCollectionData = this.previousCollections.pop();
+    }
     if (
       SEARCH_SECTIONS.includes(currentSection) &&
       !SEARCH_SECTIONS.includes(this.activeSection)
@@ -594,8 +602,8 @@ export class MediaBrowser extends LitElement {
     );
   };
   private onCollectionSelect = (data: mediaCardCollectionType) => {
-    this.activeCollectionData = data;
     this.setPreviousSection();
+    this.activeCollectionData = data;
     this.activeSubSection = "collection";
     if (SEARCH_SECTIONS.includes(this.activeSection)) {
       this.activeSection = "search-collection";
@@ -900,6 +908,9 @@ export class MediaBrowser extends LitElement {
     `;
   };
   protected renderCollectionView(): DirectiveResult {
+    if (!this.activeCollectionData) {
+      return html``;
+    }
     const collectionType = this.activeCollectionData.type;
     return cache(
       {
