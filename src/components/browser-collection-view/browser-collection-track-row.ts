@@ -6,11 +6,10 @@ import {
   PropertyValues,
   TemplateResult,
 } from "lit";
-import { customElement, property, query, state } from "lit/decorators.js";
+import { customElement, property, state } from "lit/decorators.js";
 import { PlaylistTrack } from "mass-queue-types/packages/mass_queue/actions/get_playlist_tracks";
 import { Track } from "mass-queue-types/packages/mass_queue/utils";
 import { Config } from "../../config/config";
-import { MediaBrowserConfig } from "../../config/media-browser";
 import {
   actionsControllerContext,
   activeEntityIDContext,
@@ -18,28 +17,22 @@ import {
   configContext,
   hassUIServicesContext,
   IconsContext,
-  mediaBrowserConfigContext,
   useVibrantContext,
 } from "../../const/context";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
-import { HTMLImageElementEvent, MenuButtonEventData } from "../../const/events";
+import { MenuButtonEventData } from "../../const/events";
 import { Icons } from "../../const/icons";
 import { EnqueueConfigMap } from "../../const/media-browser";
-import {
-  ListItemData,
-  ListItems,
-  PlayersHass,
-  UIServicesHass,
-} from "../../const/types";
+import { ListItemData, ListItems, UIServicesHass } from "../../const/types";
+import { ActionsController } from "../../controller/actions";
 import { MediaBrowserController } from "../../controller/browser";
 import {
   asyncImageURLWithFallback,
   getThumbnail,
-  getTrackFallbackImg,
+  handleImageFallback,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
 import styles from "./browser-collection-track-row-styles";
-import { ActionsController } from "../../controller/actions";
 
 @customElement("mpc-collection-track-row")
 export class MassPlaylistTrackRow extends LitElement {
@@ -48,14 +41,10 @@ export class MassPlaylistTrackRow extends LitElement {
   @property({ attribute: "playlist", type: Boolean }) playlist = false;
   @state() private defaultImageURL?: string;
   private fallbackImageURL?: string;
-  @query(".thumbnail") thumbnailElement!: HTMLImageElement;
-  private imagesExhausted = false;
 
   @property({ attribute: false }) collectionURI!: string;
   _enqueueButtons?: ListItems;
 
-  @consume({ context: mediaBrowserConfigContext, subscribe: true })
-  private browserConfig!: MediaBrowserConfig;
   @consume({ context: configContext, subscribe: true })
   private cardConfig!: Config;
 
@@ -66,7 +55,6 @@ export class MassPlaylistTrackRow extends LitElement {
   private useVibrant?: boolean;
   private _Icons?: Icons;
 
-  private _hass?: PlayersHass;
   @consume({ context: hassUIServicesContext, subscribe: false })
   private uiHass!: UIServicesHass;
 
@@ -174,7 +162,8 @@ export class MassPlaylistTrackRow extends LitElement {
     const ent = this.activeEntityId as string;
     const actions = this.browserActions;
     const uri = this.track.media_content_id;
-    const enqueue = EnqueueConfigMap[this.browserConfig.default_enqueue_option];
+    const enqueue =
+      EnqueueConfigMap[this.cardConfig.media_browser.default_enqueue_option];
     const user = this.browserController?.massUser;
     await actions?.actionEnqueueMedia(
       ent,
@@ -261,43 +250,17 @@ export class MassPlaylistTrackRow extends LitElement {
       </span>
     `;
   }
-
-  private _renderThumbnailFallback = (event_: Event) => {
-    const currentSource = this.thumbnailElement.src;
-    if (!this.browserActions?.hass) {
-      return;
-    }
-    const thumb = getTrackFallbackImg(
-      this.browserActions.hass,
-      currentSource,
-      this.defaultImageURL ?? ``,
-      this.fallbackImageURL,
-      Thumbnail.CLEFT,
-    );
-    this.thumbnailElement.src = thumb;
-    if (thumb == currentSource) {
-      this.imagesExhausted = true;
-      return;
-    }
-    if (this.imagesExhausted) {
-      (event_ as HTMLImageElementEvent).target.removeEventListener(
-        "error",
-        this._renderThumbnailFallback,
-      );
-    }
-  };
   protected renderThumbnail(): TemplateResult {
-    const img = this.defaultImageURL?.length
-      ? this.defaultImageURL
-      : this.fallbackImageURL?.length
-        ? this.fallbackImageURL
-        : getThumbnail(this.uiHass, Thumbnail.CLEFT);
+    const thumb = getThumbnail(this.uiHass, Thumbnail.CLEFT);
+    const fallbackImages = [this.defaultImageURL, this.fallbackImageURL, thumb];
+    const _imgs = fallbackImages.filter(Boolean) as string[];
+    const img = _imgs.length > 0 ? _imgs[0] : thumb;
     return html`
       <img
         class="thumbnail"
         slot="start"
         src="${img}"
-        @error=${this._renderThumbnailFallback}
+        @error=${handleImageFallback(fallbackImages)}
         loading="lazy"
       />
     `;
