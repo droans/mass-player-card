@@ -66,7 +66,6 @@ export class MassPlayerArtwork extends LitElement {
   private _slidesInserted = false;
   private _pushingArtwork = false;
   private _touchActive = false;
-  private imgs!: ImageURLWithFallback;
 
   @consume({ context: activeMediaPlayerContext, subscribe: true })
   public set activePlayer(player: ExtendedHassEntity) {
@@ -312,7 +311,6 @@ export class MassPlayerArtwork extends LitElement {
       Thumbnail.CLEFT,
       this.Config.proxy_all_artwork,
     );
-    this.imgs = imgs;
     if (imageUrl) {
       element.src = imageUrl;
     } else {
