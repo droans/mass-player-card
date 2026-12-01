@@ -12,6 +12,7 @@ import { literal } from "lit/static-html.js";
 import {
   CardEnqueueService,
   CardSelectedService,
+  GoToAlbumService,
   GoToArtistService,
   GoToDynamicPlaylistService,
 } from "../../const/actions";
@@ -40,6 +41,8 @@ export class MediaBrowserCards extends LitElement {
   ) => void;
   @property({ attribute: false })
   public onGoToArtistAction!: GoToArtistService;
+  @property({ attribute: false })
+  public onGoToAlbumAction!: GoToAlbumService;
   @property({ attribute: false })
   public onGoToDynamicPlaylistAction!: GoToDynamicPlaylistService;
   @property({ attribute: "section-type", type: String })
@@ -90,6 +93,7 @@ export class MediaBrowserCards extends LitElement {
         .onSelectAction=${this.onItemSelected}
         .onEnqueueAction=${this.onEnqueue}
         .onGoToArtistAction=${this.onGoToArtistAction}
+        .onGoToAlbumAction=${this.onGoToAlbumAction}
         .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylistAction}
         direction="${this.direction}"
         ${queueable}

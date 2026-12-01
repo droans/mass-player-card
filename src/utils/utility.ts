@@ -7,6 +7,7 @@ import {
 import { PlayerSupportedFeatures, Sections, Thumbnail } from "../const/enums";
 import { MUSIC_ASSISTANT_APP_NAME } from "../const/player-queue";
 import {
+  ShowToastParameters,
   type ExtendedHassEntity,
   type PlayersHass,
   type QueueItem,
@@ -311,4 +312,15 @@ export function playerSupportsFeature(
 
 export function stopEventPropagation(event_: Event) {
   event_.stopPropagation();
+}
+
+// eslint-disable-next-line unicorn/prevent-abbreviations
+export function fireToast(element: HTMLElement, params: ShowToastParameters) {
+  const eventDetails = {
+    detail: params,
+    bubbles: true,
+    composed: true,
+  };
+  const event_ = new CustomEvent("hass-notification", eventDetails);
+  element.dispatchEvent(event_);
 }
