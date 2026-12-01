@@ -97,6 +97,8 @@ export class QueueController {
   }
 
   private set activeMediaPlayer(player: ExtendedHassEntity | undefined) {
+    const currentPlayerId = this.activeMediaPlayer?.entity_id;
+    const newPlayerId = player?.entity_id;
     if (this._activeMediaPlayer) {
       const updated = playerHasUpdated(player, this._activeMediaPlayer, true, [
         "media_content_id",
@@ -106,7 +108,7 @@ export class QueueController {
         return;
       }
     }
-    if (player) {
+    if (player && currentPlayerId != newPlayerId) {
       this._activeMediaPlayer = player;
       this._activeQueueID = player.attributes.active_queue ?? "";
       this.actions.player_entity = player.entity_id;

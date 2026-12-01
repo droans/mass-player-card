@@ -3,7 +3,13 @@ import type WaCarouselItem from "@droans/webawesome/dist/components/carousel-ite
 import "@droans/webawesome/dist/components/carousel/carousel.js";
 import type WaCarousel from "@droans/webawesome/dist/components/carousel/carousel.js";
 import { consume } from "@lit/context";
-import { CSSResultGroup, html, LitElement, TemplateResult } from "lit";
+import {
+  CSSResultGroup,
+  html,
+  LitElement,
+  PropertyValues,
+  TemplateResult,
+} from "lit";
 import { customElement, query, queryAll, state } from "lit/decorators.js";
 import { Config } from "../../config/config";
 import { PlayerConfig } from "../../config/player";
@@ -25,10 +31,7 @@ import {
   UIServicesHass,
 } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
-import {
-  asyncImageURLWithFallback,
-  ImageURLWithFallback,
-} from "../../utils/thumbnails";
+import { asyncImageURLWithFallback } from "../../utils/thumbnails";
 import { delay, jsonMatch, playerHasUpdated } from "../../utils/utility";
 import styles from "./player-artwork-styles";
 
@@ -486,6 +489,9 @@ export class MassPlayerArtwork extends LitElement {
     if (this.controller.ActivePlayer) {
       this.controller.ActivePlayer.carouselElement = this.carouselElement;
     }
+  }
+  protected shouldUpdate(_changedProperties: PropertyValues): boolean {
+    return _changedProperties.size > 0;
   }
 
   disconnectedCallback(): void {
