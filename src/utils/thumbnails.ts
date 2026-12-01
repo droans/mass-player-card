@@ -26,6 +26,7 @@ export async function asyncImageURLWithFallback(
     mediaUri,
     entityIdOrConfigEntryId,
     proxyAll,
+    fallback,
   );
   const encodedFallback = getThumbnail(hass, fallback);
   return {
@@ -63,6 +64,7 @@ async function getMediaImage(
   mediaUri: string,
   entityIdOrConfigEntryId: string,
   forceDownload = false,
+  fallbackThumbnail: Thumbnail = Thumbnail.DISC,
 ) {
   const _entityConfigEntryData = entityIdOrConfigEntryId.startsWith(
     `media_player.`,
@@ -79,9 +81,7 @@ async function getMediaImage(
   if (resp.status) {
     return resp.image;
   }
-  throw new Error(
-    `No image found for URI ${mediaUri}: ${JSON.stringify(resp)}`,
-  );
+  return getThumbnail(hass, fallbackThumbnail);
 }
 
 export function getTrackFallbackImg(

@@ -16,7 +16,9 @@ import {
   getImageWSServiceResponse,
   getImageWSServiceSchema,
 } from "../const/actions";
+import { Thumbnail } from "../const/enums";
 import { ExtendedHass, QueueItems } from "../const/types";
+import { getThumbnail } from "../utils/thumbnails";
 
 export default class QueueActions {
   private _hass!: ExtendedHass;
@@ -144,6 +146,7 @@ export default class QueueActions {
     mediaUri: string,
     forceDownload = false,
     entityIdOrConfigEntryId: string,
+    fallbackThumbnail: Thumbnail = Thumbnail.DISC,
   ): Promise<string> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
       ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
@@ -158,7 +161,7 @@ export default class QueueActions {
     if (resp.status) {
       return resp.image;
     }
-    throw new Error(`No image found for URI ${mediaUri}`);
+    return getThumbnail(this.hass, fallbackThumbnail);
   }
   private async getPlayerMassQueueConfigEntry(
     entityId: string,
