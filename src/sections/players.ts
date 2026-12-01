@@ -154,7 +154,7 @@ export class PlayersCard extends LitElement {
         html`
           <mpc-player-row
             class="player-row"
-            .player_entity=${item}
+            .playerEntity=${item}
             .playerName=${player.name}
             .selectedService=${this.selectedPlayerService}
             .joinService=${this.joinPlayers}

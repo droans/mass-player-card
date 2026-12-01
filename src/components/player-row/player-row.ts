@@ -50,7 +50,7 @@ export class PlayerRow extends LitElement {
   public playerName!: EntityName;
   public selectedService!: PlayerSelectedService;
   public transferService!: PlayerTransferService;
-  private _player_entity!: ExtendedHassEntity;
+  private _playerEntity!: ExtendedHassEntity;
   private _entityConfig!: EntityConfig;
 
   @consume({ context: activeEntityConfigContext, subscribe: true })
@@ -67,11 +67,11 @@ export class PlayerRow extends LitElement {
   @property({ attribute: false })
   public set playerEntity(entity: ExtendedHassEntity | undefined) {
     if (entity) {
-      this._player_entity = entity;
+      this._playerEntity = entity;
     }
   }
   public get playerEntity() {
-    return this._player_entity;
+    return this._playerEntity;
   }
 
   private callOnPlayerSelectedService = () => {
