@@ -12,7 +12,6 @@ import {
 } from "lit";
 import { customElement, query, queryAll, state } from "lit/decorators.js";
 import { Config } from "../../config/config";
-import { PlayerConfig } from "../../config/player";
 import { VibrationPattern } from "../../const/common";
 import {
   activeMediaPlayerContext,
@@ -20,7 +19,6 @@ import {
   controllerContext,
   hassUIServicesContext,
   IconsContext,
-  musicPlayerConfigContext,
   queueContext,
 } from "../../const/context";
 import { Thumbnail } from "../../const/enums";
@@ -40,36 +38,26 @@ import styles from "./player-artwork-styles";
 
 @customElement("mpc-player-artwork")
 export class MassPlayerArtwork extends LitElement {
-  @consume({ context: musicPlayerConfigContext, subscribe: true })
-  @state()
-  private playerConfig!: PlayerConfig;
-
-  private _observer?: MutationObserver;
-
-  @consume({ context: controllerContext, subscribe: true })
-  private controller!: MassCardController;
-
-  @consume({ context: IconsContext, subscribe: true })
-  private Icons!: Icons;
-
-  @consume({ context: configContext, subscribe: true })
-  private Config!: Config;
-
-  private _interval!: number | undefined;
-  private _intervalSet = false;
-  private _intervalMs = 250;
-
   @state() private _activePlayer!: ExtendedHassEntity;
-  @consume({ context: hassUIServicesContext, subscribe: true })
-  private hass!: UIServicesHass;
-
   @state() public _queue: QueueItems | null = null;
 
   @query("#carousel") private carouselElement?: WaCarousel;
-
-  @state() @query("#active-slide") private activeSlide?: WaCarouselItem;
+  @query("#active-slide") private activeSlide?: WaCarouselItem;
   @queryAll("wa-carousel-item") private carouselItems?: WaCarouselItem[];
 
+  @consume({ context: controllerContext, subscribe: true })
+  private controller!: MassCardController;
+  @consume({ context: IconsContext, subscribe: true })
+  private Icons!: Icons;
+  @consume({ context: configContext, subscribe: true })
+  private config!: Config;
+  @consume({ context: hassUIServicesContext, subscribe: true })
+  private hass!: UIServicesHass;
+
+  private _observer?: MutationObserver;
+  private _interval!: number | undefined;
+  private _intervalSet = false;
+  private _intervalMs = 250;
   private _slidesInserted = false;
   private _pushingArtwork = false;
   private _touchActive = false;
@@ -318,7 +306,7 @@ export class MassPlayerArtwork extends LitElement {
       mediaContentId,
       this.activePlayer.entity_id,
       Thumbnail.CLEFT,
-      this.Config.proxy_all_artwork,
+      this.config.proxy_all_artwork,
     );
     if (imageUrl) {
       element.src = imageUrl;
@@ -474,7 +462,7 @@ export class MassPlayerArtwork extends LitElement {
   }
 
   protected render(): TemplateResult {
-    const size = this.Config.panel ? ` panel` : ``;
+    const size = this.config.panel ? ` panel` : ``;
     return html`
       <wa-carousel
         id="carousel"

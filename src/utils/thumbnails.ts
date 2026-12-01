@@ -26,6 +26,7 @@ export async function asyncImageURLWithFallback(
     mediaUri,
     entityIdOrConfigEntryId,
     proxyAll,
+    fallback,
   );
   const encodedFallback = getThumbnail(hass, fallback);
   return {
@@ -58,20 +59,12 @@ export function getMediaTypeSvg(
   return result?.icon ?? Thumbnail.CLEFT;
 }
 
-export async function encodeImageIfLocal(
-  hass: UIServicesHass,
-  mediaUri: string,
-  entityIdOrConfigEntryId: string,
-  proxyAll: boolean,
-): Promise<string> {
-  return await getMediaImage(hass, mediaUri, entityIdOrConfigEntryId, proxyAll);
-}
-
 async function getMediaImage(
   hass: UIServicesHass,
   mediaUri: string,
   entityIdOrConfigEntryId: string,
   forceDownload = false,
+  fallbackThumbnail: Thumbnail = Thumbnail.DISC,
 ) {
   const _entityConfigEntryData = entityIdOrConfigEntryId.startsWith(
     `media_player.`,
@@ -88,9 +81,7 @@ async function getMediaImage(
   if (resp.status) {
     return resp.image;
   }
-  throw new Error(
-    `No image found for URI ${mediaUri}: ${JSON.stringify(resp)}`,
-  );
+  return getThumbnail(hass, fallbackThumbnail);
 }
 
 export function getTrackFallbackImg(

@@ -8,15 +8,13 @@ import {
 import { customElement, property, query, state } from "lit/decorators.js";
 
 import { consume } from "@lit/context";
-import { controllerContext, useVibrantContext } from "../../const/context";
+import { useVibrantContext } from "../../const/context";
 import { HaDropdownMenuElement } from "../../const/elements";
 import { ListItems } from "../../const/types";
-import { MassCardController } from "../../controller/controller";
 import { jsonMatch } from "../../utils/utility";
 import styles from "./menu-button-styles";
 import "./menu-item";
 
-export type MenuButtonScheme = "filled" | "tonal" | "standard" | "plain";
 export type MenuPlacement =
   | "bottom-start"
   | "bottom"
@@ -30,38 +28,25 @@ export type MenuPlacement =
   | "right-start"
   | "right"
   | "right-end";
-const DEFAULT_SCHEME: MenuButtonScheme = "filled";
 
 @customElement("mpc-menu-button")
 export class MassMenuButton extends LitElement {
   @property({ attribute: false }) public iconPath!: string;
   @property({ attribute: "placement", type: String }) placement: MenuPlacement =
     "bottom-start";
-
   @property({ attribute: false }) private _items?: ListItems;
-
-  @property({
-    attribute: "scheme",
-    type: String,
-    default: DEFAULT_SCHEME,
-    reflect: true,
-  })
-  scheme: MenuButtonScheme = DEFAULT_SCHEME;
-
   @property({ type: Boolean, attribute: "fixedMenuPosition" })
   public fixedMenuPosition = false;
-
   @property({ type: Boolean, attribute: "dividers" })
   public dividers = false;
-
   @property({ type: Boolean, attribute: "use-md" })
   public useMD = false;
-
   @property({ type: Number, attribute: "elevation", default: 1, reflect: true })
   elevation = 1;
-
   @property({ type: Boolean, default: false, reflect: true })
   outlined = false;
+
+  @state() private _selectedItem!: string;
 
   @query("#menu-select-menu")
   public menuElement?: HaDropdownMenuElement;
@@ -69,24 +54,9 @@ export class MassMenuButton extends LitElement {
   @consume({ context: useVibrantContext, subscribe: true })
   private useVibrant!: boolean;
 
-  @consume({ context: controllerContext, subscribe: true })
-  private controller!: MassCardController;
-
-  @state() private _selectedItem!: string;
-  private _initialSelection?: string;
-
   // Need to remove gap from the select-anchor div
   private gapReset = false;
   private interval!: number | undefined;
-
-  @property({ attribute: false })
-  public set initialSelection(selection: string) {
-    this._initialSelection = selection;
-    this._selectedItem = selection;
-  }
-  public get initialSelection() {
-    return this._initialSelection ?? ``;
-  }
 
   public set items(items: ListItems | undefined) {
     if (jsonMatch(this._items, items)) {

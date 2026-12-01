@@ -21,7 +21,6 @@ import {
 
 import {
   activeEntityIDContext,
-  activePlayerControllerContext,
   hassUIServicesContext,
   IconsContext,
   playerQueueConfigContext,
@@ -34,7 +33,6 @@ import { QueueItem, QueueItems, UIServicesHass } from "../const/types";
 import { PlayerRow } from "../components/player-row/player-row";
 import { Sections } from "../const/enums";
 import { Icons } from "../const/icons";
-import { ActivePlayerController } from "../controller/active-player";
 import { QueueController } from "../controller/queue";
 import styles from "../styles/player-queue";
 import { getTranslation } from "../utils/translations";
@@ -44,10 +42,6 @@ export class QueueCard extends LitElement {
   @state() private _queue: QueueItems = [];
   @state() public _tabSwitchFirstUpdate = false;
 
-  @query(".queue.current") private currentItemElement?: PlayerRow;
-
-  @consume({ context: activePlayerControllerContext })
-  private activePlayerController!: ActivePlayerController;
   @consume({ context: IconsContext, subscribe: true })
   private Icons!: Icons;
   @consume({ context: playerQueueHiddenElementsConfigContext, subscribe: true })
@@ -55,6 +49,8 @@ export class QueueCard extends LitElement {
 
   @provide({ context: playerQueueConfigContext })
   public _config!: QueueConfig;
+
+  @query(".queue.current") private currentItemElement?: PlayerRow;
 
   private _queueController?: QueueController;
 

@@ -11,13 +11,13 @@ import sharedStyles from "./browser-view-shared-styles";
 
 @customElement("mpc-collection-playlist-view")
 export class MassBrowserPlaylistView extends BrowserViewBase {
+  // Metadata for playlist
+  @state() private playlistMetadata?: getPlaylistServiceResponse;
+
   @query("#collection-info") private infoElement?: HTMLElement;
 
   // Duration of playlist
   private playlistDuration = 0;
-
-  // Metadata for playlist
-  @state() private playlistMetadata?: getPlaylistServiceResponse;
 
   // Ask HA to return the tracks in the playlist
   public async getTracks() {

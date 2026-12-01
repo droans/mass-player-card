@@ -15,12 +15,11 @@ import "../components/player-row/player-row";
 
 import "../components/section-header/section-header";
 
-import { Config, EntityConfig } from "../config/config";
+import { Config } from "../config/config";
 import { DEFAULT_PLAYERS_CONFIG, PlayersConfig } from "../config/players";
 
 import { PlayerSelectedService } from "../const/actions";
 import {
-  activeEntityConfigContext,
   activeMediaPlayerContext,
   controllerContext,
   hassPlayersContext,
@@ -41,27 +40,23 @@ import { getTranslation } from "../utils/translations";
 @customElement("mpc-players-card")
 export class PlayersCard extends LitElement {
   @property({ attribute: false }) private entities: ExtendedHassEntity[] = [];
+
   @consume({ context: activeMediaPlayerContext, subscribe: true })
   private activePlayerEntity?: ExtendedHassEntity;
-
-  @consume({ context: activeEntityConfigContext, subscribe: true })
-  @property({ attribute: false })
-  public activePlayerConfig!: EntityConfig;
-
   @consume({ context: controllerContext, subscribe: true })
   private controller!: MassCardController;
+  @consume({ context: hassUIServicesContext, subscribe: true })
+  private hassUIServices?: UIServicesHass;
+
+  @provide({ context: playersConfigContext })
+  private _sectionConfig!: PlayersConfig;
 
   @query("#animation") _animation?: WaAnimation;
   private _firstLoaded = false;
 
   private _config?: Config;
-
-  @provide({ context: playersConfigContext })
-  private _sectionConfig!: PlayersConfig;
   public selectedPlayerService!: PlayerSelectedService;
   private _hassPlayers?: PlayersHass;
-  @consume({ context: hassUIServicesContext, subscribe: true })
-  private hassUIServices?: UIServicesHass;
 
   @property({ attribute: false })
   public set config(config: Config | undefined) {
@@ -94,11 +89,11 @@ export class PlayersCard extends LitElement {
   }
 
   private joinPlayers = async (groupMember: string[]) => {
-    if (!this.controller.Actions) {
+    if (!this.controller.Actions || !this.activePlayerEntity) {
       return;
     }
     await this.controller.Actions.playersActions.actionJoinPlayers(
-      this.activePlayerConfig.entity_id,
+      this.activePlayerEntity.entity_id,
       groupMember,
     );
     this.controller.ActivePlayer?.setGroupAttributes();
@@ -113,18 +108,13 @@ export class PlayersCard extends LitElement {
     this.controller.ActivePlayer?.setGroupAttributes();
   };
   private transferQueue = async (targetPlayer: string) => {
-    if (!this.controller.Actions) {
+    if (!this.controller.Actions || !this.activePlayerEntity) {
       return;
     }
     await this.controller.Actions.playersActions.actionTransferQueue(
-      this.activePlayerConfig.entity_id,
+      this.activePlayerEntity.entity_id,
       targetPlayer,
     );
-    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-    const player = this.config!.entities.find(
-      (entity) => entity.entity_id == targetPlayer,
-    )!;
-    this.activePlayerConfig = player;
     this.selectedPlayerService(targetPlayer);
   };
   private setEntities(hass: PlayersHass) {
@@ -156,7 +146,7 @@ export class PlayersCard extends LitElement {
         (entity) => entity.entity_id == item.entity_id,
       )!;
       const allowJoin = attributes?.group_members !== undefined;
-      if (this.activePlayerConfig.entity_id == item.entity_id) {
+      if (this.activePlayerEntity?.entity_id == item.entity_id) {
         return html``;
       }
       return keyed(
@@ -164,7 +154,7 @@ export class PlayersCard extends LitElement {
         html`
           <mpc-player-row
             class="player-row"
-            .player_entity=${item}
+            .playerEntity=${item}
             .playerName=${player.name}
             .selectedService=${this.selectedPlayerService}
             .joinService=${this.joinPlayers}
@@ -172,7 +162,7 @@ export class PlayersCard extends LitElement {
             .transferService=${this.transferQueue}
             .joined=${groupMembers.includes(item.entity_id)}
             .allowJoin=${allowJoin}
-            ?selected=${this.activePlayerConfig.entity_id == item.entity_id}
+            ?selected=${this.activePlayerEntity?.entity_id == item.entity_id}
             ?can-group=${canGroupWith.includes(player.entity_id)}
           >
           </mpc-player-row>

@@ -7,7 +7,6 @@ import { PlayerJoinService, PlayerUnjoinService } from "../../const/actions";
 import {
   activeEntityConfigContext,
   activeMediaPlayerContext,
-  activePlayerControllerContext,
   activePlayerDataContext,
   activePlayerNameContext,
   canGroupWithContext,
@@ -17,7 +16,6 @@ import {
   hassPlayersContext,
   hassUIServicesContext,
   IconsContext,
-  volumeMediaPlayerContext,
 } from "../../const/context";
 import { PlayerSupportedFeatures, Thumbnail } from "../../const/enums";
 import {
@@ -31,7 +29,6 @@ import {
   PlayersHass,
   UIServicesHass,
 } from "../../const/types";
-import { ActivePlayerController } from "../../controller/active-player";
 import { computeEntityName } from "../../utils/entity-name";
 import { getThumbnail } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
@@ -44,15 +41,15 @@ import styles from "./active-player-row-styles";
 
 @customElement("mpc-active-player-row")
 export class ActivePlayerRow extends LitElement {
+  @property({ attribute: false }) joinService!: PlayerJoinService;
+  @property({ attribute: false }) unJoinService!: PlayerUnjoinService;
+
   @consume({ context: activePlayerNameContext, subscribe: true })
   @state()
   private playerName?: string;
   @consume({ context: activeMediaPlayerContext, subscribe: true })
   @state()
   private playerEntity?: ExtendedHassEntity;
-  @consume({ context: volumeMediaPlayerContext, subscribe: true })
-  @state()
-  private volumeEntity?: ExtendedHassEntity;
   @consume({ context: groupedPlayersContext, subscribe: true })
   @state()
   private groupedPlayers?: string[];
@@ -73,23 +70,6 @@ export class ActivePlayerRow extends LitElement {
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUIServices?: UIServicesHass;
 
-  @property({ attribute: false }) joinService!: PlayerJoinService;
-  @property({ attribute: false }) unJoinService!: PlayerUnjoinService;
-
-  private _activePlayerController?: ActivePlayerController;
-
-  @consume({ context: activePlayerControllerContext, subscribe: true })
-  public set activePlayerController(
-    controller: ActivePlayerController | undefined,
-  ) {
-    if (!controller) {
-      return;
-    }
-    this._activePlayerController = controller;
-  }
-  public get activePlayerController() {
-    return this._activePlayerController;
-  }
   protected onSelect = async (event_: HaCheckboxDropdownEventData) => {
     event_.stopPropagation();
     const target = event_.detail;

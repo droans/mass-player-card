@@ -238,6 +238,7 @@ export class ActivePlayerController {
     }
     this._activeEntityID.setValue(entityId);
     void this.setQueueInfo();
+    this.selectivelyUpdateActivePlayerData();
   }
   public get activeEntityID() {
     return this._activeEntityID.value;
@@ -312,6 +313,7 @@ export class ActivePlayerController {
       !oldAttributes
     ) {
       this._volumeMediaPlayer.setValue(player);
+      this.selectivelyUpdateActivePlayerData();
     }
   }
   public get volumeMediaPlayer() {

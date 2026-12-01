@@ -14,15 +14,6 @@ import sharedStyles from "./browser-view-shared-styles";
 
 @customElement("mpc-collection-artist-view")
 export class MassBrowserArtistView extends BrowserViewBase {
-  // Header is animated on scroll - query elements for animation
-  @query("#collection-info") private infoElement?: HTMLElement;
-  @query("#collection-artists") private artistsElement!: HTMLElement;
-
-  @query("#tracks-container.artist")
-  protected virtDiv?: HTMLElement;
-  @query("#tracks-container.artist")
-  protected virtElement?: HTMLElement;
-
   @property({ attribute: false })
   onCollectionSelectAction!: CardSelectedService;
   public onCollectionDrillAction!: (
@@ -33,11 +24,17 @@ export class MassBrowserArtistView extends BrowserViewBase {
 
   @state() protected similarArtistCards: MediaCardItem[] = [];
   @state() protected artistAlbums: MediaCardItem[] = [];
-
-  protected _browserController?: MediaBrowserController;
-
   // Metadata for artist
   @state() private artistMetadata?: getArtistServiceResponse;
+
+  // Header is animated on scroll - query elements for animation
+  @query("#collection-info") private infoElement?: HTMLElement;
+  @query("#tracks-container.artist")
+  protected virtDiv?: HTMLElement;
+  @query("#tracks-container.artist")
+  protected virtElement?: HTMLElement;
+
+  protected _browserController?: MediaBrowserController;
 
   @consume({ context: browserControllerContext, subscribe: true })
   public set browserController(controller: MediaBrowserController | undefined) {

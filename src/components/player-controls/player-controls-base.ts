@@ -6,7 +6,6 @@ import {
   PlayerControlsHiddenElementsConfig,
 } from "../../config/player";
 import {
-  actionsControllerContext,
   activeMediaPlayerContext,
   activePlayerDataContext,
   controllerContext,
@@ -15,19 +14,29 @@ import {
   musicPlayerHiddenElementsConfigContext,
 } from "../../const/context";
 import { RepeatMode } from "../../const/enums";
-import { ForceUpdatePlayerDataEventData } from "../../const/events";
 import { Icons } from "../../const/icons";
 import { ExtendedHassEntity, PlayerData } from "../../const/types";
-import { ActionsController } from "../../controller/actions";
 import { MassCardController } from "../../controller/controller";
 import { getIteratedRepeatMode } from "../../utils/music-player";
 import { jsonMatch } from "../../utils/utility";
 
 export class MassPlayerControlsBase extends LitElement {
-  protected _config!: PlayerConfig;
+  @state()
+  protected _playerData!: PlayerData;
+  @state() protected playing = false;
+  @state() protected repeat = RepeatMode.OFF;
+  @state() protected shuffle = false;
+  @state() protected favorite = false;
 
   @consume({ context: activeMediaPlayerContext, subscribe: true })
   protected activeEntity!: ExtendedHassEntity;
+  @consume({ context: musicPlayerHiddenElementsConfigContext, subscribe: true })
+  protected hiddenElements!: PlayerControlsHiddenElementsConfig;
+  @consume({ context: controllerContext, subscribe: true })
+  public controller!: MassCardController;
+  @consume({ context: IconsContext }) protected Icons!: Icons;
+
+  protected _config!: PlayerConfig;
 
   @consume({ context: musicPlayerConfigContext, subscribe: true })
   @state()
@@ -40,24 +49,6 @@ export class MassPlayerControlsBase extends LitElement {
   public get config() {
     return this._config;
   }
-  @consume({ context: actionsControllerContext })
-  private actions!: ActionsController;
-
-  @consume({ context: musicPlayerHiddenElementsConfigContext, subscribe: true })
-  protected hiddenElements!: PlayerControlsHiddenElementsConfig;
-
-  @consume({ context: controllerContext, subscribe: true })
-  public controller!: MassCardController;
-
-  @state()
-  protected _playerData!: PlayerData;
-
-  @consume({ context: IconsContext }) protected Icons!: Icons;
-
-  @state() protected playing = false;
-  @state() protected repeat = RepeatMode.OFF;
-  @state() protected shuffle = false;
-  @state() protected favorite = false;
 
   @consume({ context: activePlayerDataContext, subscribe: true })
   public set playerData(playerData: PlayerData) {
@@ -70,80 +61,90 @@ export class MassPlayerControlsBase extends LitElement {
   public get playerData() {
     return this._playerData;
   }
-  /*
-    eslint-disable
-      @typescript-eslint/no-explicit-any,
-      @typescript-eslint/no-unsafe-assignment
-  */
-  private forceUpdatePlayerData(key: string, value: any) {
-    const data: ForceUpdatePlayerDataEventData = {
-      key,
-      value,
-    };
-    const event_ = new CustomEvent("force-update-player", { detail: data });
-    this.controller.host.dispatchEvent(event_);
-  }
-  /*
-    eslint-enable
-      @typescript-eslint/no-explicit-any,
-      @typescript-eslint/no-unsafe-assignment
-  */
+
   private requestPlayerDataUpdate() {
     const event_ = new Event("request-player-data-update");
     this.controller.host.dispatchEvent(event_);
   }
   protected onPrevious = async (event_: Event) => {
     event_.stopPropagation();
-    await this.actions.actionPlayPrevious();
+    if (!this.controller.Actions) {
+      return;
+    }
+    await this.controller.Actions.actionPlayPrevious();
     this.requestPlayerDataUpdate();
   };
   protected onNext = async (event_: Event) => {
     event_.stopPropagation();
-    await this.actions.actionPlayNext();
+    if (!this.controller.Actions) {
+      return;
+    }
+    await this.controller.Actions.actionPlayNext();
     this.requestPlayerDataUpdate();
   };
   protected onPlayPause = async (event_: Event) => {
     event_.stopPropagation();
+    if (!this.controller.Actions) {
+      return;
+    }
     this.playing = !this.playing;
-    await this.actions.actionPlayPause();
+    await this.controller.Actions.actionPlayPause();
   };
   protected onShuffle = async (event_: Event) => {
     event_.stopPropagation();
+    if (!this.controller.Actions) {
+      return;
+    }
     this.shuffle = !this.shuffle;
     this.requestUpdate("shuffle", this.shuffle);
-    await this.actions.actionToggleShuffle();
+    await this.controller.Actions.actionToggleShuffle();
   };
   protected onRepeat = async (event_: Event) => {
     event_.stopPropagation();
+    if (!this.controller.Actions) {
+      return;
+    }
     const currentRepeat = this.repeat;
     const repeat = getIteratedRepeatMode(currentRepeat);
     this.repeat = repeat;
     this.requestUpdate("repeat", this.repeat);
-    await this.actions.actionSetRepeat(repeat);
+    await this.controller.Actions.actionSetRepeat(repeat);
   };
   protected onPower = async (event_: Event) => {
     event_.stopPropagation();
-    await this.actions.actionTogglePower();
+    if (!this.controller.Actions) {
+      return;
+    }
+    await this.controller.Actions.actionTogglePower();
   };
   protected onFavorite = async (event_: Event) => {
     event_.stopPropagation();
+    if (!this.controller.Actions) {
+      return;
+    }
     this.favorite = !this.favorite;
     this.requestUpdate("favorite", this.favorite);
     // eslint-disable-next-line unicorn/prefer-ternary
     if (this.playerData.favorite) {
-      await this.actions.actionRemoveFavorite();
+      await this.controller.Actions.actionRemoveFavorite();
     } else {
-      await this.actions.actionAddFavorite();
+      await this.controller.Actions.actionAddFavorite();
     }
     void this.controller.ActivePlayer?.updateActivePlayerData(true);
   };
   protected onSkipBackwards = async () => {
+    if (!this.controller.Actions) {
+      return;
+    }
     const skipSeconds = -1 * Math.abs(this.config.skip_backwards_seconds);
-    await this.actions.actionSkip(skipSeconds);
+    await this.controller.Actions.actionSkip(skipSeconds);
   };
   protected onSkipForwards = async () => {
+    if (!this.controller.Actions) {
+      return;
+    }
     const skipSeconds = this.config.skip_forward_seconds;
-    await this.actions.actionSkip(skipSeconds);
+    await this.controller.Actions.actionSkip(skipSeconds);
   };
   protected shouldUpdate(_changedProperties: PropertyValues): boolean {
     return _changedProperties.size > 0;

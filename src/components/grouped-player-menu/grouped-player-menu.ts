@@ -43,23 +43,19 @@ export class MassCardPlayerSelector extends LitElement {
   @state()
   @consume({ context: useVibrantContext, subscribe: true })
   private useVibrant!: boolean;
-
-  @consume({ context: IconsContext, subscribe: true })
-  private Icons!: Icons;
-
-  @consume({ context: hassPlayersContext, subscribe: true })
-  private playersHass!: PlayersHass;
-  @consume({ context: hassUIServicesContext, subscribe: true })
-  private uiHass!: UIServicesHass;
-
   @state()
   @consume({ context: groupVolumeContext, subscribe: true })
   private groupVolumeLevel!: number;
-
   @state()
   @consume({ context: entitiesConfigContext, subscribe: true })
   private playerEntities?: EntityConfig[];
 
+  @consume({ context: IconsContext, subscribe: true })
+  private Icons!: Icons;
+  @consume({ context: hassPlayersContext, subscribe: true })
+  private playersHass!: PlayersHass;
+  @consume({ context: hassUIServicesContext, subscribe: true })
+  private uiHass!: UIServicesHass;
   @consume({ context: controllerContext, subscribe: false })
   private controller!: MassCardController;
 
