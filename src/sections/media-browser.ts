@@ -849,6 +849,9 @@ export class MediaBrowser extends LitElement {
         .collectionData=${this.activeCollectionData}
         .onEnqueueAction=${this.onPlaylistEnqueue}
         .onTracksEnqueueAction=${this.onSimilarTracksEnqueue}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+        .onGoToArtistAction=${this.onGoToArtist}
+        .onGoToAlbumAction=${this.onGoToAlbum}
       ></mpc-collection-tracks-view>
     `;
   };
@@ -858,6 +861,8 @@ export class MediaBrowser extends LitElement {
         class="collection-view"
         .collectionData=${this.activeCollectionData}
         .onEnqueueAction=${this.onPlaylistEnqueue}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+        .onGoToArtistAction=${this.onGoToArtist}
       ></mpc-collection-album-view>
     `;
   };
@@ -869,6 +874,7 @@ export class MediaBrowser extends LitElement {
         .onEnqueueAction=${this.onPlaylistEnqueue}
         .onCollectionSelectAction=${this.onSelect}
         .onCollectionDrillAction=${this.onDrillDown}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
       ></mpc-collection-artist-view>
     `;
   };
@@ -887,6 +893,9 @@ export class MediaBrowser extends LitElement {
         class="collection-view"
         .collectionData=${this.activeCollectionData}
         .onEnqueueAction=${this.onPlaylistEnqueue}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+        .onGoToArtistAction=${this.onGoToArtist}
+        .onGoToAlbumAction=${this.onGoToAlbum}
       ></mpc-collection-playlist-view>
     `;
   };

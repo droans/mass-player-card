@@ -14,6 +14,9 @@ import {
 } from "../../config/media-browser";
 import {
   CardEnqueueService,
+  GoToAlbumService,
+  GoToArtistService,
+  GoToDynamicPlaylistService,
   SimilarTracksEnqueueService,
 } from "../../const/actions";
 import {
@@ -31,6 +34,7 @@ import { Icons } from "../../const/icons";
 import { getEnqueueButtons } from "../../const/media-browser";
 import {
   ExtendedHassEntity,
+  ListItemData,
   ListItems,
   mediaCardCollectionType,
   UIServicesHass,
@@ -59,6 +63,13 @@ export class BrowserViewBase extends LitElement {
   @query("#tracks") protected tracksElement?: HTMLElement;
   @query("#tracks-padding") protected padElement?: HTMLElement;
   @query("#header") protected headerElement?: HTMLElement;
+
+  @property({ attribute: false }) protected onGoToAlbumAction:
+    GoToAlbumService | undefined;
+  @property({ attribute: false }) protected onGoToArtistAction:
+    GoToArtistService | undefined;
+  @property({ attribute: false }) protected onGoToDynamicPlaylistAction:
+    GoToDynamicPlaylistService | undefined;
 
   // Set which enqueue elements are hidden
   @consume({
@@ -302,6 +313,43 @@ export class BrowserViewBase extends LitElement {
     this.onEnqueueAction(this.collectionData, value);
   };
 
+  protected getGoToButtons(): ListItemData[] {
+    if (!this.Icons) {
+      return [];
+    }
+    const result: ListItemData[] = [];
+    if (this.onGoToAlbumAction) {
+      result.push({
+        option: "go_to_album",
+        icon: this.Icons.ALBUM,
+        title: getTranslation(
+          "player.label.go_to_album",
+          this.hassUIServices,
+        ) as string,
+      });
+    }
+    if (this.onGoToArtistAction) {
+      result.push({
+        option: "go_to_artist",
+        icon: this.Icons.ALBUM,
+        title: getTranslation(
+          "player.label.go_to_artist",
+          this.hassUIServices,
+        ) as string,
+      });
+    }
+    if (this.onGoToDynamicPlaylistAction) {
+      result.push({
+        option: "go_to_dynamic_playlist",
+        icon: this.Icons.ALBUM,
+        title: getTranslation(
+          "player.label.go_to_dynamic_playlist",
+          this.hassUIServices,
+        ) as string,
+      });
+    }
+    return result;
+  }
   protected updateEnqueueButtons() {
     if (!this.Icons) {
       return;
@@ -314,7 +362,8 @@ export class BrowserViewBase extends LitElement {
       //eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       return !this.hide[hideValue];
     });
-    this._enqueue_buttons = options;
+    const goToButtons = this.getGoToButtons();
+    this._enqueue_buttons = [...options, ...goToButtons];
   }
 
   protected renderImage(): TemplateResult {
@@ -370,6 +419,9 @@ export class BrowserViewBase extends LitElement {
         ?divider=${divider}
         .collectionURI=${this.collectionData?.media_content_id}
         .enqueueButtons=${this._enqueue_buttons}
+        .onGoToArtistAction=${this.onGoToArtistAction}
+        .onGoToAlbumAction=${this.onGoToAlbumAction}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylistAction}
       ></mpc-collection-track-row>
     `);
   }

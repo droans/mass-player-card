@@ -11,6 +11,11 @@ import { PlaylistTrack } from "mass-queue-types/packages/mass_queue/actions/get_
 import { Track } from "mass-queue-types/packages/mass_queue/utils";
 import { Config } from "../../config/config";
 import {
+  GoToAlbumService,
+  GoToArtistService,
+  GoToDynamicPlaylistService,
+} from "../../const/actions";
+import {
   actionsControllerContext,
   activeEntityIDContext,
   browserControllerContext,
@@ -23,7 +28,12 @@ import { EnqueueOptions, Thumbnail } from "../../const/enums";
 import { MenuButtonEventData } from "../../const/events";
 import { Icons } from "../../const/icons";
 import { EnqueueConfigMap } from "../../const/media-browser";
-import { ListItemData, ListItems, UIServicesHass } from "../../const/types";
+import {
+  ListItemData,
+  ListItems,
+  mediaCardServiceData,
+  UIServicesHass,
+} from "../../const/types";
 import { ActionsController } from "../../controller/actions";
 import { MediaBrowserController } from "../../controller/browser";
 import {
@@ -40,6 +50,10 @@ export class MassPlaylistTrackRow extends LitElement {
   @property({ attribute: "divider", type: Boolean }) divider = false;
   @property({ attribute: "playlist", type: Boolean }) playlist = false;
   @property({ attribute: false }) collectionURI!: string;
+  @property({ attribute: false }) onGoToArtistAction?: GoToArtistService;
+  @property({ attribute: false }) onGoToAlbumAction?: GoToAlbumService;
+  @property({ attribute: false })
+  onGoToDynamicPlaylistAction?: GoToDynamicPlaylistService;
 
   @state() private defaultImageURL?: string;
   private fallbackImageURL?: string;
@@ -161,6 +175,31 @@ export class MassPlaylistTrackRow extends LitElement {
     );
   };
 
+  private _createMediaCardServiceData(): mediaCardServiceData {
+    return {
+      type: "service",
+      media_content_id: this.track.media_content_id,
+      media_content_type: "track",
+    };
+  }
+  private onGoToAlbum = () => {
+    if (!this.onGoToAlbumAction) {
+      return;
+    }
+    void this.onGoToAlbumAction(this._createMediaCardServiceData());
+  };
+  private onGoToArtist = () => {
+    if (!this.onGoToArtistAction) {
+      return;
+    }
+    void this.onGoToArtistAction(this._createMediaCardServiceData());
+  };
+  private onGoToDynamicPlaylist = () => {
+    if (!this.onGoToDynamicPlaylistAction) {
+      return;
+    }
+    this.onGoToDynamicPlaylistAction(this._createMediaCardServiceData());
+  };
   private onPlaylistItemSelected = (event_: Event) => {
     event_.stopPropagation();
     void this.playTrackEnqueuePlaylist();
@@ -209,6 +248,12 @@ export class MassPlaylistTrackRow extends LitElement {
     const option = event_.detail.option;
     if (option == "remove") {
       this.removeTrackFromPlaylist();
+    } else if (option == "go_to_album") {
+      this.onGoToAlbum();
+    } else if (option == "go_to_artist") {
+      this.onGoToArtist();
+    } else if (option == "go_to_dynamic_playlist") {
+      this.onGoToDynamicPlaylist();
     } else {
       this.enqueueTrack(option as EnqueueOptions);
     }
