@@ -28,16 +28,12 @@ import styles from "./player-selector-menu-styles";
 export class MassCardPlayerSelector extends LitElement {
   @consume({ context: musicPlayerConfigContext, subscribe: true })
   private config!: PlayerConfig;
-
   @consume({ context: activeEntityConfigContext, subscribe: true })
   private activeEntityConfig!: EntityConfig;
-
   @consume({ context: IconsContext, subscribe: true })
   private Icons!: Icons;
-
   @consume({ context: entitiesConfigContext, subscribe: true })
   private playerEntities!: EntityConfig[];
-
   @consume({ context: hassPlayersContext, subscribe: true })
   private hassPlayers?: PlayersHass;
   @consume({ context: hassUIServicesContext, subscribe: true })

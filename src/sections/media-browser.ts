@@ -94,17 +94,9 @@ export class MediaBrowser extends LitElement {
   @property()
   private mediaType: ConfigMediaTypes | "" = "";
 
-  @consume({
-    context: mediaBrowserHiddenElementsConfigContext,
-    subscribe: true,
-  })
-  private hiddenElements!: MediaBrowserHiddenElementsConfig;
-
   @state()
   private _activeEntityConfig!: EntityConfig;
-
   @state() public _cards?: newMediaBrowserItemsConfig;
-
   @state()
   public activeSection: MediaBrowserSection = DEFAULT_ACTIVE_SECTION;
   @state()
@@ -123,19 +115,20 @@ export class MediaBrowser extends LitElement {
   @state() private drillCards: MediaCardItem[] = [];
   @state() private drillTitle = "";
 
+  @consume({
+    context: mediaBrowserHiddenElementsConfigContext,
+    subscribe: true,
+  })
+  private hiddenElements!: MediaBrowserHiddenElementsConfig;
   @consume({ context: IconsContext }) private Icons!: Icons;
+  @consume({ context: hassUIServicesContext, subscribe: true })
+  private hassUI?: UIServicesHass;
 
   private _browserController?: MediaBrowserController;
   private searchTerm = "";
   private _searchTimeout!: number;
   private previousSections: MediaBrowserSection[] = [];
   private previousSubSections: MediaBrowserSubsection[] = [];
-  @consume({ context: hassUIServicesContext, subscribe: true })
-  private hassUI?: UIServicesHass;
-
-  protected onCardsUpdated = () => {
-    this.createChips();
-  };
 
   @consume({ context: mediaBrowserCardsContext, subscribe: true })
   public set cards(cards: newMediaBrowserItemsConfig | undefined) {
@@ -326,6 +319,9 @@ export class MediaBrowser extends LitElement {
     this.activeSubSection = DEFAULT_ACTIVE_SUBSECTION;
   }
 
+  protected onCardsUpdated = () => {
+    this.createChips();
+  };
   private onBack = () => {
     const update =
       this.activeSubSection == "collection" && this.activeSection != "search";
@@ -833,8 +829,8 @@ export class MediaBrowser extends LitElement {
     );
   }
   protected renderCustomSections(): DirectiveResult {
-    const sections = this.cards?.custom;
-    if (!sections) {
+    const sections = this.customSections;
+    if (sections.length === 0) {
       return html``;
     }
     return sections.map((section) => {

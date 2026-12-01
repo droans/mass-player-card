@@ -94,7 +94,6 @@ export class MediaCard extends LitElement {
   dropdownElement?: HaDropdownMenuElement;
 
   public onSelectAction!: CardSelectedService;
-
   private timeout?: number;
   private holdDelayMs = 500;
   private _enqueueButtons?: ListItems;

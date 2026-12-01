@@ -7,10 +7,9 @@ import {
   PodcastEpisode,
 } from "mass-queue-types/packages/mass_queue/types/media-items";
 import { Track, Tracks } from "mass-queue-types/packages/mass_queue/utils";
-import { Config, EntityConfig } from "../../config/config";
+import { Config } from "../../config/config";
 import {
   HIDDEN_BUTTON_VALUE,
-  MediaBrowserConfig,
   MediaBrowserHiddenElementsConfig,
 } from "../../config/media-browser";
 import {
@@ -19,13 +18,10 @@ import {
 } from "../../const/actions";
 import {
   actionsControllerContext,
-  activeEntityConfigContext,
   activeMediaPlayerContext,
   configContext,
-  hassPlayersContext,
   hassUIServicesContext,
   IconsContext,
-  mediaBrowserConfigContext,
   mediaBrowserHiddenElementsConfigContext,
   useVibrantContext,
 } from "../../const/context";
@@ -37,7 +33,6 @@ import {
   ExtendedHassEntity,
   ListItems,
   mediaCardCollectionType,
-  PlayersHass,
   UIServicesHass,
 } from "../../const/types";
 import { ActionsController } from "../../controller/actions";
@@ -54,12 +49,6 @@ import "../marquee-text/marquee-text";
 import "./browser-collection-track-row";
 
 export class BrowserViewBase extends LitElement {
-  protected _collectionData?: mediaCardCollectionType | undefined;
-  protected _hass?: PlayersHass;
-  protected _activePlayer?: ExtendedHassEntity;
-  protected _browserConfig?: MediaBrowserConfig;
-  protected _activeEntityConf?: EntityConfig;
-  protected _Icons?: Icons;
   @state() protected loading = false;
 
   @query("#title") protected titleElement?: HTMLElement;
@@ -70,10 +59,6 @@ export class BrowserViewBase extends LitElement {
   @query("#tracks") protected tracksElement?: HTMLElement;
   @query("#tracks-padding") protected padElement?: HTMLElement;
   @query("#header") protected headerElement?: HTMLElement;
-  protected enqueueControlElement!: HTMLElement;
-  protected enqueueIconElement!: HTMLElement;
-  protected animationsAdded = false;
-  protected collectionImages!: ImageURLWithFallback;
 
   // Set which enqueue elements are hidden
   @consume({
@@ -81,30 +66,21 @@ export class BrowserViewBase extends LitElement {
     subscribe: true,
   })
   protected hide!: MediaBrowserHiddenElementsConfig;
-  protected _enqueue_buttons!: ListItems;
   @consume({ context: configContext, subscribe: true })
   protected cardConfig!: Config;
-  @consume({ context: hassUIServicesContext, subscribe: false })
-  protected hassUIServices?: UIServicesHass;
+  private _hassUIServices?: UIServicesHass | undefined;
 
   public onEnqueueAction!: CardEnqueueService;
   public onTracksEnqueueAction?: SimilarTracksEnqueueService;
 
-  // Used to get hidden elements, etc.
-  @consume({ context: mediaBrowserConfigContext, subscribe: true })
-  protected set browserConfig(config: MediaBrowserConfig | undefined) {
-    this._browserConfig = config;
-  }
-  protected get browserConfig() {
-    return this._browserConfig;
-  }
-  @consume({ context: activeEntityConfigContext, subscribe: true })
-  protected set activeEntityConf(config: EntityConfig | undefined) {
-    this._activeEntityConf = config;
-  }
-  protected get activeEntityConf() {
-    return this._activeEntityConf;
-  }
+  protected _collectionData?: mediaCardCollectionType | undefined;
+  protected _activePlayer?: ExtendedHassEntity;
+  protected _Icons?: Icons;
+  protected enqueueControlElement!: HTMLElement;
+  protected enqueueIconElement!: HTMLElement;
+  protected animationsAdded = false;
+  protected collectionImages?: ImageURLWithFallback;
+  protected _enqueue_buttons!: ListItems;
 
   // Make sure we're using the right icons
   @consume({ context: IconsContext, subscribe: true })
@@ -115,41 +91,48 @@ export class BrowserViewBase extends LitElement {
     return this._Icons;
   }
 
+  @consume({ context: hassUIServicesContext, subscribe: false })
+  protected set hassUIServices(value: UIServicesHass | undefined) {
+    this._hassUIServices = value;
+    if (!this.collectionImages) {
+      void this.getCollectionImage();
+    }
+  }
+  protected get hassUIServices(): UIServicesHass | undefined {
+    return this._hassUIServices;
+  }
+
   @state() public tracks?: Tracks | PodcastEpisode[];
   protected dynamicPlaylistMetadata?: Playlist;
 
   @consume({ context: useVibrantContext })
   protected useVibrant!: boolean;
 
-  @consume({ context: actionsControllerContext, subscribe: true })
-  private actionsController?: ActionsController;
+  private _actionsController?: ActionsController | undefined;
 
-  @consume({ context: hassPlayersContext, subscribe: true })
-  public set hassPlayers(hass: PlayersHass | undefined) {
-    if (!this._hass) {
-      this._hass = hass;
-      if (!this.tracks?.length) {
-        void this.getTracks();
-      }
-      void this.getCollectionImage();
-      return;
+  @consume({ context: actionsControllerContext, subscribe: true })
+  public set actionsController(value: ActionsController | undefined) {
+    this._actionsController = value;
+    if (!this.tracks?.length) {
+      void this.getTracks();
     }
-    this._hass = hass;
   }
-  public get hassPlayers() {
-    return this._hass;
+
+  public get actionsController(): ActionsController | undefined {
+    return this._actionsController;
   }
 
   @consume({ context: activeMediaPlayerContext, subscribe: true })
   public set activePlayer(player: ExtendedHassEntity | undefined) {
-    if (!this.activePlayer) {
+    if (player != this.activePlayer) {
       this._activePlayer = player;
-      if (!this.tracks?.length) {
-        void this.getTracks();
-      }
-      return;
     }
-    this._activePlayer = player;
+    if (!this.tracks?.length) {
+      void this.getTracks();
+    }
+    if (!this.collectionImages) {
+      void this.getCollectionImage();
+    }
   }
   public get activePlayer() {
     return this._activePlayer;
@@ -170,26 +153,19 @@ export class BrowserViewBase extends LitElement {
   }
 
   protected setHiddenElements() {
-    if (!this.activeEntityConf || !this.browserConfig) {
-      return;
-    }
     this.updateEnqueueButtons();
   }
   protected async getTracks() {
     // Implemented by components
   }
   protected async getCollectionImage() {
-    if (
-      !this.hassUIServices ||
-      !this.collectionData ||
-      !this.activeEntityConf
-    ) {
+    if (!this.hassUIServices || !this.collectionData || !this.activePlayer) {
       return;
     }
     this.collectionImages = await asyncImageURLWithFallback(
       this.hassUIServices,
       this.collectionData.media_content_id,
-      this.activeEntityConf.entity_id,
+      this.activePlayer.entity_id,
       Thumbnail.PLAYLIST,
       this.cardConfig.proxy_all_artwork,
     );

@@ -9,11 +9,10 @@ import sharedStyles from "./browser-view-shared-styles";
 
 @customElement("mpc-collection-album-view")
 export class MassBrowserAlbumView extends BrowserViewBase {
-  @query("#collection-info") private infoElement?: HTMLElement;
-  @query("#collection-artists") private artistsElement?: HTMLElement;
-
   // Metadata for album
   @state() private albumMetadata?: getAlbumServiceResponse;
+
+  @query("#collection-info") private infoElement?: HTMLElement;
 
   // Ask HA to return the tracks in the album
   public async getTracks() {
@@ -88,9 +87,7 @@ export class MassBrowserAlbumView extends BrowserViewBase {
       <div id="collection-info">
         <div id="collection-artists">${artistString}</div>
         <div id="tracks-length">${trackString}</div>
-        <div id="collection-year">
-          ${this.albumMetadata?.response.year ?? ``}
-        </div>
+        <div id="collection-year">${metadata?.year ?? ``}</div>
       </div>
     `;
   }

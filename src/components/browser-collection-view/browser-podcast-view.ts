@@ -9,10 +9,10 @@ import sharedStyles from "./browser-view-shared-styles";
 
 @customElement("mpc-collection-podcast-view")
 export class MassBrowserPodcastView extends BrowserViewBase {
-  @query("#collection-info") private infoElement?: HTMLElement;
-
   // Metadata for podcast
   @state() private podcastMetadata?: getPodcastServiceResponse;
+
+  @query("#collection-info") private infoElement?: HTMLElement;
 
   // Ask HA to return the episodes in the podcast
   public async getTracks() {

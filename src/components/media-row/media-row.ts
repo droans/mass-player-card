@@ -16,7 +16,6 @@ import {
   EntityConfig,
   hassUIServicesContext,
   IconsContext,
-  playerQueueConfigContext,
   playerQueueHiddenElementsConfigContext,
 } from "../../const/context";
 import { Thumbnail } from "../../const/enums";
@@ -26,10 +25,7 @@ import styles from "./media-row-styles";
 
 import { queueItem } from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
 import { Config } from "../../config/config";
-import {
-  PlayerQueueHiddenElementsConfig,
-  QueueConfig,
-} from "../../config/player-queue";
+import { PlayerQueueHiddenElementsConfig } from "../../config/player-queue";
 import { Icons } from "../../const/icons";
 import {
   asyncImageURLWithFallback,
@@ -46,7 +42,6 @@ export class MediaRow extends LitElement {
   @state() private actionButtonsExpanded = false;
   @state() private reconnected = false;
 
-  @query(".thumbnail") thumbnailElement!: HTMLImageElement;
   @query("#action-buttons-div") actionsButtonDiv?: HTMLElement;
   @query("#action-buttons-headline") actionsButtonHeadline?: HTMLElement;
 
@@ -63,12 +58,8 @@ export class MediaRow extends LitElement {
   public selectedService!: QueueItemSelectedService;
   public showAlbumCovers = true;
 
-  private _media_item!: QueueItem;
-  private _config!: QueueConfig;
+  private _mediaItem!: QueueItem;
   private _entityConfig!: EntityConfig;
-  private imagesExhausted = false;
-  private imgElemErrorCount = 0;
-  private maxImgElemErrorCount = 5;
   private actionButtonsDisplayed = false;
   private actionButtonsFirstDisplayed = false;
   private _hassUIServices?: UIServicesHass;
@@ -85,17 +76,6 @@ export class MediaRow extends LitElement {
   }
   private get hassUIServices() {
     return this._hassUIServices;
-  }
-
-  @consume({ context: playerQueueConfigContext, subscribe: true })
-  public set config(config: QueueConfig | undefined) {
-    if (jsonMatch(this._config, config) || !config) {
-      return;
-    }
-    this._config = config;
-  }
-  public get config() {
-    return this._config;
   }
 
   @consume({ context: activeEntityConfigContext, subscribe: true })
@@ -117,13 +97,15 @@ export class MediaRow extends LitElement {
     if (!mediaItem) {
       return;
     }
-    this._media_item = mediaItem;
-    if (!this.defaultImageURL) {
+    const currentQueueItemId = this.mediaItem?.queue_item_id;
+    const newQueueItemId = mediaItem.queue_item_id;
+    this._mediaItem = mediaItem;
+    if (!this.defaultImageURL || currentQueueItemId != newQueueItemId) {
       void this.getTrackImage();
     }
   }
   public get mediaItem() {
-    return this._media_item;
+    return this._mediaItem;
   }
 
   protected async getTrackImage() {

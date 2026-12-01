@@ -6,7 +6,7 @@ import {
   PropertyValues,
   TemplateResult,
 } from "lit";
-import { customElement, query, state } from "lit/decorators.js";
+import { customElement, state } from "lit/decorators.js";
 import { Config } from "../../config/config";
 import {
   activeSectionContext,
@@ -14,7 +14,6 @@ import {
   hassUIServicesContext,
   IconsContext,
 } from "../../const/context";
-import { WaAnimation } from "../../const/elements";
 import { Sections } from "../../const/enums";
 import { Icons } from "../../const/icons";
 import { UIServicesHass } from "../../const/types";
@@ -33,29 +32,14 @@ const TRANSLATION_KEYS: Record<Sections, string> = {
 
 @customElement("mpc-navbar-expressive")
 export class MassNavBar extends LitElement {
+  @consume({ context: IconsContext }) private Icons!: Icons;
+  @consume({ context: hassUIServicesContext, subscribe: true })
+  hassUI!: UIServicesHass;
+
   private _controller?: MassCardController;
   private _config?: Config;
   private _activeSection?: Sections;
-  @consume({ context: IconsContext }) private Icons!: Icons;
-  @query("#tab-music-player") playerTab?: HTMLAnchorElement;
-  @query("#tab-queue") queueTab?: HTMLAnchorElement;
-  @query("#tab-media-browser") browserTab?: HTMLAnchorElement;
-  @query("#tab-players") playersTab?: HTMLAnchorElement;
-  @query("#tab-indicator") tabIndicator?: HTMLDivElement;
-  @query("#animation") animationElement?: WaAnimation;
-  @query("#navigation") navbar?: HTMLDivElement;
-  @query(".icon-active") activeIconElem?: HTMLElement;
-  private animationDuration = 300;
-  private bounceAwayDuration = 60;
-  private bounceInDuration = 30;
-  private animating = false;
-  private tabIndicatorLeftPx = "0px";
-  private tabIndicatorWidthPx = "0px";
-  private previousSection?: Sections;
   private sections: Sections[] = [];
-
-  @consume({ context: hassUIServicesContext, subscribe: true })
-  hassUI!: UIServicesHass;
 
   @consume({ context: activeSectionContext, subscribe: true })
   @state()
@@ -66,18 +50,11 @@ export class MassNavBar extends LitElement {
     if (section != this.activeSection && section) {
       this.handleTabChanged(section);
     }
-    if (this._activeSection) {
-      this.previousSection = this.activeSection;
-    }
     this._activeSection = section;
   }
   public get activeSection() {
     return this._activeSection;
   }
-  private setActiveSection(section: Sections) {
-    if (this.controller) this.controller.activeSection = section;
-  }
-
   @consume({ context: controllerContext, subscribe: true })
   private set controller(controller: MassCardController | undefined) {
     if (!controller) {
@@ -103,6 +80,10 @@ export class MassNavBar extends LitElement {
   }
   private get config() {
     return this._config;
+  }
+
+  private setActiveSection(section: Sections) {
+    if (this.controller) this.controller.activeSection = section;
   }
 
   private handleTabChanged = (section: Sections) => {
@@ -132,38 +113,6 @@ export class MassNavBar extends LitElement {
     }
     element.resetActiveSections();
   };
-  private getSectionElement(section: Sections): HTMLAnchorElement | undefined {
-    const elements = {
-      "media-browser": this.browserTab,
-      "music-player": this.playerTab,
-      queue: this.queueTab,
-      players: this.playersTab,
-    };
-    return elements[section];
-  }
-  private getActiveSectionIndex(): number {
-    const activeSection = this.activeSection;
-    const idx = this.sections.findIndex((item) => {
-      return item == activeSection;
-    });
-    if (!idx && idx != 0) {
-      return 0;
-    }
-    return idx;
-  }
-  private getPriorSectionIndex(): number {
-    if (!this.previousSection) {
-      return this.getActiveSectionIndex();
-    }
-    const idx = this.sections.findIndex((item) => {
-      return item == this.previousSection;
-    });
-    if (!idx && idx != 0) {
-      return 0;
-    }
-    return idx;
-  }
-
   protected renderMusicPlayerTab(): TemplateResult {
     const section = Sections.MUSIC_PLAYER;
     const icon = this.Icons.MUSIC;

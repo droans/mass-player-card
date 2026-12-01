@@ -28,7 +28,6 @@ export class MediaBrowserCards extends LitElement {
   @property({ attribute: "id" }) id!: string;
   @property({ attribute: "direction", type: String })
   direction: "horizontal" | "vertical" = "horizontal";
-
   @property({ attribute: false })
   public onEnqueueAction!: CardEnqueueService;
   @property({ attribute: false })

@@ -22,7 +22,6 @@ import "../components/volume-row/volume-row";
 import {
   activeEntityConfigContext,
   activeMediaPlayerContext,
-  activePlayerControllerContext,
   activePlayerDataContext,
   activeQueueInfoContext,
   configContext,
@@ -33,7 +32,6 @@ import {
   hassPlayersContext,
   hassUIServicesContext,
   IconsContext,
-  musicPlayerConfigContext,
   musicPlayerHiddenElementsConfigContext,
 } from "../const/context";
 import {
@@ -57,7 +55,7 @@ import styles from "../styles/music-player";
 
 import { DirectiveResult } from "lit/directive.js";
 import { Config } from "../config/config";
-import { PlayerConfig, PlayerHiddenElementsConfig } from "../config/player";
+import { PlayerHiddenElementsConfig } from "../config/player";
 import {
   getQueueInfoWSServiceResponseSchema,
   PlayerSelectedService,
@@ -68,7 +66,6 @@ import {
   HaDropdownEventData,
 } from "../const/events";
 import { Icons } from "../const/icons";
-import { ActivePlayerController } from "../controller/active-player";
 import { MassCardController } from "../controller/controller";
 import { asyncImageURLWithFallback } from "../utils/thumbnails";
 import { getTranslation } from "../utils/translations";
@@ -81,21 +78,12 @@ import {
 
 @customElement("mpc-music-player-card")
 export class MusicPlayerCard extends LitElement {
-  @state() protected _playlists?: PlaylistDialogItem[];
-  @state()
-  private _activePlayerController?: ActivePlayerController;
-  @state() private _groupedPlayers?: EntityConfig[];
-
-  @consume({ context: activePlayerDataContext, subscribe: true })
-  @state()
-  public playerData?: PlayerData;
-  @consume({ context: activeQueueInfoContext, subscribe: true })
-  @state()
-  private queueInfo!: getQueueInfoWSServiceResponseSchema;
-
   @property({ attribute: "artwork-only", type: Boolean }) artworkOnly = false;
 
-  @query("#dialog-favorites") favoritesDialog?: DialogElement;
+  @state() protected _playlists?: PlaylistDialogItem[];
+  // @state()
+  // private _activePlayerController?: ActivePlayerController;
+  @state() private _groupedPlayers?: EntityConfig[];
 
   @consume({ context: entitiesConfigContext, subscribe: true })
   public playerEntities!: EntityConfig[];
@@ -112,9 +100,17 @@ export class MusicPlayerCard extends LitElement {
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUI?: UIServicesHass;
 
+  @consume({ context: activePlayerDataContext, subscribe: true })
+  @state()
+  public playerData?: PlayerData;
+  @consume({ context: activeQueueInfoContext, subscribe: true })
+  @state()
+  private queueInfo!: getQueueInfoWSServiceResponseSchema;
+
+  @query("#dialog-favorites") favoritesDialog?: DialogElement;
+
   private _activeEntityConfig!: EntityConfig;
   private _activeEntity!: ExtendedHassEntity;
-  private _config!: PlayerConfig;
 
   public selectedPlayerService!: PlayerSelectedService;
 
@@ -126,48 +122,17 @@ export class MusicPlayerCard extends LitElement {
   public get activeEntityConfig() {
     return this._activeEntityConfig;
   }
-  public get activeMediaPlayer() {
-    return this.activePlayerController?.activeMediaPlayer;
-  }
 
   @consume({ context: activeMediaPlayerContext, subscribe: true })
   @state()
-  private set activeEntity(entity: ExtendedHassEntity) {
-    if (!playerHasUpdated(this._activeEntity, entity)) {
+  private set activeEntity(entity: ExtendedHassEntity | undefined) {
+    if (!entity || !playerHasUpdated(this._activeEntity, entity)) {
       return;
     }
     this._activeEntity = entity;
   }
   public get activeEntity() {
     return this._activeEntity;
-  }
-
-  @consume({ context: musicPlayerConfigContext, subscribe: true })
-  public set config(config: PlayerConfig) {
-    if (jsonMatch(this._config, config)) {
-      return;
-    }
-    this._config = config;
-  }
-  public get config() {
-    return this._config;
-  }
-
-  @consume({ context: activePlayerControllerContext, subscribe: true })
-  private set activePlayerController(
-    controller: ActivePlayerController | undefined,
-  ) {
-    if (!controller) {
-      return;
-    }
-    this._activePlayerController = controller;
-    if (!this.playerData) {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      void this.activePlayerController!.updateActivePlayerData();
-    }
-  }
-  private get activePlayerController() {
-    return this._activePlayerController;
   }
 
   @consume({ context: groupedPlayersContext, subscribe: true })
@@ -199,14 +164,16 @@ export class MusicPlayerCard extends LitElement {
   private async generatePlaylistData(
     playlist: MediaLibraryItem,
   ): Promise<PlaylistDialogItem> {
-    const imgs = await asyncImageURLWithFallback(
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      this.controller.hass!,
-      playlist.uri,
-      this.activeEntity.entity_id,
-      Thumbnail.PLAYLIST,
-      this.cardConfig?.proxy_all_artwork,
-    );
+    const imgs = this.activeEntity
+      ? await asyncImageURLWithFallback(
+          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+          this.controller.hass!,
+          playlist.uri,
+          this.activeEntity.entity_id,
+          Thumbnail.PLAYLIST,
+          this.cardConfig?.proxy_all_artwork,
+        )
+      : { image_url: "", fallback_url: "" };
     return {
       name: playlist.name,
       image: imgs,
@@ -248,35 +215,35 @@ export class MusicPlayerCard extends LitElement {
 
   public openActiveAlbumView() {
     if (
-      !this.activePlayerController?.albumCollectionData ||
+      !this.controller.ActivePlayer?.albumCollectionData ||
       !this.controller.Browser
     ) {
       return;
     }
     this.controller.Browser.activeAlbumCollectionData =
-      this.activePlayerController.albumCollectionData;
+      this.controller.ActivePlayer.albumCollectionData;
     this.controller.activeSection = Sections.MEDIA_BROWSER;
   }
   public openActiveArtistView() {
     if (
-      !this.activePlayerController?.artistCollectionData ||
+      !this.controller.ActivePlayer?.artistCollectionData ||
       !this.controller.Browser
     ) {
       return;
     }
     this.controller.Browser.activeArtistCollectionData =
-      this.activePlayerController.artistCollectionData;
+      this.controller.ActivePlayer.artistCollectionData;
     this.controller.activeSection = Sections.MEDIA_BROWSER;
   }
   public openDynamicTracksView() {
     if (
-      !this.activePlayerController?.tracksCollectionData ||
+      !this.controller.ActivePlayer?.tracksCollectionData ||
       !this.controller.Browser
     ) {
       return;
     }
     const collData: mediaCardTracksData = {
-      ...this.activePlayerController.tracksCollectionData,
+      ...this.controller.ActivePlayer.tracksCollectionData,
       dynamic: true,
     };
     this.controller.Browser.activeTracksCollectionData = collData;
@@ -284,13 +251,13 @@ export class MusicPlayerCard extends LitElement {
   }
   public openSimilarTracksView() {
     if (
-      !this.activePlayerController?.tracksCollectionData ||
+      !this.controller.ActivePlayer?.tracksCollectionData ||
       !this.controller.Browser
     ) {
       return;
     }
     this.controller.Browser.activeTracksCollectionData =
-      this.activePlayerController.tracksCollectionData;
+      this.controller.ActivePlayer.tracksCollectionData;
     this.controller.activeSection = Sections.MEDIA_BROWSER;
   }
 
@@ -319,18 +286,18 @@ export class MusicPlayerCard extends LitElement {
   };
 
   protected onAddToPlaylist = (event_: Event) => {
-    if (!this.activeMediaPlayer) {
+    if (!this.activeEntity) {
       return;
     }
     const uri = (event_.target as HTMLElement).dataset.uri as string;
-    const mediaId = this.activeMediaPlayer.attributes.media_content_id;
+    const mediaId = this.activeEntity.attributes.media_content_id;
     if (!mediaId) {
       return;
     }
     void this.controller.Actions?.PlayerActions.actionAddToPlaylist(
       mediaId,
       uri,
-      this.activeMediaPlayer,
+      this.activeEntity,
     );
     this.closeAddToPlaylistDialog();
   };
@@ -344,11 +311,11 @@ export class MusicPlayerCard extends LitElement {
   protected onPlayerMenuItemSelected = (event_: HaDropdownEventData) => {
     const selection = event_.detail.item.value;
     if (selection == "autoplay") {
-      void this.activePlayerController?.toggleAutoplay();
+      void this.controller.ActivePlayer?.toggleAutoplay();
       return;
     }
     if (selection == "crossfade") {
-      void this.activePlayerController?.toggleCrossfade();
+      void this.controller.ActivePlayer?.toggleCrossfade();
       return;
     }
     if (selection == "go_to_artist") {
@@ -655,11 +622,7 @@ export class MusicPlayerCard extends LitElement {
       return html``;
     }
     if (
-      !isActive(
-        this.hassPlayers,
-        this.activeMediaPlayer,
-        this.activeEntityConfig,
-      )
+      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
     ) {
       return html`
         <button class="hidden player-track-title" @click=${this.onAlbumNameSelect}>
@@ -678,11 +641,7 @@ export class MusicPlayerCard extends LitElement {
       return html``;
     }
     if (
-      !isActive(
-        this.hassPlayers,
-        this.activeMediaPlayer,
-        this.activeEntityConfig,
-      )
+      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
     ) {
       const msgs: string[] = this.controller.translate(
         "player.messages.inactive",
@@ -708,7 +667,7 @@ export class MusicPlayerCard extends LitElement {
     }
     const style = isActive(
       this.hassPlayers,
-      this.activeMediaPlayer,
+      this.activeEntity,
       this.activeEntityConfig,
     )
       ? ``
@@ -733,6 +692,9 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderVolumeRow(): TemplateResult {
+    if (!this.activeEntity) {
+      return html``;
+    }
     const feats = this.activeEntity.attributes.supported_features;
     const canSetVolume = playerSupportsFeature(
       feats,
@@ -773,10 +735,10 @@ export class MusicPlayerCard extends LitElement {
   }
   private delayedUpdatePlayerData = () => {
     setTimeout(() => {
-      if (!this.activePlayerController) {
+      if (!this.controller.ActivePlayer) {
         return;
       }
-      void this.activePlayerController.updateActivePlayerData(true);
+      void this.controller.ActivePlayer.updateActivePlayerData(true);
     }, 2000);
   };
   private openPlaylistDialogOnEvent = () => {

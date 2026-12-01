@@ -10,8 +10,6 @@ import sharedStyles from "./browser-view-shared-styles";
 @customElement("mpc-collection-tracks-view")
 export class MassBrowserTracksView extends BrowserViewBase {
   @query("#collection-info") private infoElement?: HTMLElement;
-  @query("#collection-artists") private artistsElement?: HTMLElement;
-  // Ask HA to return the tracks in the album
 
   public async getTracks() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {

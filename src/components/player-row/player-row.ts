@@ -13,7 +13,6 @@ import {
   hassPlayersContext,
   hassUIServicesContext,
   IconsContext,
-  playersConfigContext,
   playersHiddenElementsConfigContext,
 } from "../../const/context";
 
@@ -23,10 +22,7 @@ import {
   playerEntityIsAvailable,
 } from "../../utils/utility";
 
-import {
-  PlayersConfig,
-  PlayersHiddenElementsConfig,
-} from "../../config/players";
+import { PlayersHiddenElementsConfig } from "../../config/players";
 import { Thumbnail } from "../../const/enums";
 import { HTMLImageElementEvent } from "../../const/events";
 import { Icons } from "../../const/icons";
@@ -42,39 +38,22 @@ import styles from "./player-row-styles";
 
 @customElement("mpc-player-row")
 export class PlayerRow extends LitElement {
-  @property({ attribute: false }) joined = false;
   @property({ attribute: "selected", type: Boolean }) selected = false;
-  @consume({ context: IconsContext }) private Icons!: Icons;
-  @property({ attribute: "can-group", type: Boolean }) canGroup = false;
 
+  @consume({ context: IconsContext }) private Icons!: Icons;
   @consume({ context: hassPlayersContext, subscribe: true })
   private hassPlayers?: PlayersHass;
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUI?: UIServicesHass;
-
-  public allowJoin = true;
-  public playerName!: EntityName;
-  public selectedService!: PlayerSelectedService;
-  public transferService!: PlayerTransferService;
-
-  private _player_entity!: ExtendedHassEntity;
-
-  private _config!: PlayersConfig;
-  private _entityConfig!: EntityConfig;
-
   @consume({ context: playersHiddenElementsConfigContext, subscribe: true })
   private hide!: PlayersHiddenElementsConfig;
 
-  @consume({ context: playersConfigContext, subscribe: true })
-  public set config(config: PlayersConfig | undefined) {
-    if (jsonMatch(this._config, config) || !config) {
-      return;
-    }
-    this._config = config;
-  }
-  public get config() {
-    return this._config;
-  }
+  public playerName!: EntityName;
+  public selectedService!: PlayerSelectedService;
+  public transferService!: PlayerTransferService;
+  private _player_entity!: ExtendedHassEntity;
+  private _entityConfig!: EntityConfig;
+
   @consume({ context: activeEntityConfigContext, subscribe: true })
   public set entityConfig(config: EntityConfig | undefined) {
     if (jsonMatch(this._entityConfig, config) || !config) {
@@ -87,23 +66,23 @@ export class PlayerRow extends LitElement {
   }
 
   @property({ attribute: false })
-  public set player_entity(entity: ExtendedHassEntity | undefined) {
+  public set playerEntity(entity: ExtendedHassEntity | undefined) {
     if (entity) {
       this._player_entity = entity;
     }
   }
-  public get player_entity() {
+  public get playerEntity() {
     return this._player_entity;
   }
 
   private callOnPlayerSelectedService = () => {
     if (
-      !this.player_entity?.entity_id ||
-      !playerEntityIsAvailable(this.player_entity)
+      !this.playerEntity?.entity_id ||
+      !playerEntityIsAvailable(this.playerEntity)
     ) {
       return;
     }
-    this.selectedService(this.player_entity.entity_id);
+    this.selectedService(this.playerEntity.entity_id);
   };
   protected shouldUpdate(_changedProperties: PropertyValues<this>): boolean {
     return _changedProperties.size > 0;
@@ -114,16 +93,16 @@ export class PlayerRow extends LitElement {
     if (navigator.vibrate) {
       navigator.vibrate(VibrationPattern.Players.ACTION_TRANSFER);
     }
-    if (!this.player_entity) {
+    if (!this.playerEntity) {
       return;
     }
-    this.transferService(this.player_entity.entity_id);
+    this.transferService(this.playerEntity.entity_id);
   };
 
   private _renderThumbnailFallback = (event_: Event) => {
     // eslint-disable-next-line unicorn/prevent-abbreviations
     const ev = event_ as HTMLImageElementEvent;
-    const attributes = this.player_entity?.attributes;
+    const attributes = this.playerEntity?.attributes;
     const fallback = getThumbnail(this.hassUI, Thumbnail.HEADPHONES);
     const loc = attributes?.entity_picture_local;
     const pic = attributes?.entity_picture ?? fallback;
@@ -152,43 +131,18 @@ export class PlayerRow extends LitElement {
       />
     `;
   }
-  private _calculateTitleWidth() {
-    let buttonCount = 0;
-    if (!this.config) {
-      return;
-    }
-    const hide = this.hide;
-    if (
-      !hide.join_button &&
-      this.player_entity?.attributes.group_members &&
-      this.allowJoin
-    ) {
-      buttonCount += 1;
-    }
-    if (!hide.transfer_button) {
-      buttonCount += 1;
-    }
-    if (this.selected || hide.action_buttons) {
-      return `100%;`;
-    }
-    const gapCount = buttonCount - 1;
-    return `calc(100% - ( (32px * ${buttonCount.toString()}) + (8px * ${gapCount.toString()}) + 16px));`;
-  }
   private renderTitle() {
     const title =
-      computeEntityName(this.hassUI, this.player_entity, this.playerName) ||
+      computeEntityName(this.hassUI, this.playerEntity, this.playerName) ||
       "Media Player";
     const activeStyle =
-      isActive(this.hassPlayers, this.player_entity, this._entityConfig) &&
-      this.player_entity?.state == "playing"
+      isActive(this.hassPlayers, this.playerEntity, this._entityConfig) &&
+      this.playerEntity?.state == "playing"
         ? `audio-bars`
         : `audio-bars-inactive`;
     return html`
       <span slot="headline">
-        <div
-          class="title-bars"
-          style="max-width: ${this._calculateTitleWidth()}"
-        >
+        <div class="title-bars">
           <div class="title">${title}</div>
           <div class="${activeStyle}">
             <div></div>
@@ -238,8 +192,8 @@ export class PlayerRow extends LitElement {
   }
   render() {
     const active = this.selected ? `active` : ``;
-    const entityExists = this.player_entity;
-    const entityAvailable = playerEntityIsAvailable(this.player_entity);
+    const entityExists = this.playerEntity;
+    const entityAvailable = playerEntityIsAvailable(this.playerEntity);
     const disabled = !entityExists || !entityAvailable;
     return html`
       <ha-list-item-button

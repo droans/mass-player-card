@@ -21,10 +21,11 @@ import styles from "./volume-slider-styles";
 export class VolumeSlider extends LitElement {
   @property({ attribute: false }) public maxVolume = 100;
   private _entityId!: string;
-  private playerEntity?: ExtendedHassEntity;
+
   @consume({ context: actionsControllerContext, subscribe: true })
   private actionsController?: ActionsController;
 
+  private playerEntity?: ExtendedHassEntity;
   private _hassPlayers?: PlayersHass;
 
   @property({ attribute: false })

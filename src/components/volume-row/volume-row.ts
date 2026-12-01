@@ -7,72 +7,46 @@ import {
   TemplateResult,
 } from "lit";
 
-import { PlayerConfig, PlayerHiddenElementsConfig } from "../../config/player";
+import { PlayerHiddenElementsConfig } from "../../config/player";
 
 import {
   actionsControllerContext,
   activeEntityConfigContext,
   activePlayerDataContext,
-  controllerContext,
   EntityConfig,
   IconsContext,
-  musicPlayerConfigContext,
   musicPlayerHiddenElementsConfigContext,
 } from "../../const/context";
 import { PlayerData } from "../../const/types";
 
-import styles from "./volume-row-styles";
-import { ActionsController } from "../../controller/actions";
-import { MassCardController } from "../../controller/controller";
-import { Icons } from "../../const/icons";
-import { jsonMatch } from "../../utils/utility";
 import { customElement, property, state } from "lit/decorators.js";
 import { DetailValueEventData } from "../../const/events";
+import { Icons } from "../../const/icons";
+import { ActionsController } from "../../controller/actions";
+import { jsonMatch } from "../../utils/utility";
+import styles from "./volume-row-styles";
 
 @customElement("mpc-volume-row")
 export class VolumeRow extends LitElement {
-  private maxVolume!: number;
-
-  private _config?: PlayerConfig;
-  private _entityConfig?: EntityConfig;
-  @consume({ context: controllerContext })
-  private controller!: MassCardController;
-  @consume({ context: IconsContext }) private Icons!: Icons;
-  @state() protected favorite = false;
-
   @property({ attribute: "can-mute", type: Boolean, default: false })
   canMute = false;
 
-  private _initialUpdate!: boolean;
-
-  @consume({ context: musicPlayerHiddenElementsConfigContext, subscribe: true })
-  private hide!: PlayerHiddenElementsConfig;
   @state() public _playerData?: PlayerData;
 
+  @consume({ context: IconsContext }) private Icons!: Icons;
+  @consume({ context: musicPlayerHiddenElementsConfigContext, subscribe: true })
+  private hide!: PlayerHiddenElementsConfig;
   @consume({ context: actionsControllerContext, subscribe: true })
   private actions!: ActionsController;
 
-  @consume({ context: musicPlayerConfigContext, subscribe: true })
-  public set config(config: PlayerConfig | undefined) {
-    if (jsonMatch(this._config, config) || !config) {
-      return;
-    }
-    this._config = config;
-  }
-  public get config() {
-    return this._config;
-  }
+  private maxVolume!: number;
 
   @consume({ context: activeEntityConfigContext, subscribe: true })
   public set entityConfig(config: EntityConfig | undefined) {
-    if (jsonMatch(this._entityConfig, config) || !config) {
+    if (!config) {
       return;
     }
-    this._entityConfig = config;
     this.maxVolume = config.max_volume;
-  }
-  public get entityConfig() {
-    return this._entityConfig;
   }
 
   @consume({ context: activePlayerDataContext, subscribe: true })
@@ -81,15 +55,11 @@ export class VolumeRow extends LitElement {
       return;
     }
     this._playerData = playerData;
-    this.favorite = playerData.favorite;
   }
   public get playerData() {
     return this._playerData;
   }
 
-  private onToggle = async () => {
-    await this.actions.actionTogglePower();
-  };
   private onVolumeMuteToggle = async () => {
     await this.actions.actionToggleMute();
   };
@@ -100,15 +70,6 @@ export class VolumeRow extends LitElement {
     volume = volume / 100;
     this.requestUpdate("volume", this.playerData.volume);
     await this.actions.actionSetVolume(volume);
-  };
-  private onFavorite = async () => {
-    if (!this.playerData) {
-      return;
-    }
-    this.favorite = !this.favorite;
-    await (this.playerData.favorite
-      ? this.actions.actionRemoveFavorite()
-      : this.actions.actionAddFavorite());
   };
   protected renderMute(): TemplateResult {
     if (this.hide.mute_button || !this.canMute) {
@@ -184,10 +145,7 @@ export class VolumeRow extends LitElement {
     `;
   }
   protected shouldUpdate(_changedProperties: PropertyValues): boolean {
-    return _changedProperties.size > 0 || !this._initialUpdate;
-  }
-  protected firstUpdated(): void {
-    this._initialUpdate = true;
+    return _changedProperties.size > 0;
   }
   static get styles(): CSSResultGroup {
     return styles;

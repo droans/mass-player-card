@@ -8,30 +8,28 @@ import {
 } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import {
-  actionsControllerContext,
-  activeMediaPlayerContext,
-  activePlayerControllerContext,
   activePlayerDataContext,
   controllerContext,
   hassPlayersContext,
 } from "../../const/context";
-import { ExtendedHassEntity, PlayerData, PlayersHass } from "../../const/types";
-import { ActionsController } from "../../controller/actions";
-import { ActivePlayerController } from "../../controller/active-player";
+import { PlayerData, PlayersHass } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
-import {
-  playerHasUpdated,
-  playerIsAvailable,
-  secondsToTime,
-} from "../../utils/utility";
+import { secondsToTime } from "../../utils/utility";
 import styles from "./media-progress-styles";
 
 @customElement("mpc-progress-bar")
 export class MassPlayerProgressBar extends LitElement {
   @state() private _mediaDuration!: number;
   @state() private _mediaPosition!: number;
+  @state() public _playerData?: PlayerData;
+
+  @consume({ context: controllerContext, subscribe: true })
+  private controller?: MassCardController;
+  @consume({ context: hassPlayersContext, subscribe: true })
+  private hass!: PlayersHass;
+
   @query("#progress-bar") private progressBar?: HTMLElement;
-  private entityDuration = 1;
+
   private entityPosition = 0;
   private _progPct = 0;
   private _lastUpdate = 0;
@@ -44,18 +42,6 @@ export class MassPlayerProgressBar extends LitElement {
   private _updateTimeout!: number | undefined;
   private _currentSetPosition = 0;
   private _newSetPosition = 0;
-
-  @consume({ context: activePlayerControllerContext, subscribe: true })
-  private activePlayerController?: ActivePlayerController;
-  @consume({ context: actionsControllerContext, subscribe: true })
-  private actions?: ActionsController;
-  @consume({ context: controllerContext, subscribe: true })
-  private controller?: MassCardController;
-  @state() public _playerData?: PlayerData;
-
-  private _activePlayer?: ExtendedHassEntity;
-  @consume({ context: hassPlayersContext, subscribe: true })
-  private hass!: PlayersHass;
 
   private set mediaPosition(pos: number | undefined) {
     pos ??= 0;
@@ -77,29 +63,6 @@ export class MassPlayerProgressBar extends LitElement {
     return this._mediaDuration;
   }
 
-  @consume({ context: activeMediaPlayerContext, subscribe: true })
-  public set activePlayer(player: ExtendedHassEntity | undefined) {
-    if (this._activePlayer && !playerHasUpdated(this._activePlayer, player)) {
-      return;
-    }
-    if (!player) {
-      return;
-    }
-    const currentDuration = player.attributes.media_duration ?? 1;
-    const currentPosition =
-      !this._activePlayer?.attributes.media_title ||
-      player.attributes.media_title == this._activePlayer.attributes.media_title
-        ? player.attributes.media_position
-        : 1;
-    this._activePlayer = player;
-    this.mediaDuration ??= currentDuration;
-    this.mediaPosition ??= currentPosition;
-    this.requestProgress();
-  }
-  public get activePlayer() {
-    return this._activePlayer;
-  }
-
   @consume({ context: activePlayerDataContext, subscribe: true })
   public set playerData(playerData: PlayerData | undefined) {
     if (!playerData) {
@@ -113,24 +76,21 @@ export class MassPlayerProgressBar extends LitElement {
   }
 
   private requestProgress() {
-    if (
-      !this.activePlayerController ||
-      !playerIsAvailable(this.hass, this.activePlayerController.activeEntityID)
-    ) {
+    if (!this.controller?.ActivePlayer) {
       return;
     }
-    void this.activePlayerController.getPlayerProgress().then((progress) => {
+    void this.controller.ActivePlayer.getPlayerProgress().then((progress) => {
       const prog = progress as number | undefined;
       this.entityPosition = prog ?? this.entityPosition;
+      this.mediaPosition = this.entityPosition;
       this._newSetPosition = prog ?? this.entityPosition;
     });
-    void this.activePlayerController
-      .getPlayerActiveItemDuration()
-      .then((duration) => {
+    void this.controller.ActivePlayer.getPlayerActiveItemDuration().then(
+      (duration) => {
         this.mediaDuration = duration;
-        this.entityDuration = duration;
-      });
-    if (this.activePlayer?.state == "playing") {
+      },
+    );
+    if (this.playerData?.playing) {
       this.startProgressTick();
     } else {
       this.stopProgressTick();
@@ -176,13 +136,13 @@ export class MassPlayerProgressBar extends LitElement {
     this._tickListener = undefined;
   }
   private onSeek = async (event_: MouseEvent) => {
-    if (!this.actions) {
+    if (!this.controller?.Actions) {
       return;
     }
     const progressWidth = this.progressBar?.offsetWidth ?? 1;
     const seek = event_.offsetX / progressWidth;
     const pos = Math.floor(seek * (this.mediaDuration ?? 1));
-    await this.actions.actionSeek(pos);
+    await this.controller.Actions.actionSeek(pos);
     this._dragging = false;
     this._requestProgress = true;
     window.removeEventListener("pointerup", this.onPointerUp);
@@ -208,11 +168,11 @@ export class MassPlayerProgressBar extends LitElement {
     this.addEventListener("pointermove", this.pointerMoveListener);
   };
   protected onPointerUp = () => {
-    if (!this.actions) {
+    if (!this.controller?.Actions) {
       return;
     }
     try {
-      void this.actions.actionSeek(this._newSetPosition);
+      void this.controller.Actions.actionSeek(this._newSetPosition);
     } finally {
       window.removeEventListener("pointerup", this.onPointerUp);
       this.removeEventListener("pointermove", this.pointerMoveListener);
@@ -293,7 +253,7 @@ export class MassPlayerProgressBar extends LitElement {
       this.tickProgress,
       this._tickDurationMs,
     );
-    if (this.activePlayerController && this.hasUpdated) {
+    if (this.controller?.ActivePlayer && this.hasUpdated) {
       this.requestProgress();
     }
     super.connectedCallback();

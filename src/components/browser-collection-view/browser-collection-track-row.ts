@@ -39,29 +39,25 @@ export class MassPlaylistTrackRow extends LitElement {
   @property({ attribute: false }) _track!: Track | PlaylistTrack;
   @property({ attribute: "divider", type: Boolean }) divider = false;
   @property({ attribute: "playlist", type: Boolean }) playlist = false;
+  @property({ attribute: false }) collectionURI!: string;
+
   @state() private defaultImageURL?: string;
   private fallbackImageURL?: string;
 
-  @property({ attribute: false }) collectionURI!: string;
-  _enqueueButtons?: ListItems;
-
   @consume({ context: configContext, subscribe: true })
   private cardConfig!: Config;
-
   @consume({ context: browserControllerContext, subscribe: true })
   private browserController?: MediaBrowserController;
-
   @consume({ context: useVibrantContext, subscribe: true })
   private useVibrant?: boolean;
-  private _Icons?: Icons;
-
   @consume({ context: hassUIServicesContext, subscribe: false })
   private uiHass!: UIServicesHass;
-
-  private _activeEntityId?: string;
-
   @consume({ context: actionsControllerContext, subscribe: true })
   private actionsController?: ActionsController;
+
+  _enqueueButtons?: ListItems;
+  private _Icons?: Icons;
+  private _activeEntityId?: string;
 
   @consume({ context: activeEntityIDContext, subscribe: true })
   public set activeEntityId(entityId: string | undefined) {
