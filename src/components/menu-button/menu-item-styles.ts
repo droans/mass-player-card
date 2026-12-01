@@ -36,10 +36,6 @@ export default css`
     margin-right: 24px;
   }
   /* Base */
-  ha-dropdown-item {
-    padding-inline: unset;
-    padding-right: 14px;
-  }
   .menu-list-item-md {
     border-radius: 1.5em;
     padding-top: 0px;
@@ -105,8 +101,8 @@ export default css`
   .menu-list-item-svg,
   .menu-list-item-image {
     margin-left: 14px;
-    height: 3em;
-    width: 3em;
+    height: 24px;
+    width: 24px;
   }
   .menu-list-item-image {
     border-radius: var(--media-row-thumbnail-border-radius);

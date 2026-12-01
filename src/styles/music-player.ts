@@ -46,6 +46,14 @@ export default css`
     position: absolute;
     right: 1rem;
   }
+  .menu-item {
+    border-radius: 10% / 50%;
+    --md-sys-shape-corner-medium: 1.5em;
+  }
+  .menu-item .player-menu-icon {
+    height: 24px;
+    width: 24px;
+  }
   .menu-player {
     position: absolute;
     left: 1rem;

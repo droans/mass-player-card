@@ -59,6 +59,8 @@ export default css`
   }
   .group-dropdown-item {
     width: var(--group-menu-width);
+    border-radius: 10% / 50%;
+    --md-sys-shape-corner-medium: 1.5em;
   }
   .group-label {
     padding-inline: 0.5rem 2.5rem;
