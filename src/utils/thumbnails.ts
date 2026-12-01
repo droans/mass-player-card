@@ -58,15 +58,6 @@ export function getMediaTypeSvg(
   return result?.icon ?? Thumbnail.CLEFT;
 }
 
-export async function encodeImageIfLocal(
-  hass: UIServicesHass,
-  mediaUri: string,
-  entityIdOrConfigEntryId: string,
-  proxyAll: boolean,
-): Promise<string> {
-  return await getMediaImage(hass, mediaUri, entityIdOrConfigEntryId, proxyAll);
-}
-
 async function getMediaImage(
   hass: UIServicesHass,
   mediaUri: string,
