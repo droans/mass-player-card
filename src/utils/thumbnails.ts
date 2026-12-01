@@ -114,3 +114,24 @@ export function getTrackFallbackImg(
   }
   return defaultImg;
 }
+
+export function handleImageFallback(
+  images: (string | undefined | null)[],
+): (event_: Event | string) => void {
+  let fallbackIndex = 0;
+  const filteredImages = images.filter((img) => {
+    // set min length in case non-imgs come through.
+    return (img?.length ?? 0) > 10;
+  }) as string[];
+  function onErrorFallback(event: Event | string) {
+    const event_ = event as Event;
+    const target = event_.target as HTMLImageElement;
+    if (fallbackIndex >= filteredImages.length) {
+      return;
+    }
+    const fallbackImg = filteredImages[fallbackIndex];
+    target.src = fallbackImg;
+    fallbackIndex++;
+  }
+  return onErrorFallback;
+}
