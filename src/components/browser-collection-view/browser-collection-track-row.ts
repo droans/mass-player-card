@@ -58,11 +58,22 @@ export class MassPlaylistTrackRow extends LitElement {
   @consume({ context: hassUIServicesContext, subscribe: false })
   private uiHass!: UIServicesHass;
 
-  @consume({ context: activeEntityIDContext, subscribe: true })
-  private activeEntityId?: string;
+  private _activeEntityId?: string;
 
   @consume({ context: actionsControllerContext, subscribe: true })
   private actionsController?: ActionsController;
+
+  @consume({ context: activeEntityIDContext, subscribe: true })
+  public set activeEntityId(entityId: string | undefined) {
+    if (!entityId) {
+      return;
+    }
+    this._activeEntityId = entityId;
+    void this.getTrackImage();
+  }
+  public get activeEntityId() {
+    return this._activeEntityId;
+  }
 
   @property({ attribute: false })
   public set track(track: Track | PlaylistTrack) {

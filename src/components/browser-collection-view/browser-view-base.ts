@@ -342,15 +342,18 @@ export class BrowserViewBase extends LitElement {
   }
 
   protected renderImage(): TemplateResult {
+    const thumb = getThumbnail(this.hassUIServices, Thumbnail.PLAYLIST);
     const fallbackImages = [
-      this.collectionImages.image_url,
-      this.collectionImages.fallback_url,
+      this.collectionImages?.image_url,
+      this.collectionImages?.fallback_url,
       this.collectionData?.media_image,
-      getThumbnail(this.hassUIServices, Thumbnail.PLAYLIST),
+      thumb,
     ];
+    const validImages = fallbackImages.filter(Boolean);
+    const usedImage = validImages.length > 0 ? validImages[0] : thumb;
     return html`
       <img
-        src="${this.collectionImages.image_url}"
+        src="${usedImage}"
         id="img-header"
         class="thumbnail"
         @error=${handleImageFallback(fallbackImages)}
