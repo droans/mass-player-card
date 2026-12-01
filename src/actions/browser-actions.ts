@@ -57,6 +57,8 @@ import {
   getSimilarArtistsServiceResponse,
   getSimilarArtistsServiceSchema,
   getSimilarTracksServiceSchema,
+  getTrackServiceResponse,
+  getTrackServiceSchema,
 } from "../const/actions";
 import { EnqueueOptions, MediaTypes } from "../const/enums";
 import { DEFAULT_SEARCH_LIMIT } from "../const/media-browser";
@@ -524,6 +526,33 @@ export default class BrowserActions {
     };
     await this.hass.callWS(data);
   }
+  public async actionGetTrack(
+    trackUri: string,
+    entityIdOrConfigEntryId: string,
+  ): Promise<getTrackServiceResponse> {
+    const configEntry = entityIdOrConfigEntryId.includes(".")
+      ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
+      : entityIdOrConfigEntryId;
+    const provider = trackUri.split("://")[0];
+    const splitUri = trackUri.split("/");
+    const itemId = splitUri[splitUri.length - 1];
+    const data: getTrackServiceSchema = {
+      type: "call_service",
+      domain: "mass_queue",
+      service: "send_command",
+      service_data: {
+        config_entry_id: configEntry,
+        command: "music/tracks/get",
+        data: {
+          item_id: itemId,
+          provider_instance_id_or_domain: provider,
+        },
+      },
+      return_response: true,
+    };
+    return await this._hass.callWS<getTrackServiceResponse>(data);
+  }
+
   private async getPlayerConfigEntry(entityId: string): Promise<string> {
     const entry = await this.hass.callWS<{ config_entry_id: string }>({
       type: "config/entity_registry/get",

@@ -10,6 +10,7 @@ import {
   baseMassQueueServiceWithResponseSchema,
   Track,
 } from "mass-queue-types/packages/mass_queue/utils";
+import { MediaItem } from "mass-queue-types/packages/music_assistant/types";
 import { EnqueueOptions } from "./enums";
 import {
   mediaCardAlbumData,
@@ -123,6 +124,24 @@ export interface getArtistAlbumsServiceSchema extends baseMassQueueServiceWithRe
 export interface getArtistTopTracksServiceSchema extends baseMassQueueServiceWithResponseSchema {
   service: "get_artist_top_tracks";
   service_data: getArtistTracksServiceData;
+}
+
+export interface getTrackServiceData {
+  config_entry_id: string;
+  command: "music/tracks/get";
+  data: {
+    item_id: string;
+    provider_instance_id_or_domain: string;
+  };
+}
+
+export interface getTrackServiceSchema extends baseMassQueueServiceWithResponseSchema {
+  service: "send_command";
+  service_data: getTrackServiceData;
+}
+
+export interface getTrackServiceResponse {
+  response: { result: MediaItem };
 }
 
 export interface getArtistAlbumsServiceResponse {
