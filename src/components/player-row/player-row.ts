@@ -24,7 +24,6 @@ import {
 
 import { PlayersHiddenElementsConfig } from "../../config/players";
 import { Thumbnail } from "../../const/enums";
-import { HTMLImageElementEvent } from "../../const/events";
 import { Icons } from "../../const/icons";
 import {
   EntityName,
@@ -33,7 +32,7 @@ import {
   UIServicesHass,
 } from "../../const/types";
 import { computeEntityName } from "../../utils/entity-name";
-import { getThumbnail } from "../../utils/thumbnails";
+import { getThumbnail, handleImageFallback } from "../../utils/thumbnails";
 import styles from "./player-row-styles";
 
 @customElement("mpc-player-row")
@@ -99,34 +98,19 @@ export class PlayerRow extends LitElement {
     this.transferService(this.playerEntity.entity_id);
   };
 
-  private _renderThumbnailFallback = (event_: Event) => {
-    // eslint-disable-next-line unicorn/prevent-abbreviations
-    const ev = event_ as HTMLImageElementEvent;
-    const attributes = this.playerEntity?.attributes;
-    const fallback = getThumbnail(this.hassUI, Thumbnail.HEADPHONES);
-    const loc = attributes?.entity_picture_local;
-    const pic = attributes?.entity_picture ?? fallback;
-    const source = ev.target.src;
-    const newSource = source == loc ? pic : fallback;
-    if (ev.target.src == newSource) {
-      ev.target.removeEventListener("error", this._renderThumbnailFallback);
-    }
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    ev.target.src = newSource ?? "";
-  };
   private renderThumbnail() {
-    const attributes = this.player_entity?.attributes;
-    const fallback = getThumbnail(this.hassUI, Thumbnail.HEADPHONES);
-    const loc = attributes?.entity_picture_local;
-    const pic = attributes?.entity_picture;
-    const source = loc ?? pic ?? fallback;
-
+    const attributes = this.playerEntity?.attributes;
+    const thumb = getThumbnail(this.hassUI, Thumbnail.HEADPHONES);
+    const entityPictureLocalUrl = attributes?.entity_picture_local;
+    const entityPictureUrl = attributes?.entity_picture;
+    const usedImage = entityPictureLocalUrl ?? entityPictureUrl ?? thumb;
+    const fallbackImages = [entityPictureLocalUrl, entityPictureUrl, thumb];
     return html`
       <img
         class="thumbnail"
-        src="${source}"
+        src="${usedImage}"
         loading="lazy"
-        @error=${this._renderThumbnailFallback}
+        @error=${handleImageFallback(fallbackImages)}
         slot="start"
       />
     `;
