@@ -51,7 +51,8 @@ export type GoToDynamicPlaylistService = (
     | mediaCardAlbumData
     | mediaCardArtistData
     | mediaCardPlaylistData
-    | mediaCardTracksData,
+    | mediaCardTracksData
+    | mediaCardServiceData,
 ) => void;
 
 export type CardEnqueueService = (

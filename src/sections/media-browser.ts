@@ -92,7 +92,8 @@ const MEDIA_TYPE_TRANSLATION_KEYS: Record<ConfigMediaTypes, string> = {
 export class MediaBrowser extends LitElement {
   @property({ attribute: false }) private _config!: MediaBrowserConfig;
   @property({ attribute: false }) public onMediaSelectedAction!: () => void;
-  @property() private activeCollectionData!: mediaCardCollectionType;
+  @property() private activeCollectionData?: mediaCardCollectionType;
+  @property() private previousCollections: mediaCardCollectionType[] = [];
   @property()
   private mediaType: ConfigMediaTypes | "" = "";
 
@@ -282,6 +283,9 @@ export class MediaBrowser extends LitElement {
   private setPreviousSection() {
     this.previousSections.push(this.activeSection);
     this.previousSubSections.push(this.activeSubSection);
+    if (this.activeCollectionData) {
+      this.previousCollections.push(this.activeCollectionData);
+    }
   }
 
   private async searchMedia() {
@@ -311,8 +315,8 @@ export class MediaBrowser extends LitElement {
     if (!collectionData) {
       return;
     }
-    this.activeCollectionData = collectionData;
     this.setPreviousSection();
+    this.activeCollectionData = collectionData;
     this.activeSubSection = "collection";
   }
 
@@ -331,6 +335,10 @@ export class MediaBrowser extends LitElement {
     this.activeSection = this.previousSections.pop() ?? DEFAULT_ACTIVE_SECTION;
     this.activeSubSection =
       this.previousSubSections.pop() ?? DEFAULT_ACTIVE_SUBSECTION;
+    this.activeCollectionData = undefined;
+    if (this.previousCollections.length > 0) {
+      this.activeCollectionData = this.previousCollections.pop();
+    }
     if (
       SEARCH_SECTIONS.includes(currentSection) &&
       !SEARCH_SECTIONS.includes(this.activeSection)
@@ -473,9 +481,9 @@ export class MediaBrowser extends LitElement {
       media_title: artist.name,
     };
   }
-  private onGoToArtist = async (
-    data: mediaCardAlbumData | mediaCardServiceData,
-  ) => {
+  private async _getArtistDataForAlbum(
+    data: mediaCardAlbumData,
+  ): Promise<mediaCardArtistData | undefined> {
     if (!this.browserController) {
       return;
     }
@@ -503,12 +511,24 @@ export class MediaBrowser extends LitElement {
       fireToast(this, toastData);
       return;
     }
-    const artistData: mediaCardArtistData = {
+    return {
       type: "artist",
       media_content_id: uri,
       media_image: img,
       media_title: artist.name,
     };
+  }
+
+  private onGoToArtist = async (
+    data: mediaCardAlbumData | mediaCardServiceData,
+  ) => {
+    if (!this.browserController) {
+      return;
+    }
+    const artistData =
+      data.type == "album"
+        ? await this._getArtistDataForAlbum(data)
+        : await this._getArtistDataForTrack(data);
     this.browserController.activeArtistCollectionData = artistData;
   };
   private onGoToDynamicPlaylist = (data: mediaCardTracksData) => {
@@ -594,8 +614,8 @@ export class MediaBrowser extends LitElement {
     );
   };
   private onCollectionSelect = (data: mediaCardCollectionType) => {
-    this.activeCollectionData = data;
     this.setPreviousSection();
+    this.activeCollectionData = data;
     this.activeSubSection = "collection";
     if (SEARCH_SECTIONS.includes(this.activeSection)) {
       this.activeSection = "search-collection";
@@ -849,6 +869,9 @@ export class MediaBrowser extends LitElement {
         .collectionData=${this.activeCollectionData}
         .onEnqueueAction=${this.onPlaylistEnqueue}
         .onTracksEnqueueAction=${this.onSimilarTracksEnqueue}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+        .onGoToArtistAction=${this.onGoToArtist}
+        .onGoToAlbumAction=${this.onGoToAlbum}
       ></mpc-collection-tracks-view>
     `;
   };
@@ -858,6 +881,8 @@ export class MediaBrowser extends LitElement {
         class="collection-view"
         .collectionData=${this.activeCollectionData}
         .onEnqueueAction=${this.onPlaylistEnqueue}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+        .onGoToArtistAction=${this.onGoToArtist}
       ></mpc-collection-album-view>
     `;
   };
@@ -869,6 +894,7 @@ export class MediaBrowser extends LitElement {
         .onEnqueueAction=${this.onPlaylistEnqueue}
         .onCollectionSelectAction=${this.onSelect}
         .onCollectionDrillAction=${this.onDrillDown}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
       ></mpc-collection-artist-view>
     `;
   };
@@ -887,10 +913,16 @@ export class MediaBrowser extends LitElement {
         class="collection-view"
         .collectionData=${this.activeCollectionData}
         .onEnqueueAction=${this.onPlaylistEnqueue}
+        .onGoToDynamicPlaylistAction=${this.onGoToDynamicPlaylist}
+        .onGoToArtistAction=${this.onGoToArtist}
+        .onGoToAlbumAction=${this.onGoToAlbum}
       ></mpc-collection-playlist-view>
     `;
   };
   protected renderCollectionView(): DirectiveResult {
+    if (!this.activeCollectionData) {
+      return html``;
+    }
     const collectionType = this.activeCollectionData.type;
     return cache(
       {
