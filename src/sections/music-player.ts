@@ -54,12 +54,10 @@ import {
 import styles from "../styles/music-player";
 
 import { DirectiveResult } from "lit/directive.js";
+import { getQueueInfoWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
 import { Config } from "../config/config";
 import { PlayerHiddenElementsConfig } from "../config/player";
-import {
-  getQueueInfoWSServiceResponseSchema,
-  PlayerSelectedService,
-} from "../const/actions";
+import { PlayerSelectedService } from "../const/actions";
 import { DialogElement } from "../const/elements";
 import {
   ForceUpdatePlayerDataEvent,

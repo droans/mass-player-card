@@ -10,11 +10,13 @@ import {
   getInfoWSResponseSchema,
   getInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_info";
-import BrowserActions from "../actions/browser-actions";
-import { Config, EntityConfig } from "../config/config";
 import {
   getQueueInfoWSServiceResponseSchema,
   getQueueInfoWSServiceSchema,
+} from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
+import BrowserActions from "../actions/browser-actions";
+import { Config, EntityConfig } from "../config/config";
+import {
   setAutoplayServiceSchema,
   setCrossfadeServiceSchema,
 } from "../const/actions";
@@ -32,7 +34,7 @@ import {
   useVibrantContext,
   volumeMediaPlayerContext,
 } from "../const/context";
-import { RepeatMode } from "../const/enums";
+import { PlayerFeatures, RepeatMode } from "../const/enums";
 import {
   EntityName,
   ExtendedHass,
@@ -932,13 +934,8 @@ export class ActivePlayerController {
     const images = artistData.response.metadata.images;
     let artistImageUrl = "";
     if (images) {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      if ((images as unknown as MediaItemImage[])?.length) {
-        const usedImage = (images as unknown as MediaItemImage[])[0];
-        artistImageUrl = usedImage.path;
-      } else {
-        artistImageUrl = images.path;
-      }
+      const usedImage = (images as unknown as MediaItemImage[])[0];
+      artistImageUrl = usedImage.path;
     }
     this.artistCollectionData = {
       type: "artist",

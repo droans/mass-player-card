@@ -408,9 +408,7 @@ export function generateCardFromArtist(
   artistData: Artist,
 ): MediaCardItem | undefined {
   const metadata = artistData.metadata;
-  const image = getImageFromMetadata(
-    metadata.images as unknown as MediaItemImage[],
-  );
+  const image = getImageFromMetadata(metadata.images);
   if (!artistData.uri) {
     return;
   }
@@ -432,9 +430,7 @@ export function generateCardFromAlbum(
   albumData: Album,
 ): MediaCardItem | undefined {
   const metadata = albumData.metadata;
-  const image = getImageFromMetadata(
-    metadata.images as unknown as MediaItemImage[],
-  );
+  const image = getImageFromMetadata(metadata.images);
   if (!albumData.uri) {
     return;
   }

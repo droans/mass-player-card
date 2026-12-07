@@ -204,7 +204,6 @@ export class QueueController {
     const entityId = this.activeMediaPlayer.entity_id;
     const queueDetails = await this.actions.getQueueDetails(entityId);
     const currentItem = queueDetails.response[entityId].current_item;
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (!currentItem) {
       return -1;
     }
