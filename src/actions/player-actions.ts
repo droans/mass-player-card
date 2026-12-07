@@ -4,11 +4,11 @@ import {
   getQueueItemsServiceResponse,
   getQueueItemsServiceSchema,
 } from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
+import { skipServiceSchema } from "mass-queue-types/packages/mass_queue/actions/skip";
 import {
   getInfoWSResponseSchema,
   getInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_info";
-import { skipServiceSchema } from "../const/actions";
 import { RepeatMode } from "../const/enums";
 import { ExtendedHass, ExtendedHassEntity, QueueItem } from "../const/types";
 

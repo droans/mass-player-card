@@ -37,10 +37,10 @@ import { MediaBrowserController } from "../controller/browser";
 import { MassCardController } from "../controller/controller";
 import { QueueController } from "../controller/queue";
 import { uuid4 } from "../utils/utility";
-import { getQueueInfoWSServiceResponseSchema } from "./actions";
 import { Sections } from "./enums";
 import { Icons } from "./icons";
 import { MediaBrowserSection } from "./media-browser";
+import { getQueueInfoWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
 export type { EntityConfig } from "../config/config";
 
 export const hassPlayersContext = createContext<PlayersHass>(uuid4());
@@ -123,3 +123,6 @@ export const canGroupWithContext = createContext<string[]>(uuid4());
 
 export const activeQueueInfoContext =
   createContext<getQueueInfoWSServiceResponseSchema>(uuid4());
+
+export const activePlayerFeaturesContext =
+  createContext<PlayerFeatures[]>(uuid4());

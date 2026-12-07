@@ -30,6 +30,7 @@ import "../components/section-header/section-header";
 
 import { DirectiveResult } from "lit/directive.js";
 import { cache } from "lit/directives/cache.js";
+import { Artist } from "mass-queue-types/packages/mass_queue/types/media-items";
 import {
   activeAlbumCollectionContext,
   activeArtistCollectionContext,
@@ -72,7 +73,6 @@ import {
 } from "../utils/media-browser";
 import { getTranslation } from "../utils/translations";
 import { fireToast, jsonMatch } from "../utils/utility";
-import { Artist } from "mass-queue-types/packages/mass_queue/types/media-items";
 // eslint-disable-next-line import/no-duplicates
 import { SectionType } from "../components/media-browser-cards/media-browser-cards";
 // eslint-disable-next-line import/no-duplicates
@@ -464,9 +464,7 @@ export class MediaBrowser extends LitElement {
     }
     const artist = artists[0] as Artist;
     const uri = artist.uri;
-    const img = this.findImageFromMetadata(
-      artist.metadata as MediaItemMetadata,
-    );
+    const img = this.findImageFromMetadata(artist.metadata);
     if (!uri || !img) {
       const toastData: ShowToastParameters = {
         message: `Can't go to artist- No artist found for ${data.type}.`,
@@ -501,9 +499,7 @@ export class MediaBrowser extends LitElement {
     }
     const artist = artists[0];
     const uri = artist.uri;
-    const img = this.findImageFromMetadata(
-      artist.metadata as MediaItemMetadata,
-    );
+    const img = this.findImageFromMetadata(artist.metadata);
     if (!uri || !img) {
       const toastData: ShowToastParameters = {
         message: `Can't go to artist- No artist found for ${data.type}.`,

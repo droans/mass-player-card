@@ -15,7 +15,7 @@ import {
 import {
   getImageWSServiceResponse,
   getImageWSServiceSchema,
-} from "../const/actions";
+} from "mass-queue-types/packages/mass_queue/ws/get_image";
 import { Thumbnail } from "../const/enums";
 import { ExtendedHass, QueueItems } from "../const/types";
 import { getThumbnail } from "../utils/thumbnails";

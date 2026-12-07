@@ -1,8 +1,8 @@
-import { MediaTypes } from "mass-queue-types/packages/music_assistant/types";
 import {
   getImageWSServiceResponse,
   getImageWSServiceSchema,
-} from "../const/actions";
+} from "mass-queue-types/packages/mass_queue/ws/get_image";
+import { MediaTypes } from "mass-queue-types/packages/music_assistant/types";
 import { DarkModeThumbnails, LightModeThumbnails } from "../const/common";
 import { Thumbnail } from "../const/enums";
 import { Icons } from "../const/icons";
