@@ -4,7 +4,11 @@ import {
   MAX_ACTIVE_LAST_ACTIVE_DURATION,
   PLAYER_CHANGE_COMPARE_ATTRIBUTES,
 } from "../const/common";
-import { PlayerSupportedFeatures, Sections, Thumbnail } from "../const/enums";
+import {
+  PlayerEntitySupportedFeatures,
+  Sections,
+  Thumbnail,
+} from "../const/enums";
 import { MUSIC_ASSISTANT_APP_NAME } from "../const/player-queue";
 import {
   ShowToastParameters,
@@ -302,9 +306,9 @@ export function playerIsAvailable(
   return !["unknown", "unavailable"].includes(state) && hasQueue;
 }
 
-export function playerSupportsFeature(
+export function playerEntitySupportsFeature(
   playerSupportedFeatures: number,
-  feature: PlayerSupportedFeatures,
+  feature: PlayerEntitySupportedFeatures,
 ): boolean {
   const feats = (playerSupportedFeatures >>> 0).toString(2);
   return feats.at(feature) == "1";

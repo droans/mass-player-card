@@ -60,7 +60,7 @@ export enum VibrateDuration {
   VERY_LONG = 500,
 }
 
-export enum PlayerSupportedFeatures {
+export enum PlayerEntitySupportedFeatures {
   PAUSE = -1,
   SEEK = -2,
   VOLUME_SET = -3,
