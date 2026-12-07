@@ -25,6 +25,7 @@ import {
   activeEntityIDContext,
   activeMediaPlayerContext,
   activePlayerDataContext,
+  activePlayerFeaturesContext,
   activePlayerNameContext,
   activeQueueInfoContext,
   canGroupWithContext,
@@ -84,6 +85,9 @@ export class ActivePlayerController {
   public albumCollectionData?: mediaCardAlbumData;
   public artistCollectionData?: mediaCardArtistData;
   public tracksCollectionData?: mediaCardTracksData;
+  public _supportedFeatures: ContextProvider<
+    typeof activePlayerFeaturesContext
+  >;
 
   private _hass!: ExtendedHass;
   private _config!: Config;
@@ -139,6 +143,10 @@ export class ActivePlayerController {
     });
     this._queueInfo = new ContextProvider(host, {
       context: activeQueueInfoContext,
+    });
+    this._supportedFeatures = new ContextProvider(host, {
+      context: activePlayerFeaturesContext,
+      initialValue: [],
     });
     this._hass = hass;
     this._browserActions = new BrowserActions(hass);
@@ -211,6 +219,13 @@ export class ActivePlayerController {
     return this._queueInfo.value;
   }
 
+  public set supportedFeatures(features: PlayerFeatures[]) {
+    this._supportedFeatures.value = features;
+  }
+  public get supportedFeatures() {
+    return this._supportedFeatures.value;
+  }
+
   private set activeEntityConfig(config: EntityConfig) {
     if (config === this._activeEntityConfig.value) {
       return;
@@ -241,6 +256,7 @@ export class ActivePlayerController {
     this._activeEntityID.setValue(entityId);
     void this.setQueueInfo();
     this.selectivelyUpdateActivePlayerData();
+    void this.updateSupportedFeatures();
   }
   public get activeEntityID() {
     return this._activeEntityID.value;
@@ -572,6 +588,22 @@ export class ActivePlayerController {
     if (playerConfig && this.activeEntityConfig != playerConfig) {
       this.activeEntityConfig = playerConfig;
     }
+  }
+
+  private async updateSupportedFeatures() {
+    this.supportedFeatures = await this.getSupportedFeatures();
+  }
+  public playerSupportsFeature(feat: PlayerFeatures) {
+    return this.supportedFeatures.includes(feat);
+  }
+  public async getSupportedFeatures(
+    entityId = this.activeEntityID,
+  ): Promise<PlayerFeatures[]> {
+    if (!entityId) {
+      return [];
+    }
+    const entityInfo = await this.getEntityInfo();
+    return entityInfo.features as PlayerFeatures[];
   }
 
   public async getactivePlayerData(forceUpdate = false): Promise<PlayerData> {

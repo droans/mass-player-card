@@ -36,7 +36,7 @@ import {
 } from "../const/context";
 import {
   MediaTypes,
-  PlayerSupportedFeatures,
+  PlayerEntitySupportedFeatures,
   Sections,
   Thumbnail,
 } from "../const/enums";
@@ -70,8 +70,8 @@ import { getTranslation } from "../utils/translations";
 import {
   isActive,
   jsonMatch,
+  playerEntitySupportsFeature,
   playerHasUpdated,
-  playerSupportsFeature,
 } from "../utils/utility";
 
 @customElement("mpc-music-player-card")
@@ -694,16 +694,16 @@ export class MusicPlayerCard extends LitElement {
       return html``;
     }
     const feats = this.activeEntity.attributes.supported_features;
-    const canSetVolume = playerSupportsFeature(
+    const canSetVolume = playerEntitySupportsFeature(
       feats,
-      PlayerSupportedFeatures.VOLUME_SET,
+      PlayerEntitySupportedFeatures.VOLUME_SET,
     );
     if (!this.cardConfig || !canSetVolume) {
       return html``;
     }
-    const canMute = playerSupportsFeature(
+    const canMute = playerEntitySupportsFeature(
       feats,
-      PlayerSupportedFeatures.VOLUME_MUTE,
+      PlayerEntitySupportedFeatures.VOLUME_MUTE,
     );
     return html`
       <div id="volume">

@@ -60,7 +60,7 @@ export enum VibrateDuration {
   VERY_LONG = 500,
 }
 
-export enum PlayerSupportedFeatures {
+export enum PlayerEntitySupportedFeatures {
   PAUSE = -1,
   SEEK = -2,
   VOLUME_SET = -3,
@@ -83,4 +83,24 @@ export enum PlayerSupportedFeatures {
   MEDIA_ANNOUNCE = -21,
   MEDIA_ENQUEUE = -22,
   SEARCH_MEDIA = -23,
+}
+
+export enum PlayerFeatures {
+  POWER = "power",
+  VOLUME_SET = "volume_set",
+  VOLUME_MUTE = "volume_mute",
+  PAUSE = "pause",
+  SET_MEMBERS = "set_members",
+  MULTI_DEVICE_DSP = "multi_device_dsp",
+  SEEK = "seek",
+  NEXT_PREVIOUS = "next_previous",
+  PLAY_ANNOUNCEMENT = "play_announcement",
+  ENQUEUE = "enqueue",
+  SELECT_SOUND_MODE = "select_sound_mode",
+  SELECT_SOURCE = "select_source",
+  OPTIONS = "options",
+  GAPLESS_PLAYBACK = "gapless_playback",
+  GAPLESS_DIFFERENT_SAMPLERATE = "gapless_different_samplerate",
+  PLAY_MEDIA = "play_media",
+  UNKNOWN = "unknown",
 }

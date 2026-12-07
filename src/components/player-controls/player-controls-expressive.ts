@@ -2,9 +2,9 @@ import { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
 import { customElement } from "lit/decorators.js";
 import { html, literal } from "lit/static-html.js";
 import { VibrationPattern } from "../../const/common";
-import { PlayerSupportedFeatures, RepeatMode } from "../../const/enums";
+import { PlayerEntitySupportedFeatures, RepeatMode } from "../../const/enums";
 import { getRepeatIcon } from "../../utils/music-player";
-import { playerSupportsFeature } from "../../utils/utility";
+import { playerEntitySupportsFeature } from "../../utils/utility";
 import "../button/button";
 import { MassPlayerControlsBase } from "./player-controls-base";
 import styles from "./player-controls-expressive-styles";
@@ -120,8 +120,14 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
   protected renderPower(): TemplateResult {
     const feats = this.activeEntity.attributes.supported_features;
     const canToggle =
-      playerSupportsFeature(feats, PlayerSupportedFeatures.TURN_ON) &&
-      playerSupportsFeature(feats, PlayerSupportedFeatures.TURN_OFF);
+      playerEntitySupportsFeature(
+        feats,
+        PlayerEntitySupportedFeatures.TURN_ON,
+      ) &&
+      playerEntitySupportsFeature(
+        feats,
+        PlayerEntitySupportedFeatures.TURN_OFF,
+      );
     if (this.hiddenElements.power_button || !canToggle) {
       return html``;
     }

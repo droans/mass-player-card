@@ -37,7 +37,7 @@ import { MediaBrowserController } from "../controller/browser";
 import { MassCardController } from "../controller/controller";
 import { QueueController } from "../controller/queue";
 import { uuid4 } from "../utils/utility";
-import { Sections } from "./enums";
+import { PlayerFeatures, Sections } from "./enums";
 import { Icons } from "./icons";
 import { MediaBrowserSection } from "./media-browser";
 import { getQueueInfoWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";

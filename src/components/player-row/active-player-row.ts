@@ -17,7 +17,7 @@ import {
   hassUIServicesContext,
   IconsContext,
 } from "../../const/context";
-import { PlayerSupportedFeatures, Thumbnail } from "../../const/enums";
+import { PlayerEntitySupportedFeatures, Thumbnail } from "../../const/enums";
 import {
   HaCheckboxDropdownEventData,
   HTMLImageElementEvent,
@@ -35,7 +35,7 @@ import { getTranslation } from "../../utils/translations";
 import {
   isActive,
   playerEntityIsAvailable,
-  playerSupportsFeature,
+  playerEntitySupportsFeature,
 } from "../../utils/utility";
 import styles from "./active-player-row-styles";
 
@@ -86,9 +86,9 @@ export class ActivePlayerRow extends LitElement {
     if (!this.playerEntity) {
       return html``;
     }
-    const canMute = playerSupportsFeature(
+    const canMute = playerEntitySupportsFeature(
       this.playerEntity.attributes.supported_features,
-      PlayerSupportedFeatures.VOLUME_MUTE,
+      PlayerEntitySupportedFeatures.VOLUME_MUTE,
     );
     return html`
       <mpc-volume-row class="volume" ?can-mute=${canMute}></mpc-volume-row>
