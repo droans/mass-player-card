@@ -92,6 +92,7 @@ export class MassCardPlayerSelector extends LitElement {
     return players.map((player) => {
       return html`
         <ha-dropdown-item
+          class="player-option"
           value=${player?.option}
           ?selected=${this.activeEntityConfig.entity_id == player?.option}
           ?disabled=${player?.disabled}

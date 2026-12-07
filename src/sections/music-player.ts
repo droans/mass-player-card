@@ -461,7 +461,7 @@ export class MusicPlayerCard extends LitElement {
       this.hassUI,
     );
     return html`
-      <ha-dropdown-item value="go_to_dynamic_playlist">
+      <ha-dropdown-item class="menu-item" value="go_to_dynamic_playlist">
         <ha-svg-icon
           class="player-menu-icon go_to_similar_tracks"
           .path=${this.Icons.PLAYLIST}
@@ -480,7 +480,7 @@ export class MusicPlayerCard extends LitElement {
       this.hassUI,
     );
     return html`
-      <ha-dropdown-item value="go_to_similar_tracks">
+      <ha-dropdown-item class="menu-item" value="go_to_similar_tracks">
         <ha-svg-icon
           class="player-menu-icon go_to_similar_tracks"
           .path=${this.Icons.MUSIC}
@@ -499,7 +499,7 @@ export class MusicPlayerCard extends LitElement {
       this.hassUI,
     );
     return html`
-      <ha-dropdown-item value="go_to_artist">
+      <ha-dropdown-item class="menu-item" value="go_to_artist">
         <ha-svg-icon
           class="player-menu-icon go_to_artist"
           .path=${this.Icons.ARTIST}
@@ -515,7 +515,7 @@ export class MusicPlayerCard extends LitElement {
     }
     const translation = getTranslation(`player.label.go_to_album`, this.hassUI);
     return html`
-      <ha-dropdown-item value="go_to_album">
+      <ha-dropdown-item class="menu-item" value="go_to_album">
         <ha-svg-icon
           class="player-menu-icon go_to_album"
           .path=${this.Icons.ALBUM}
@@ -533,7 +533,7 @@ export class MusicPlayerCard extends LitElement {
     const translationKey = `player.label.autoplay.${autoplay ? `enabled` : `disabled`}`;
     const translation = getTranslation(translationKey, this.hassUI);
     return html`
-      <ha-dropdown-item value="autoplay">
+      <ha-dropdown-item class="menu-item" value="autoplay">
         <ha-svg-icon
           class="player-menu-icon autoplay"
           .path=${this.Icons.AUTOPLAY}
@@ -551,7 +551,7 @@ export class MusicPlayerCard extends LitElement {
     const translationKey = `player.label.crossfade.${crossfade ? `enabled` : `disabled`}`;
     const translation = getTranslation(translationKey, this.hassUI);
     return html`
-      <ha-dropdown-item value="crossfade">
+      <ha-dropdown-item class="menu-item" value="crossfade">
         <ha-svg-icon
           class="player-menu-icon crossfade"
           .path=${this.Icons.CROSSFADE}

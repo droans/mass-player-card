@@ -29,6 +29,14 @@ export default css`
   .menu-header::part(menu-svg) {
     color: var(--md-sys-color-on-primary);
   }
+  .player-option {
+    border-radius: 10% / 50%;
+    --md-sys-shape-corner-medium: 1.5em;
+  }
+  .player-option .icon {
+    height: 24px;
+    width: 24px;
+  }
   #trigger-button {
     --used-button-border-radius: 1.5rem;
     --button-padding-left: 16px;

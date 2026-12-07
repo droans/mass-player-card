@@ -52,6 +52,13 @@ export default css`
     height: var(--container-height, 10em);
     width: var(--container-width, 10em);
   }
+  .enqueue .icon {
+    --mdc-icon-size: 24px !important;
+  }
+  .enqueue {
+    border-radius: 10% / 50%;
+    --md-sys-shape-corner-medium: 1.5em;
+  }
   #media {
     height: var(--image-height, 10em);
     width: var(--image-width, 10em);
