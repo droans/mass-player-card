@@ -366,6 +366,15 @@ export class ActivePlayerController {
   public get canGroupWith() {
     return this._canGroupWith.value;
   }
+  private set entityInfo(info: getInfoWSResponseSchema) {
+    if (!info.status) {
+      return;
+    }
+    this._entityInfo.setValue(info);
+  }
+  public get entityInfo() {
+    return this._entityInfo.value;
+  }
 
   /*
     Setters/Getters: Active Item
