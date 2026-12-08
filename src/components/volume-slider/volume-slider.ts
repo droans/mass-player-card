@@ -8,13 +8,10 @@ import {
 } from "lit";
 import { customElement, property } from "lit/decorators.js";
 
-import {
-  actionsControllerContext,
-  hassPlayersContext,
-} from "../../const/context";
+import { controllerContext, hassPlayersContext } from "../../const/context";
 import { DetailValueEventData } from "../../const/events";
 import { ExtendedHassEntity, PlayersHass } from "../../const/types";
-import { ActionsController } from "../../controller/actions";
+import { MassCardController } from "../../controller/controller";
 import styles from "./volume-slider-styles";
 
 @customElement("mpc-volume-slider")
@@ -22,8 +19,8 @@ export class VolumeSlider extends LitElement {
   @property({ attribute: false }) public maxVolume = 100;
   private _entityId!: string;
 
-  @consume({ context: actionsControllerContext, subscribe: true })
-  private actionsController?: ActionsController;
+  @consume({ context: controllerContext, subscribe: true })
+  private controller?: MassCardController;
 
   private playerEntity?: ExtendedHassEntity;
   private _hassPlayers?: PlayersHass;
@@ -66,7 +63,7 @@ export class VolumeSlider extends LitElement {
     let volume: number = event_.detail.value;
     volume = volume / 100;
     this.requestUpdate("volume", volume);
-    await this.actionsController?.PlayerActions.actionSetVolume(
+    await this.controller?.Actions?.PlayerActions.actionSetVolume(
       this.playerEntity,
       volume,
     );

@@ -15,8 +15,8 @@ import {
   configContext,
   EntityConfig,
   hassUIServicesContext,
+  hiddenElementsConfigContext,
   IconsContext,
-  playerQueueHiddenElementsConfigContext,
 } from "../../const/context";
 import { Thumbnail } from "../../const/enums";
 import { QueueItem, UIServicesHass } from "../../const/types";
@@ -24,8 +24,7 @@ import { QueueItem, UIServicesHass } from "../../const/types";
 import styles from "./media-row-styles";
 
 import { queueItem } from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
-import { Config } from "../../config/config";
-import { PlayerQueueHiddenElementsConfig } from "../../config/player-queue";
+import { Config, HiddenElementsConfig } from "../../config/config";
 import { Icons } from "../../const/icons";
 import {
   asyncImageURLWithFallback,
@@ -46,8 +45,8 @@ export class MediaRow extends LitElement {
   @query("#action-buttons-headline") actionsButtonHeadline?: HTMLElement;
 
   @consume({ context: IconsContext }) public Icons!: Icons;
-  @consume({ context: playerQueueHiddenElementsConfigContext, subscribe: true })
-  private hide!: PlayerQueueHiddenElementsConfig;
+  @consume({ context: hiddenElementsConfigContext, subscribe: true })
+  private hide!: HiddenElementsConfig;
   @consume({ context: configContext, subscribe: true })
   protected cardConfig!: Config;
 
@@ -127,11 +126,11 @@ export class MediaRow extends LitElement {
   private actionButtonsHidden() {
     return (
       !this.mediaItem?.show_action_buttons ||
-      this.hide.action_buttons ||
-      (this.hide.move_down_button &&
-        this.hide.move_next_button &&
-        this.hide.move_up_button &&
-        this.hide.remove_button)
+      this.hide.queue.action_buttons ||
+      (this.hide.queue.move_down_button &&
+        this.hide.queue.move_next_button &&
+        this.hide.queue.move_up_button &&
+        this.hide.queue.remove_button)
     );
   }
 
@@ -233,7 +232,7 @@ export class MediaRow extends LitElement {
     /* eslint-enable
           @typescript-eslint/no-unnecessary-condition
     */
-    if (this.showAlbumCovers && !this.hide.album_covers) {
+    if (this.showAlbumCovers && !this.hide.queue.album_covers) {
       return html`
         <img
           class="thumbnail ${played ? "disabled" : ""}"
@@ -259,7 +258,7 @@ export class MediaRow extends LitElement {
     `;
   }
   private renderArtist(): TemplateResult {
-    if (this.hide.artist_names) {
+    if (this.hide.queue.artist_names) {
       return html``;
     }
     const played =
@@ -325,7 +324,10 @@ export class MediaRow extends LitElement {
     `;
   }
   private renderMoveNextButton(): TemplateResult {
-    if (this.hide.move_next_button || !this.mediaItem?.show_move_up_next) {
+    if (
+      this.hide.queue.move_next_button ||
+      !this.mediaItem?.show_move_up_next
+    ) {
       return html``;
     }
     return html`
@@ -346,7 +348,7 @@ export class MediaRow extends LitElement {
     `;
   }
   private renderMoveUpButton(): TemplateResult {
-    if (this.hide.move_up_button || !this.mediaItem?.show_move_up_next) {
+    if (this.hide.queue.move_up_button || !this.mediaItem?.show_move_up_next) {
       return html``;
     }
     return html`
@@ -367,7 +369,7 @@ export class MediaRow extends LitElement {
     `;
   }
   private renderMoveDownButton(): TemplateResult {
-    if (this.hide.move_down_button) {
+    if (this.hide.queue.move_down_button) {
       return html``;
     }
     return html`
@@ -388,7 +390,7 @@ export class MediaRow extends LitElement {
     `;
   }
   private renderRemoveButton(): TemplateResult {
-    if (this.hide.remove_button) {
+    if (this.hide.queue.remove_button) {
       return html``;
     }
     return html`

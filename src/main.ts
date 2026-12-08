@@ -136,7 +136,7 @@ export class MusicAssistantPlayerCard extends LitElement {
   };
   private syncPlayerSelection = () => {
     const detail = {
-      player: this._controller.ActivePlayer?.activeEntityID ?? "",
+      player: this._controller.ActivePlayer?.activeEntityConfig.entity_id ?? "",
     };
     const event = new CustomEvent("mpc-player-sync", { detail });
     globalThis.dispatchEvent(event);

@@ -8,10 +8,10 @@ import {
 } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import PlayerActions from "../../actions/player-actions";
+import { Config, EntityConfig } from "../../config/config";
 import {
+  configContext,
   controllerContext,
-  entitiesConfigContext,
-  EntityConfig,
   groupedPlayersContext,
   groupVolumeContext,
   hassPlayersContext,
@@ -47,8 +47,8 @@ export class MassCardPlayerSelector extends LitElement {
   @consume({ context: groupVolumeContext, subscribe: true })
   private groupVolumeLevel!: number;
   @state()
-  @consume({ context: entitiesConfigContext, subscribe: true })
-  private playerEntities?: EntityConfig[];
+  @consume({ context: configContext, subscribe: true })
+  private config?: Config;
 
   @consume({ context: IconsContext, subscribe: true })
   private Icons!: Icons;
@@ -61,7 +61,7 @@ export class MassCardPlayerSelector extends LitElement {
 
   @consume({ context: groupedPlayersContext, subscribe: true })
   private set groupedPlayersList(players: string[]) {
-    const cardPlayers = this.playerEntities?.filter((entity) => {
+    const cardPlayers = this.config?.entities.filter((entity) => {
       return players.includes(entity.entity_id);
     });
     if (jsonMatch(this._groupedPlayers, cardPlayers) || !cardPlayers) {

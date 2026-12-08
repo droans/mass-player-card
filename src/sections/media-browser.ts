@@ -6,8 +6,6 @@ import {
   ConfigMediaTypes,
   DEFAULT_FAVORITE_ITEM_CONFIG,
   FavoriteItemConfig,
-  MediaBrowserConfig,
-  MediaBrowserHiddenElementsConfig,
 } from "../config/media-browser";
 import {
   DEFAULT_ACTIVE_SECTION,
@@ -35,13 +33,13 @@ import {
   activeAlbumCollectionContext,
   activeArtistCollectionContext,
   activeEntityConfigContext,
-  browserControllerContext,
+  configContext,
+  controllerContext,
   EntityConfig,
   hassUIServicesContext,
+  hiddenElementsConfigContext,
   IconsContext,
   mediaBrowserCardsContext,
-  mediaBrowserConfigContext,
-  mediaBrowserHiddenElementsConfigContext,
   tracksCollectionContext,
 } from "../const/context";
 import { EnqueueOptions, MediaTypes } from "../const/enums";
@@ -64,7 +62,6 @@ import {
   ShowToastParameters,
   UIServicesHass,
 } from "../const/types";
-import { MediaBrowserController } from "../controller/browser";
 import styles from "../styles/new-media-browser";
 import {
   BrowserChip,
@@ -77,6 +74,8 @@ import { fireToast, jsonMatch } from "../utils/utility";
 import { SectionType } from "../components/media-browser-cards/media-browser-cards";
 // eslint-disable-next-line import/no-duplicates
 import "../components/media-browser-cards/media-browser-cards";
+import { Config, HiddenElementsConfig } from "../config/config";
+import { MassCardController } from "../controller/controller";
 
 const MEDIA_TYPE_TRANSLATION_KEYS: Record<ConfigMediaTypes, string> = {
   album: "browser.sections.album",
@@ -90,7 +89,7 @@ const MEDIA_TYPE_TRANSLATION_KEYS: Record<ConfigMediaTypes, string> = {
 
 @customElement(`mpc-media-browser`)
 export class MediaBrowser extends LitElement {
-  @property({ attribute: false }) private _config!: MediaBrowserConfig;
+  @property({ attribute: false }) private _config!: Config;
   @property({ attribute: false }) public onMediaSelectedAction!: () => void;
   @property() private activeCollectionData?: mediaCardCollectionType;
   @property() private previousCollections: mediaCardCollectionType[] = [];
@@ -119,19 +118,26 @@ export class MediaBrowser extends LitElement {
   @state() private drillTitle = "";
 
   @consume({
-    context: mediaBrowserHiddenElementsConfigContext,
+    context: hiddenElementsConfigContext,
     subscribe: true,
   })
-  private hiddenElements!: MediaBrowserHiddenElementsConfig;
+  private hiddenElements!: HiddenElementsConfig;
   @consume({ context: IconsContext }) private Icons!: Icons;
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUI?: UIServicesHass;
 
-  private _browserController?: MediaBrowserController;
+  private _controller?: MassCardController;
   private searchTerm = "";
   private _searchTimeout!: number;
   private previousSections: MediaBrowserSection[] = [];
   private previousSubSections: MediaBrowserSubsection[] = [];
+
+  private _fireToast(message: string) {
+    const details: ShowToastParameters = {
+      message,
+    };
+    fireToast(this, details);
+  }
 
   @consume({ context: mediaBrowserCardsContext, subscribe: true })
   public set cards(cards: newMediaBrowserItemsConfig | undefined) {
@@ -145,14 +151,14 @@ export class MediaBrowser extends LitElement {
   public get cards() {
     return this._cards;
   }
-  @consume({ context: mediaBrowserConfigContext, subscribe: true })
-  public set config(config: MediaBrowserConfig) {
+  @consume({ context: configContext, subscribe: true })
+  public set config(config: Config) {
     if (jsonMatch(config, this._config)) {
       return;
     }
     this._config = config;
     if (!this.mediaType) {
-      this.mediaType = config.initial_media_selection;
+      this.mediaType = config.media_browser.initial_media_selection;
     }
     this.createChips();
   }
@@ -160,16 +166,16 @@ export class MediaBrowser extends LitElement {
     return this._config;
   }
 
-  @consume({ context: browserControllerContext, subscribe: true })
-  public set browserController(controller: MediaBrowserController | undefined) {
+  @consume({ context: controllerContext, subscribe: true })
+  public set controller(controller: MassCardController | undefined) {
     if (!controller) {
       return;
     }
-    this._browserController = controller;
+    this._controller = controller;
     this.setActiveCards();
   }
-  public get browserController() {
-    return this._browserController;
+  public get controller() {
+    return this._controller;
   }
 
   public set chips(chips: BrowserChips) {
@@ -221,22 +227,22 @@ export class MediaBrowser extends LitElement {
   }
 
   private setActiveCards() {
-    if (!this.mediaType || !this.cards || !this.browserController) {
+    if (!this.mediaType || !this.cards || !this.controller?.Browser) {
       return;
     }
     const mediaType = this.mediaType;
     this.recentsCards = this.cards.recents[mediaType];
-    this.recommendations = this.browserController.getRecommendationsForMedia(
+    this.recommendations = this.controller.Browser.getRecommendationsForMedia(
       mediaType as MediaTypes,
     );
-    this.customSections = this.browserController.getCustomSectionForMedia(
+    this.customSections = this.controller.Browser.getCustomSectionForMedia(
       mediaType as MediaTypes,
     );
     this.favoriteCards = this.cards.favorites[mediaType];
   }
 
   private getMediaTypeFavoriteConfig(): FavoriteItemConfig {
-    const favoritesConfig = this.config.favorites;
+    const favoritesConfig = this.config.media_browser.favorites;
     const configs: Record<ConfigMediaTypes, FavoriteItemConfig> = {
       album: favoritesConfig.albums,
       artist: favoritesConfig.artists,
@@ -252,7 +258,7 @@ export class MediaBrowser extends LitElement {
     return configs[this.mediaType];
   }
   private getMediaTypeRecentsConfig(): FavoriteItemConfig {
-    const recentsConfig = this.config.recents;
+    const recentsConfig = this.config.media_browser.recents;
     const configs: Record<ConfigMediaTypes, FavoriteItemConfig> = {
       album: recentsConfig.albums,
       artist: recentsConfig.artists,
@@ -275,7 +281,7 @@ export class MediaBrowser extends LitElement {
     this.chips = getBrowserChips(
       this.Icons,
       this.hassUI,
-      this.config,
+      this.config.media_browser,
       this.cards,
     );
     this.setActiveCards();
@@ -290,7 +296,7 @@ export class MediaBrowser extends LitElement {
 
   private async searchMedia() {
     const searchTerm = this.searchTerm;
-    if (!this.browserController || !this.cards) {
+    if (!this.controller?.Browser || !this.cards) {
       return;
     }
     if (searchTerm.length < SEARCH_TERM_MIN_LENGTH) {
@@ -298,7 +304,7 @@ export class MediaBrowser extends LitElement {
     }
     this.searchLoading = true;
     try {
-      const cards = await this.browserController.search(
+      const cards = await this.controller.Browser.search(
         this.activeEntityConfig.entity_id,
         searchTerm,
         this.searchLibrary,
@@ -418,11 +424,11 @@ export class MediaBrowser extends LitElement {
     return images[0].path;
   }
   private onGoToAlbum = async (data: mediaCardServiceData) => {
-    if (!this.browserController) {
+    if (!this.controller?.Browser) {
       return;
     }
     const trackUri = data.media_content_id;
-    const trackData = await this.browserController.actions.actionGetTrack(
+    const trackData = await this.controller.Browser.actions.actionGetTrack(
       trackUri,
       this.activeEntityConfig.entity_id,
     );
@@ -442,15 +448,15 @@ export class MediaBrowser extends LitElement {
       media_image: albumData.image ?? ``,
       media_title: albumData.name,
     };
-    this.browserController.activeAlbumCollectionData = collectionData;
+    this.controller.Browser.activeAlbumCollectionData = collectionData;
   };
   private async _getArtistDataForTrack(
     data: mediaCardServiceData,
   ): Promise<mediaCardArtistData | undefined> {
-    if (!this.browserController) {
+    if (!this.controller?.Browser) {
       return;
     }
-    const trackData = await this.browserController.actions.actionGetTrack(
+    const trackData = await this.controller.Browser.actions.actionGetTrack(
       data.media_content_id,
       this.activeEntityConfig.entity_id,
     );
@@ -482,10 +488,10 @@ export class MediaBrowser extends LitElement {
   private async _getArtistDataForAlbum(
     data: mediaCardAlbumData,
   ): Promise<mediaCardArtistData | undefined> {
-    if (!this.browserController) {
+    if (!this.controller?.Browser) {
       return;
     }
-    const albumData = await this.browserController.actions.actionGetAlbumData(
+    const albumData = await this.controller.Browser.actions.actionGetAlbumData(
       data.media_content_id,
       this.activeEntityConfig.entity_id,
     );
@@ -518,17 +524,17 @@ export class MediaBrowser extends LitElement {
   private onGoToArtist = async (
     data: mediaCardAlbumData | mediaCardServiceData,
   ) => {
-    if (!this.browserController) {
+    if (!this.controller?.Browser) {
       return;
     }
     const artistData =
       data.type == "album"
         ? await this._getArtistDataForAlbum(data)
         : await this._getArtistDataForTrack(data);
-    this.browserController.activeArtistCollectionData = artistData;
+    this.controller.Browser.activeArtistCollectionData = artistData;
   };
   private onGoToDynamicPlaylist = (data: mediaCardTracksData) => {
-    if (!this.browserController) {
+    if (!this.controller?.Browser) {
       return;
     }
     const playlistData: mediaCardTracksData = {
@@ -538,19 +544,19 @@ export class MediaBrowser extends LitElement {
       media_title: data.media_title,
       dynamic: true,
     };
-    this.browserController.activeTracksCollectionData = playlistData;
+    this.controller.Browser.activeTracksCollectionData = playlistData;
   };
   private onEnqueue = (
     data: mediaCardPlaylistData,
     enqueue: EnqueueOptions,
   ) => {
-    if (!this.browserController?.actions) {
+    if (!this.controller?.Browser?.actions) {
       return;
     }
     const contentId: string = data.media_content_id;
     const contentType = data.type;
-    const user = this.browserController.massUser;
-    void this.browserController.actions.actionEnqueueMedia(
+    const user = this.controller.massUser;
+    void this.controller.Browser.actions.actionEnqueueMedia(
       this.activeEntityConfig.entity_id,
       contentId,
       contentType,
@@ -562,11 +568,11 @@ export class MediaBrowser extends LitElement {
     contentIds: string[],
     enqueue: EnqueueOptions,
   ) => {
-    if (!this.browserController?.actions) {
+    if (!this.controller?.Browser?.actions) {
       return;
     }
-    const user = this.browserController.massUser;
-    void this.browserController.actions.actionEnqueueMedia(
+    const user = this.controller.massUser;
+    void this.controller.Browser.actions.actionEnqueueMedia(
       this.activeEntityConfig.entity_id,
       contentIds,
       "track",
@@ -576,19 +582,20 @@ export class MediaBrowser extends LitElement {
   };
 
   private onServiceSelect = (data: mediaCardServiceData) => {
-    if (!this.browserController?.actions) {
+    if (!this.controller?.Browser?.actions) {
       return;
     }
     if (data.service) {
-      void this.browserController.actions.actionPlayMediaFromService(
+      void this.controller.Browser.actions.actionPlayMediaFromService(
         data.service,
         this.activeEntityConfig.entity_id,
       );
       return;
     }
-    const enqueue = EnqueueConfigMap[this.config.default_enqueue_option];
-    const user = this.browserController.massUser;
-    void this.browserController.actions.actionEnqueueMedia(
+    const enqueue =
+      EnqueueConfigMap[this.config.media_browser.default_enqueue_option];
+    const user = this.controller.massUser;
+    void this.controller.Browser.actions.actionEnqueueMedia(
       this.activeEntityConfig.entity_id,
       data.media_content_id,
       data.media_content_type,
@@ -598,11 +605,11 @@ export class MediaBrowser extends LitElement {
     this.onMediaSelectedAction();
   };
   private onItemSelect = (data: mediaCardItemData) => {
-    if (!this.browserController?.actions) {
+    if (!this.controller?.Browser?.actions) {
       return;
     }
-    const user = this._browserController?.massUser;
-    void this.browserController.actions.actionPlayMedia(
+    const user = this.controller.massUser;
+    void this.controller.Browser.actions.actionPlayMedia(
       this.activeEntityConfig.entity_id,
       data.media_content_id,
       data.media_content_type,
@@ -641,13 +648,13 @@ export class MediaBrowser extends LitElement {
     data: mediaCardPlaylistData,
     enqueue: EnqueueOptions,
   ) => {
-    if (!this.browserController?.actions) {
+    if (!this.controller?.Browser?.actions) {
       return;
     }
     const contentId: string = data.media_content_id;
     const contentType = "playlist";
-    const user = this.browserController.massUser;
-    void this.browserController.actions.actionEnqueueMedia(
+    const user = this.controller.massUser;
+    void this.controller.Browser.actions.actionEnqueueMedia(
       this.activeEntityConfig.entity_id,
       contentId,
       contentType,
@@ -679,13 +686,13 @@ export class MediaBrowser extends LitElement {
   };
 
   protected renderTitle(): TemplateResult {
-    if (this.hiddenElements.header_title) {
+    if (this.hiddenElements.media_browser.header_title) {
       return html``;
     }
     return html`<span slot="label" id="title">My Library</span>`;
   }
   protected renderSearchButton(): TemplateResult {
-    if (this.hiddenElements.search_button) {
+    if (this.hiddenElements.media_browser.search_button) {
       return html``;
     }
     return html`
@@ -759,7 +766,7 @@ export class MediaBrowser extends LitElement {
     `;
   }
   protected renderBackButton(): TemplateResult {
-    const hide = this.hiddenElements.back_button;
+    const hide = this.hiddenElements.media_browser.back_button;
     if (hide) {
       return html``;
     }
@@ -804,7 +811,7 @@ export class MediaBrowser extends LitElement {
     `;
   }
   protected renderHeader(): TemplateResult {
-    if (this.hiddenElements.header) {
+    if (this.hiddenElements.media_browser.header) {
       return html``;
     }
     if (SEARCH_SECTIONS.includes(this.activeSection)) {
@@ -843,12 +850,12 @@ export class MediaBrowser extends LitElement {
       !this.cards ||
       SEARCH_SECTIONS.includes(this.activeSection) ||
       this.activeSubSection == "collection" ||
-      this.hiddenElements.chips
+      this.hiddenElements.media_browser.chips
     ) {
       return html``;
     }
     const chips = this.chips;
-    const chipsHtml = this.config.chip_sort.map((chipName) => {
+    const chipsHtml = this.config.media_browser.chip_sort.map((chipName) => {
       const chip = chips[chipName];
       return this.renderChip(chip);
     });
@@ -953,7 +960,7 @@ export class MediaBrowser extends LitElement {
     });
   }
   protected renderRecommendations(): DirectiveResult {
-    if (!this.config.recommendations.enabled) {
+    if (!this.config.media_browser.recommendations.enabled) {
       return html``;
     }
     const recs = this.recommendations;
@@ -1041,7 +1048,7 @@ export class MediaBrowser extends LitElement {
       return html``;
     }
     const cards = this.cards.search;
-    const searchOrder = this.config.search_sort;
+    const searchOrder = this.config.media_browser.search_sort;
     const cardsHtml = searchOrder.map((item) => {
       const translationKey = MEDIA_TYPE_TRANSLATION_KEYS[item];
       const mediaCards = cards[item];
@@ -1055,7 +1062,10 @@ export class MediaBrowser extends LitElement {
   }
   protected renderRecentsCards(): DirectiveResult {
     const recentsMediaTypeConfig = this.getMediaTypeRecentsConfig();
-    if (!this.config.recents.enabled || !recentsMediaTypeConfig.enabled) {
+    if (
+      !this.config.media_browser.recents.enabled ||
+      !recentsMediaTypeConfig.enabled
+    ) {
       return html``;
     }
     const translation = getTranslation("browser.label.recents", this.hassUI);
@@ -1079,7 +1089,10 @@ export class MediaBrowser extends LitElement {
   }
   protected renderFavoritesCards(): DirectiveResult {
     const favoritesMediaTypeConfig = this.getMediaTypeFavoriteConfig();
-    if (!this.config.favorites.enabled || !favoritesMediaTypeConfig.enabled) {
+    if (
+      !this.config.media_browser.favorites.enabled ||
+      !favoritesMediaTypeConfig.enabled
+    ) {
       return html``;
     }
     const translationKey = favoritesMediaTypeConfig.favorites_only

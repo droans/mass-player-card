@@ -1,12 +1,7 @@
 import { ContextProvider } from "@lit/context";
 import QueueActions from "../actions/queue-actions";
 import { Config } from "../config/config";
-import {
-  currentQueueItemContext,
-  nextQueueItemContext,
-  previousQueueItemContext,
-  queueContext,
-} from "../const/context";
+import { queueContext } from "../const/context";
 import { MassQueueEvent } from "../const/events";
 import {
   MAX_GET_QUEUE_FAILURES,
@@ -15,7 +10,6 @@ import {
 import {
   ExtendedHass,
   ExtendedHassEntity,
-  QueueItem,
   QueueItems,
   SubscriptionUnsubscribe,
 } from "../const/types";
@@ -24,9 +18,6 @@ import { isActive, jsonMatch, playerHasUpdated } from "../utils/utility";
 export class QueueController {
   public _host!: HTMLElement;
   private _queue!: ContextProvider<typeof queueContext>;
-  private _currentQueueItem!: ContextProvider<typeof currentQueueItemContext>;
-  private _nextQueueItem!: ContextProvider<typeof nextQueueItemContext>;
-  private _previousQueueItem!: ContextProvider<typeof previousQueueItemContext>;
   private _hass!: ExtendedHass;
   private _activeMediaPlayer?: ExtendedHassEntity;
   private _config!: Config;
@@ -50,15 +41,6 @@ export class QueueController {
     this.config = config;
     this._host = host;
     this._queue = new ContextProvider(host, { context: queueContext });
-    this._currentQueueItem = new ContextProvider(host, {
-      context: currentQueueItemContext,
-    });
-    this._nextQueueItem = new ContextProvider(host, {
-      context: nextQueueItemContext,
-    });
-    this._previousQueueItem = new ContextProvider(host, {
-      context: previousQueueItemContext,
-    });
     this._actions = new QueueActions(hass, activePlayer.entity_id);
     this.activeMediaPlayer = activePlayer;
     void this.getQueue();
@@ -131,36 +113,6 @@ export class QueueController {
   }
   public get actions() {
     return this._actions;
-  }
-
-  private set currentQueueItem(queueItem: QueueItem | null) {
-    if (jsonMatch(this._currentQueueItem.value, queueItem)) {
-      return;
-    }
-    this._currentQueueItem.setValue(queueItem);
-  }
-  public get currentQueueItem() {
-    return this._currentQueueItem.value;
-  }
-
-  private set nextQueueItem(queueItem: QueueItem | null) {
-    if (jsonMatch(this._nextQueueItem.value, queueItem)) {
-      return;
-    }
-    this._nextQueueItem.setValue(queueItem);
-  }
-  public get nextQueueItem() {
-    return this._nextQueueItem.value;
-  }
-
-  private set previousQueueItem(queueItem: QueueItem | null) {
-    if (jsonMatch(this._previousQueueItem.value, queueItem)) {
-      return;
-    }
-    this._previousQueueItem.setValue(queueItem);
-  }
-  public get previousQueueItem() {
-    return this._previousQueueItem.value;
   }
 
   public setActiveEntityId(entityId: string) {
@@ -260,7 +212,6 @@ export class QueueController {
         this._fails = 0;
         queue = await this.setActiveTrack(queue);
         this.queue = queue;
-        this.getCurNextPrQueueItems();
         this._updatingQueue = false;
         return queue;
       }
@@ -327,17 +278,6 @@ export class QueueController {
         this._interval = undefined;
       }
     }
-  }
-
-  private getCurNextPrQueueItems() {
-    const queue = this.queue;
-    if (!queue) {
-      return;
-    }
-    const idx = queue.findIndex((i) => i.playing);
-    this.currentQueueItem = queue[idx];
-    this.previousQueueItem = idx > 0 ? queue[idx - 1] : null;
-    this.nextQueueItem = idx < queue.length - 1 ? queue[idx + 1] : null;
   }
 
   private setItemActive(queueItemId: string) {

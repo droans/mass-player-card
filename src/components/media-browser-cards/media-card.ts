@@ -19,12 +19,11 @@ import {
   GoToDynamicPlaylistService,
 } from "../../const/actions";
 import {
-  activeEntityIDContext,
+  activeEntityConfigContext,
   configContext,
   hassUIServicesContext,
+  hiddenElementsConfigContext,
   IconsContext,
-  mediaBrowserConfigContext,
-  mediaBrowserHiddenElementsConfigContext,
 } from "../../const/context";
 import {
   getEnqueueButtons,
@@ -41,12 +40,12 @@ import {
 
 import styles from "./media-card-styles";
 
-import { Config } from "../../config/config";
 import {
-  HIDDEN_BUTTON_VALUE,
-  MediaBrowserConfig,
-  MediaBrowserHiddenElementsConfig,
-} from "../../config/media-browser";
+  Config,
+  EntityConfig,
+  HiddenElementsConfig,
+} from "../../config/config";
+import { HIDDEN_BUTTON_VALUE } from "../../config/media-browser";
 import { HaDropdownMenuElement } from "../../const/elements";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
 import { HaDropdownEventData } from "../../const/events";
@@ -74,22 +73,21 @@ export class MediaCard extends LitElement {
 
   @state() renderDropdown = false;
   @state() private _icons!: Icons;
-  @state() private _sectionConfig!: MediaBrowserConfig;
   @state() private _config!: MediaCardItem;
   @state() private _thumbnail?: string;
 
   public _hassUI?: UIServicesHass;
 
   @consume({
-    context: mediaBrowserHiddenElementsConfigContext,
+    context: hiddenElementsConfigContext,
     subscribe: true,
   })
-  private hide!: MediaBrowserHiddenElementsConfig;
+  private hide!: HiddenElementsConfig;
   @consume({
-    context: activeEntityIDContext,
+    context: activeEntityConfigContext,
     subscribe: true,
   })
-  private activeEntityId?: string;
+  private activeEntityConfig?: EntityConfig;
   @consume({ context: configContext, subscribe: true })
   private cardConfig?: Config;
 
@@ -127,7 +125,7 @@ export class MediaCard extends LitElement {
   }
 
   private async getThumbnail() {
-    if (!this.hassUI || !this.config || !this.activeEntityId) {
+    if (!this.hassUI || !this.config || !this.activeEntityConfig?.entity_id) {
       return;
     }
     if (this._thumbnail && this._fallback) {
@@ -142,7 +140,7 @@ export class MediaCard extends LitElement {
     const imgs = await asyncImageURLWithFallback(
       this.hassUI,
       data.media_content_id,
-      this.activeEntityId,
+      this.activeEntityConfig.entity_id,
       Thumbnail.DISC,
       this.cardConfig.proxy_all_artwork,
     );
@@ -150,17 +148,6 @@ export class MediaCard extends LitElement {
     this._fallback = imgs.fallback_url;
   }
 
-  @consume({ context: mediaBrowserConfigContext, subscribe: true })
-  public set sectionConfig(config: MediaBrowserConfig | undefined) {
-    if (!config || config == this.sectionConfig) {
-      return;
-    }
-    this._sectionConfig = config;
-    // this.generateCode();
-  }
-  public get sectionConfig() {
-    return this._sectionConfig;
-  }
   @consume({ context: IconsContext, subscribe: true })
   public set Icons(icons: Icons | undefined) {
     if (!icons) {
@@ -210,7 +197,8 @@ export class MediaCard extends LitElement {
     const sectionAllowsSubtitles = SHOW_ARTIST_SUBTITLE_SECTIONS.includes(
       this.config?.data.type ?? ``,
     );
-    const subtitlesEnabled = this.sectionConfig?.show_artist_subtitles;
+    const subtitlesEnabled =
+      this.cardConfig?.media_browser.show_artist_subtitles;
     if (sectionAllowsSubtitles && subtitlesEnabled) {
       const _data = this.config?.data as mediaCardCollectionData | undefined;
       return (_data?.media_artist ?? "").length > 0;
@@ -446,7 +434,7 @@ export class MediaCard extends LitElement {
     `;
   }
   protected renderTitle() {
-    if (this.hide.titles) {
+    if (this.hide.media_browser.titles) {
       return html``;
     }
     return html`

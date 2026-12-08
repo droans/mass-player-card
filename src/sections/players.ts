@@ -1,4 +1,4 @@
-import { consume, provide } from "@lit/context";
+import { consume } from "@lit/context";
 
 import {
   CSSResultGroup,
@@ -24,7 +24,6 @@ import {
   controllerContext,
   hassPlayersContext,
   hassUIServicesContext,
-  playersConfigContext,
 } from "../const/context";
 import {
   ExtendedHassEntity,
@@ -48,7 +47,6 @@ export class PlayersCard extends LitElement {
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUIServices?: UIServicesHass;
 
-  @provide({ context: playersConfigContext })
   private _sectionConfig!: PlayersConfig;
 
   @query("#animation") _animation?: WaAnimation;

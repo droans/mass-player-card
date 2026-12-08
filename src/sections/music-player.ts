@@ -26,13 +26,12 @@ import {
   activeQueueInfoContext,
   configContext,
   controllerContext,
-  entitiesConfigContext,
   EntityConfig,
   groupedPlayersContext,
   hassPlayersContext,
   hassUIServicesContext,
+  hiddenElementsConfigContext,
   IconsContext,
-  musicPlayerHiddenElementsConfigContext,
 } from "../const/context";
 import {
   MediaTypes,
@@ -55,8 +54,7 @@ import styles from "../styles/music-player";
 
 import { DirectiveResult } from "lit/directive.js";
 import { getQueueInfoWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
-import { Config } from "../config/config";
-import { PlayerHiddenElementsConfig } from "../config/player";
+import { Config, HiddenElementsConfig } from "../config/config";
 import { PlayerSelectedService } from "../const/actions";
 import { DialogElement } from "../const/elements";
 import {
@@ -83,14 +81,12 @@ export class MusicPlayerCard extends LitElement {
   // private _activePlayerController?: ActivePlayerController;
   @state() private _groupedPlayers?: EntityConfig[];
 
-  @consume({ context: entitiesConfigContext, subscribe: true })
-  public playerEntities!: EntityConfig[];
   @consume({ context: configContext, subscribe: true })
   private cardConfig?: Config;
   @consume({ context: controllerContext, subscribe: true })
   private controller!: MassCardController;
-  @consume({ context: musicPlayerHiddenElementsConfigContext, subscribe: true })
-  private hiddenElements!: PlayerHiddenElementsConfig;
+  @consume({ context: hiddenElementsConfigContext, subscribe: true })
+  private hiddenElements!: HiddenElementsConfig;
   @consume({ context: IconsContext, subscribe: true })
   private Icons!: Icons;
   @consume({ context: hassPlayersContext, subscribe: true })
@@ -135,7 +131,7 @@ export class MusicPlayerCard extends LitElement {
 
   @consume({ context: groupedPlayersContext, subscribe: true })
   private set groupedPlayersList(players: string[] | undefined) {
-    const cardPlayers = this.playerEntities.filter((entity) =>
+    const cardPlayers = this.cardConfig?.entities.filter((entity) =>
       players?.includes(entity.entity_id),
     );
     if (jsonMatch(this._groupedPlayers, cardPlayers)) {
@@ -335,7 +331,7 @@ export class MusicPlayerCard extends LitElement {
   };
 
   protected hideSectionHeader(): boolean {
-    return this.hiddenElements.header;
+    return this.hiddenElements.player.header;
   }
 
   /*
@@ -393,7 +389,7 @@ export class MusicPlayerCard extends LitElement {
     Render Header
   */
   protected renderHeader(): TemplateResult {
-    if (!this.cardConfig || this.hiddenElements.header) {
+    if (!this.cardConfig || this.hiddenElements.player.header) {
       return html``;
     }
     return html`
@@ -422,7 +418,7 @@ export class MusicPlayerCard extends LitElement {
     ];
   }
   protected renderPlayerMenu(): TemplateResult {
-    if (this.hiddenElements.menu) {
+    if (this.hiddenElements.player.menu) {
       return html``;
     }
     return html`
@@ -452,7 +448,7 @@ export class MusicPlayerCard extends LitElement {
   }
   protected renderGoToDynamicPlaylistMenuItem(): TemplateResult {
     if (
-      this.hiddenElements.go_to_dynamic_playlist_button ||
+      this.hiddenElements.player.go_to_dynamic_playlist_button ||
       !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
     ) {
       return html``;
@@ -474,7 +470,7 @@ export class MusicPlayerCard extends LitElement {
   }
   protected renderGoToSimilarTracksMenuItem(): TemplateResult {
     if (
-      this.hiddenElements.go_to_artist_button ||
+      this.hiddenElements.player.go_to_artist_button ||
       !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
     ) {
       return html``;
@@ -496,7 +492,7 @@ export class MusicPlayerCard extends LitElement {
   }
   protected renderGoToArtistMenuItem(): TemplateResult {
     if (
-      this.hiddenElements.go_to_artist_button ||
+      this.hiddenElements.player.go_to_artist_button ||
       !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
     ) {
       return html``;
@@ -518,7 +514,7 @@ export class MusicPlayerCard extends LitElement {
   }
   protected renderGoToAlbumMenuItem(): TemplateResult {
     if (
-      this.hiddenElements.go_to_artist_button ||
+      this.hiddenElements.player.go_to_artist_button ||
       !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
     ) {
       return html``;
@@ -537,7 +533,7 @@ export class MusicPlayerCard extends LitElement {
   }
   protected renderAutoplayMenuItem(): TemplateResult {
     if (
-      this.hiddenElements.autoplay_button ||
+      this.hiddenElements.player.autoplay_button ||
       !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
     ) {
       return html``;
@@ -558,7 +554,7 @@ export class MusicPlayerCard extends LitElement {
   }
   protected renderCrossfadeMenuItem(): TemplateResult {
     if (
-      this.hiddenElements.crossfade_button ||
+      this.hiddenElements.player.crossfade_button ||
       !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
     ) {
       return html``;
@@ -578,7 +574,7 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderPlayerSelector(): TemplateResult {
-    if (this.hiddenElements.player_selector) {
+    if (this.hiddenElements.player.player_selector) {
       return html``;
     }
     return html`
@@ -589,7 +585,7 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderGrouped(): TemplateResult {
-    const hide = this.hiddenElements.group_selector;
+    const hide = this.hiddenElements.player.group_selector;
     if (this.groupedPlayers && this.groupedPlayers.length > 1 && !hide) {
       return html`
         <div class="menu-grouped">
@@ -620,7 +616,7 @@ export class MusicPlayerCard extends LitElement {
           class="hidden player-track-title"
           @click=${this.onAlbumNameSelect}
         >
-          ${this.playerData.track_title}${this.hiddenElements.track_album ? `` : ` - ${this.playerData.track_album}`}
+          ${this.playerData.track_title}${this.hiddenElements.player.track_album ? `` : ` - ${this.playerData.track_album}`}
         </button>
       </mpc-marquee-text>
     `;
@@ -634,7 +630,7 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderTitle(): TemplateResult {
-    if (this.hiddenElements.track_title) {
+    if (this.hiddenElements.player.track_title) {
       return html``;
     }
     if (
@@ -652,7 +648,7 @@ export class MusicPlayerCard extends LitElement {
     if (
       !this.playerData ||
       !this.cardConfig ||
-      this.hiddenElements.track_artist
+      this.hiddenElements.player.track_artist
     ) {
       return html``;
     }
@@ -676,8 +672,8 @@ export class MusicPlayerCard extends LitElement {
   }
   protected renderProgress(): TemplateResult {
     if (
-      this.hiddenElements.track_progress_bar &&
-      this.hiddenElements.track_progress_time
+      this.hiddenElements.player.track_progress_bar &&
+      this.hiddenElements.player.track_progress_time
     ) {
       return html``;
     }

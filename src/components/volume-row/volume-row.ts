@@ -7,23 +7,22 @@ import {
   TemplateResult,
 } from "lit";
 
-import { PlayerHiddenElementsConfig } from "../../config/player";
-
 import {
-  actionsControllerContext,
   activeEntityConfigContext,
   activePlayerDataContext,
+  controllerContext,
   EntityConfig,
+  hiddenElementsConfigContext,
   IconsContext,
-  musicPlayerHiddenElementsConfigContext,
 } from "../../const/context";
-import { PlayerData } from "../../const/types";
+import { PlayerData, ShowToastParameters } from "../../const/types";
 
 import { customElement, property, state } from "lit/decorators.js";
+import { HiddenElementsConfig } from "../../config/config";
 import { DetailValueEventData } from "../../const/events";
 import { Icons } from "../../const/icons";
-import { ActionsController } from "../../controller/actions";
-import { jsonMatch } from "../../utils/utility";
+import { MassCardController } from "../../controller/controller";
+import { fireToast, jsonMatch } from "../../utils/utility";
 import styles from "./volume-row-styles";
 
 @customElement("mpc-volume-row")
@@ -34,10 +33,10 @@ export class VolumeRow extends LitElement {
   @state() public _playerData?: PlayerData;
 
   @consume({ context: IconsContext }) private Icons!: Icons;
-  @consume({ context: musicPlayerHiddenElementsConfigContext, subscribe: true })
-  private hide!: PlayerHiddenElementsConfig;
-  @consume({ context: actionsControllerContext, subscribe: true })
-  private actions!: ActionsController;
+  @consume({ context: hiddenElementsConfigContext, subscribe: true })
+  private hide!: HiddenElementsConfig;
+  @consume({ context: controllerContext, subscribe: true })
+  private controller!: MassCardController;
 
   private maxVolume!: number;
 
@@ -60,19 +59,34 @@ export class VolumeRow extends LitElement {
     return this._playerData;
   }
 
+  private raiseToast(message: string) {
+    const details: ShowToastParameters = {
+      message,
+    };
+    fireToast(this, details);
+  }
+
   private onVolumeMuteToggle = async () => {
-    await this.actions.actionToggleMute();
+    if (!this.controller.Actions) {
+      this.raiseToast(`Cannot mute - no controller present!`);
+      return;
+    }
+    await this.controller.Actions.actionToggleMute();
   };
   private onVolume = async (event_: DetailValueEventData) => {
+    if (!this.controller.Actions) {
+      this.raiseToast(`Cannot set volume - no controller present!`);
+      return;
+    }
     let volume: number = event_.detail.value;
     if (!this.playerData || Number.isNaN(volume)) return;
     this.playerData.volume = volume;
     volume = volume / 100;
     this.requestUpdate("volume", this.playerData.volume);
-    await this.actions.actionSetVolume(volume);
+    await this.controller.Actions.actionSetVolume(volume);
   };
   protected renderMute(): TemplateResult {
-    if (this.hide.mute_button || !this.canMute) {
+    if (this.hide.player.mute_button || !this.canMute) {
       return html``;
     }
     return html`
@@ -118,7 +132,7 @@ export class VolumeRow extends LitElement {
     `;
   }
   protected renderVolumeBar(): TemplateResult {
-    if (this.hide.volume) {
+    if (this.hide.player.volume) {
       return html``;
     }
     return html`
