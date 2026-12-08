@@ -36,6 +36,38 @@ export default css`
     display: flex;
     flex-direction: column;
   }
+  ha-dialog.dialog.go-to {
+    --ha-dialog-width-md: 35rem;
+    .items {
+      row-gap: 4px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .item::part(base) {
+      border-radius: 8px;
+      background-color: var(--md-sys-color-surface);
+    }
+    .item:first-of-type::part(base) {
+      border-radius: var(--default-border-radius) var(--default-border-radius)
+        8px 8px;
+    }
+    .item:last-of-type::part(base) {
+      border-radius: 8px 8px var(--default-border-radius)
+        var(--default-border-radius);
+    }
+  }
+  .thumbnail {
+    height: 3rem;
+    width: 3rem;
+    border-radius: 0.75rem;
+  }
+  .title {
+    font-size: 1.5rem;
+    font-weight: 500;
+    font-variation-settings: "ROND" 100;
+    font-stretch: 75%;
+  }
   #header {
     justify-self: center;
     padding-block: 8px;

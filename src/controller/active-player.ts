@@ -7,6 +7,7 @@ import {
 } from "mass-queue-types/packages/mass_queue/actions/get_group_volume";
 import { setGroupVolumeServiceSchema } from "mass-queue-types/packages/mass_queue/actions/set_group_volume";
 import { PlayerFeature } from "mass-queue-types/packages/mass_queue/types/enums";
+import { Album } from "mass-queue-types/packages/mass_queue/types/media-items";
 import {
   getAccessTokenServiceSchema,
   getAccessTokenWSResponseSchema,
@@ -20,6 +21,7 @@ import {
   getQueueInfoWSServiceResponseSchema,
   getQueueInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
+import { MediaItem } from "mass-queue-types/packages/music_assistant/types";
 import BrowserActions from "../actions/browser-actions";
 import { Config, EntityConfig } from "../config/config";
 import {
@@ -34,13 +36,15 @@ import {
   activePlayerFeaturesContext,
   activePlayerNameContext,
   activeQueueInfoContext,
+  albumsCollectionContext,
+  artistsCollectionContext,
   canGroupWithContext,
   groupedPlayersContext,
   groupVolumeContext,
   useVibrantContext,
   volumeMediaPlayerContext,
 } from "../const/context";
-import { RepeatMode } from "../const/enums";
+import { RepeatMode, Thumbnail } from "../const/enums";
 import {
   EntityName,
   ExtendedHass,
@@ -51,7 +55,6 @@ import {
   mediaCardAlbumData,
   mediaCardArtistData,
   mediaCardTracksData,
-  MediaItemImage,
   PlayerData,
 } from "../const/types";
 import { computeEntityName } from "../utils/entity-name";
@@ -61,7 +64,10 @@ import {
   generateExpressiveSchemeFromColor,
   getOrGenerateExpressiveScheme,
 } from "../utils/expressive";
+import { getThumbnail } from "../utils/thumbnails";
+import { generateProxiedImageURLForMedia } from "../utils/url";
 import {
+  getMediaURIComponents,
   isActive,
   jsonMatch,
   playerHasUpdated,
@@ -88,9 +94,15 @@ export class ActivePlayerController {
   private _maxPlayerDataUpdateTimestampDelta = 5000;
   private _playerDataUpdateInterval?: number;
   private _browserActions!: BrowserActions;
-  public albumCollectionData?: mediaCardAlbumData;
-  public artistCollectionData?: mediaCardArtistData;
-  public artistsCollectionData?: mediaCardArtistData[];
+  private _collectionMediaItem?: MediaItem;
+  public _albumsCollectionData: ContextProvider<typeof albumsCollectionContext>;
+  public _artistsCollectionData: ContextProvider<
+    typeof artistsCollectionContext
+  >;
+  // public albumCollectionData?: mediaCardAlbumData;
+  // public _albumsCollectionData?: mediaCardAlbumData[];
+  // public artistCollectionData?: mediaCardArtistData;
+  // public _artistsCollectionData?: mediaCardArtistData[];
   public tracksCollectionData?: mediaCardTracksData;
   public _supportedFeatures: ContextProvider<
     typeof activePlayerFeaturesContext
@@ -108,6 +120,8 @@ export class ActivePlayerController {
   private _observerDelay = 300;
   private _canGroupWith: ContextProvider<typeof canGroupWithContext>;
   private volumeEntityId!: string;
+  private _settingActiveAlbum = false;
+  private _settingActiveArtist = false;
 
   constructor(
     hass: ExtendedHass,
@@ -151,6 +165,14 @@ export class ActivePlayerController {
     });
     this._entityInfo = new ContextProvider(host, {
       context: activeEntityInfoContext,
+    });
+    this._albumsCollectionData = new ContextProvider(host, {
+      context: albumsCollectionContext,
+      initialValue: [],
+    });
+    this._artistsCollectionData = new ContextProvider(host, {
+      context: artistsCollectionContext,
+      initialValue: [],
     });
     this._hass = hass;
     this._browserActions = new BrowserActions(hass);
@@ -228,7 +250,10 @@ export class ActivePlayerController {
     return this._expressiveScheme;
   }
   private set accessToken(token: string | undefined) {
-    this._accessToken = token;
+    if (token != this._accessToken) {
+      this._accessToken = token;
+      this.setActiveArtistAndAlbum();
+    }
   }
   public get accessToken() {
     return this._accessToken;
@@ -264,6 +289,8 @@ export class ActivePlayerController {
     if (!player) {
       return;
     }
+    const currentMediaUri = this.activeMediaPlayer?.attributes.media_content_id;
+    const updatedMediaUri = player.attributes.media_content_id;
     if (playerHasUpdated(this.activeMediaPlayer, player, true)) {
       const updateGroupAttributes =
         this.activeMediaPlayer?.entity_id != player.entity_id ||
@@ -275,6 +302,9 @@ export class ActivePlayerController {
       void this.setQueueInfo();
       if (updateGroupAttributes) {
         this.setGroupAttributes();
+      }
+      if (currentMediaUri != updatedMediaUri) {
+        this.setActiveArtistAndAlbum();
       }
     }
   }
@@ -365,14 +395,37 @@ export class ActivePlayerController {
       return;
     }
     this._entityInfo.setValue(info);
+    this.setActiveArtistAndAlbum();
   }
   public get entityInfo() {
     return this._entityInfo.value;
+  }
+  private set playerData(playerData: getQueueResponse | undefined) {
+    if (jsonMatch(playerData, this._playerData)) {
+      return;
+    }
+    this._playerData = playerData;
+    this.setActiveArtistAndAlbum();
+  }
+  public get playerData() {
+    return this._playerData;
   }
 
   /*
     Setters/Getters: Active Item
   */
+  private set albumsCollectionData(albums: mediaCardAlbumData[]) {
+    this._albumsCollectionData.setValue(albums);
+  }
+  public get albumsCollectionData() {
+    return this._albumsCollectionData.value;
+  }
+  private set artistsCollectionData(artists: mediaCardArtistData[]) {
+    this._artistsCollectionData.setValue(artists);
+  }
+  public get artistsCollectionData() {
+    return this._artistsCollectionData.value;
+  }
 
   /*
     Setters/Getters: Active Queue
@@ -654,10 +707,10 @@ export class ActivePlayerController {
   public async getactivePlayerData(forceUpdate = false): Promise<PlayerData> {
     const player = this.activeMediaPlayer;
     const volumePlayer = this.volumeMediaPlayer;
-    const updateQueue = forceUpdate || !this._playerData;
+    const updateQueue = forceUpdate || !this.playerData;
     const currentQueue = updateQueue
       ? await this.actionGetCurrentQueue()
-      : this._playerData;
+      : this.playerData;
     const currentItem = currentQueue?.current_item;
     const favorite =
       currentItem?.media_item?.favorite ??
@@ -685,19 +738,20 @@ export class ActivePlayerController {
     if (!isActive(this.hass, this.activeMediaPlayer, this.activeEntityConfig)) {
       return 0;
     }
-    if (!this._playerData) {
+    if (!this.playerData) {
       await this.actionGetCurrentQueue();
     }
-    return this._playerData?.elapsed_time ?? 0;
+    return this.playerData?.elapsed_time ?? 0;
   }
   public async getPlayerActiveItemDuration(): Promise<number> {
     if (!isActive(this.hass, this.activeMediaPlayer, this.activeEntityConfig)) {
       return 1;
     }
-    if (!this._playerData) {
+    if (!this.playerData) {
       await this.actionGetCurrentQueue();
+      this.setActiveArtistAndAlbum();
     }
-    return this._playerData?.current_item?.duration ?? 1;
+    return this.playerData?.current_item?.duration ?? 1;
   }
   async actionGetCurrentQueue(): Promise<getQueueResponse> {
     const entityId = this.activeEntityConfig.entity_id;
@@ -734,7 +788,7 @@ export class ActivePlayerController {
       const returnValue =
         await this.hass.callWS<MassGetQueueServiceResponseSchema>(data);
       const result = returnValue.response[entityId];
-      this._playerData = result;
+      this.playerData = result;
       return result;
     } catch {
       return defaultResponse;
@@ -888,72 +942,127 @@ export class ActivePlayerController {
   /*
     Methods: Active Item
   */
+  private async setActiveArtists(artists: MediaItem[]) {
+    if (this._settingActiveArtist) {
+      return;
+    }
+
+    this._settingActiveArtist = true;
+    this.artistsCollectionData = [];
+
+    const entityId = this.activeEntityConfig.entity_id;
+    const artistsPromises = artists.map(async (artist) => {
+      const resp = await this._browserActions.actionGetArtistData(
+        artist.uri,
+        entityId,
+      );
+
+      const artistData = resp.response;
+      const images = artistData.metadata.images;
+
+      const img = images?.length
+        ? images[0].path
+        : getThumbnail(this.hass, Thumbnail.CLEFT);
+
+      const result: mediaCardArtistData = {
+        type: `artist`,
+        media_content_id: artistData.uri ?? ``,
+        media_image: img,
+        media_title: artistData.name,
+      };
+      return result;
+    });
+
+    const artistsResults = await Promise.all(artistsPromises);
+    const filteredArtists = artistsResults.filter((artist) => {
+      return artist.media_content_id;
+    });
+
+    this.artistsCollectionData = filteredArtists;
+    this._settingActiveArtist = false;
+  }
+  private async setActiveAlbums(
+    mediaUri: string,
+    configEntryId: string,
+    accessToken: string,
+  ) {
+    if (this._settingActiveAlbum) {
+      return;
+    }
+    this._settingActiveAlbum = true;
+    this.albumsCollectionData = [];
+    const uri = getMediaURIComponents(mediaUri);
+    const data = {
+      type: "call_service",
+      domain: "mass_queue",
+      service: "send_command",
+      service_data: {
+        command: "music/tracks/track_albums",
+        config_entry_id: configEntryId,
+        data: {
+          item_id: uri.itemId,
+          provider_instance_id_or_domain: uri.provider,
+        },
+      },
+      return_response: true,
+    };
+    const resp = await this.hass.callWS<{ response: { result: Album[] } }>(
+      data,
+    );
+    const albums = resp.response.result;
+    const filteredAlbums = albums.filter((album) => {
+      return album.uri;
+    });
+    const result: mediaCardAlbumData[] = filteredAlbums.map((album) => {
+      const artists = album.artists
+        .map((artist) => {
+          return artist.name;
+        })
+        .join(", ");
+      const images = album.metadata.images;
+      const proxyPath = generateProxiedImageURLForMedia({
+        configEntryId,
+        mediaUri: album.uri as string,
+        token: accessToken,
+      });
+      const img = images?.length ? images[0].path : proxyPath;
+      return {
+        type: `album`,
+        media_artist: artists,
+        media_content_id: album.uri ?? ``,
+        media_image: img,
+        media_title: album.name,
+      };
+    });
+    this.albumsCollectionData = result;
+  }
   private setActiveArtistAndAlbum() {
-    if (!this.activeEntityConfig.entity_id) {
+    const mediaItem = this.playerData?.current_item?.media_item;
+    if (!mediaItem) {
       return;
     }
-    const activeItem = this._playerData?.current_item?.media_item;
-    if (!activeItem) {
+    if (jsonMatch(mediaItem, this._collectionMediaItem)) {
       return;
     }
-    const albumUri = activeItem.album?.uri;
-    const artists = activeItem.artists;
-    if (albumUri) {
-      void this.setActiveAlbum(albumUri);
+    this._collectionMediaItem = mediaItem;
+
+    if (this.entityInfo.status && this.accessToken) {
+      void this.setActiveAlbums(
+        mediaItem.uri,
+        this.entityInfo.entries.mass_queue,
+        this.accessToken,
+      );
+    } else {
+      this._collectionMediaItem = undefined;
     }
-    if (artists?.length) {
-      void this.setActiveArtist(artists[0].uri, artists[0].name);
+
+    const artists = mediaItem.artists;
+    if (artists) {
+      void this.setActiveArtists(artists);
+    } else {
+      this._collectionMediaItem = undefined;
     }
     this.setSimilarTracks();
-  }
-  private async setActiveAlbum(albumUri: string) {
-    const albumData = await this._browserActions.actionGetAlbumData(
-      albumUri,
-      this.activeEntityConfig.entity_id,
-    );
-    const artistNames = albumData.response.artists.map((artist) => {
-      return artist.name;
-    });
-    const usedArtistNames =
-      artistNames.length > 0 ? artistNames.join(", ") : "Unknown Artists";
-    const images = albumData.response.metadata.images as
-      MediaItemImage | MediaItemImage[] | null;
-    let albumImageUrl = "";
-    if (images) {
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      if ((images as unknown as MediaItemImage[])?.length) {
-        const usedImage = (images as MediaItemImage[])[0];
-        albumImageUrl = usedImage.path;
-      } else {
-        albumImageUrl = (images as MediaItemImage).path;
-      }
-    }
-    this.albumCollectionData = {
-      type: "album",
-      media_artist: usedArtistNames,
-      media_content_id: albumUri,
-      media_image: albumImageUrl,
-      media_title: albumData.response.name,
-    };
-  }
-  private async setActiveArtist(artistUri: string, artistName: string) {
-    const artistData = await this._browserActions.actionGetArtistData(
-      artistUri,
-      this.activeEntityConfig.entity_id,
-    );
-    const images = artistData.response.metadata.images;
-    let artistImageUrl = "";
-    if (images) {
-      const usedImage = (images as unknown as MediaItemImage[])[0];
-      artistImageUrl = usedImage.path;
-    }
-    this.artistCollectionData = {
-      type: "artist",
-      media_content_id: artistUri,
-      media_image: artistImageUrl,
-      media_title: artistName,
-      media_artist: artistName,
-    };
   }
   private setSimilarTracks() {
     const attributes = this.activeMediaPlayer?.attributes;
@@ -1083,5 +1192,4 @@ export class ActivePlayerController {
       void this.actionGetCurrentQueue();
     }, this._maxPlayerDataUpdateTimestampDelta);
   }
-  // private async setActiveArtists()
 }

@@ -328,3 +328,19 @@ export function fireToast(element: HTMLElement, params: ShowToastParameters) {
   const event_ = new CustomEvent("hass-notification", eventDetails);
   element.dispatchEvent(event_);
 }
+
+export interface SplitURI {
+  provider: string;
+  mediaType: string;
+  itemId: string;
+}
+
+export function getMediaURIComponents(uri: string): SplitURI {
+  const [provider, parts] = uri.split("://");
+  const [mediaType, itemId] = parts.split("/");
+  return {
+    provider,
+    mediaType,
+    itemId,
+  };
+}

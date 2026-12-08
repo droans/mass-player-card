@@ -24,6 +24,8 @@ import {
   activeMediaPlayerContext,
   activePlayerDataContext,
   activeQueueInfoContext,
+  albumsCollectionContext,
+  artistsCollectionContext,
   configContext,
   controllerContext,
   EntityConfig,
@@ -42,6 +44,8 @@ import {
 import { PLAYLIST_DIALOG_MAX_ITEMS } from "../const/music-player";
 import {
   ExtendedHassEntity,
+  mediaCardAlbumData,
+  mediaCardArtistData,
   mediaCardTracksData,
   MediaLibraryItem,
   PlayerData,
@@ -85,6 +89,8 @@ export class MusicPlayerCard extends LitElement {
   // @state()
   // private _activePlayerController?: ActivePlayerController;
   @state() private _groupedPlayers?: EntityConfig[];
+  @state() private displayGoToAlbums = false;
+  @state() private displayGoToArtists = false;
 
   @consume({ context: configContext, subscribe: true })
   private cardConfig?: Config;
@@ -98,6 +104,12 @@ export class MusicPlayerCard extends LitElement {
   private hassPlayers?: PlayersHass;
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUI?: UIServicesHass;
+  @consume({ context: albumsCollectionContext, subscribe: true })
+  @state()
+  private goToAlbums?: mediaCardAlbumData[];
+  @consume({ context: artistsCollectionContext, subscribe: true })
+  @state()
+  private goToArtists?: mediaCardArtistData[];
 
   @consume({ context: activePlayerDataContext, subscribe: true })
   @state()
@@ -107,6 +119,8 @@ export class MusicPlayerCard extends LitElement {
   private queueInfo!: getQueueInfoSuccessWSServiceResponseSchema;
 
   @query("#dialog-favorites") favoritesDialog?: DialogElement;
+  @query("#dialog-go-to-albums") albumDialog?: DialogElement;
+  @query("#dialog-go-to-artists") artistDialog?: DialogElement;
 
   private _activeEntityConfig!: EntityConfig;
   private _activeEntity!: ExtendedHassEntity;
@@ -223,26 +237,34 @@ export class MusicPlayerCard extends LitElement {
     this.favoritesDialog.open = false;
   }
 
-  public openActiveAlbumView() {
-    if (
-      !this.controller.ActivePlayer?.albumCollectionData ||
-      !this.controller.Browser
-    ) {
+  protected onGoToAlbum = (event_: {
+    target: { item: mediaCardAlbumData };
+  }) => {
+    if (this.albumDialog) {
+      this.albumDialog.open = false;
+    }
+    this.openActiveAlbumView(event_.target.item);
+  };
+  public openActiveAlbumView(albumData: mediaCardAlbumData) {
+    if (!this.controller.Browser) {
       return;
     }
-    this.controller.Browser.activeAlbumCollectionData =
-      this.controller.ActivePlayer.albumCollectionData;
+    this.controller.Browser.activeAlbumCollectionData = albumData;
     this.controller.activeSection = Sections.MEDIA_BROWSER;
   }
-  public openActiveArtistView() {
-    if (
-      !this.controller.ActivePlayer?.artistCollectionData ||
-      !this.controller.Browser
-    ) {
+  protected onGoToArtist = (event_: {
+    target: { item: mediaCardArtistData };
+  }) => {
+    if (this.artistDialog) {
+      this.artistDialog.open = false;
+    }
+    this.openActiveArtistView(event_.target.item);
+  };
+  public openActiveArtistView(artistData: mediaCardArtistData) {
+    if (!this.controller.Browser) {
       return;
     }
-    this.controller.Browser.activeArtistCollectionData =
-      this.controller.ActivePlayer.artistCollectionData;
+    this.controller.Browser.activeArtistCollectionData = artistData;
     this.controller.activeSection = Sections.MEDIA_BROWSER;
   }
   public openDynamicTracksView() {
@@ -316,10 +338,10 @@ export class MusicPlayerCard extends LitElement {
     this.closeAddToPlaylistDialog();
   };
   protected onArtistNameSelect = () => {
-    this.openActiveArtistView();
+    // this.openActiveArtistView();
   };
   protected onAlbumNameSelect = () => {
-    this.openActiveAlbumView();
+    // this.openActiveAlbumView();
   };
 
   protected onPlayerMenuItemSelected = (event_: HaDropdownEventData) => {
@@ -333,11 +355,29 @@ export class MusicPlayerCard extends LitElement {
       return;
     }
     if (selection == "go_to_artist") {
-      this.openActiveArtistView();
+      if (this.goToArtists?.length == 1) {
+        this.openActiveArtistView(this.goToArtists[0]);
+        return;
+      }
+      if (!this.artistDialog) {
+        this.displayGoToArtists = true;
+        return;
+      }
+      this.artistDialog.open = false;
+      this.artistDialog.open = true;
       return;
     }
     if (selection == "go_to_album") {
-      this.openActiveAlbumView();
+      if (this.goToAlbums?.length == 1) {
+        this.openActiveAlbumView(this.goToAlbums[0]);
+        return;
+      }
+      if (!this.albumDialog) {
+        this.displayGoToAlbums = true;
+        return;
+      }
+      this.albumDialog.open = false;
+      this.albumDialog.open = true;
       return;
     }
     if (selection == "go_to_similar_tracks") {
@@ -354,6 +394,84 @@ export class MusicPlayerCard extends LitElement {
     return this.hiddenElements.player.header;
   }
 
+  protected renderGoToItems(
+    mediaItems: mediaCardAlbumData[] | mediaCardArtistData[],
+    function_: (event_: { target: { item: never } }) => void,
+  ): DirectiveResult {
+    const entityInfo = this.controller.ActivePlayer?.entityInfo;
+    const accessToken = this.controller.ActivePlayer?.accessToken;
+    if (!entityInfo?.status || !accessToken || !this.hassUI) {
+      return html``;
+    }
+    return mediaItems.map((mediaItem) => {
+      const _mediaItem = mediaItem as mediaCardAlbumData | mediaCardArtistData;
+      const images = getImageURLWithFallbacks({
+        hass: this.hassUI,
+        mediaUri: _mediaItem.media_content_id,
+        mediaImage: _mediaItem.media_image,
+        configEntryId: entityInfo.entries.mass_queue,
+        token: accessToken,
+        fallbackThumbnail: Thumbnail.CLEFT,
+      });
+      const fallbacks = [
+        images.imageUrl,
+        images.fallbackUrl,
+        images.fallbackThumbnail,
+      ];
+      return html`
+        <ha-list-item-button
+          class="dialog item go-to"
+          @click=${function_}
+          .item=${mediaItem}
+          type="button"
+        >
+          <img
+            class="dialog thumbnail go-to"
+            slot="start"
+            src="${images.imageUrl}"
+            @error=${handleImageFallback(fallbacks)}
+          />
+          <span slot="headline" class="dialog title go-to" inert
+            >${_mediaItem.media_title}</span
+          >
+        </ha-list-item-button>
+      `;
+    });
+  }
+  protected renderGoToArtistsDialog(): TemplateResult {
+    if (!this.goToArtists?.length || !this.displayGoToArtists) {
+      return html``;
+    }
+    return html`
+      <ha-dialog
+        class="dialog go-to artists"
+        id="dialog-go-to-artists"
+        header-title="${this.controller.translate("player.label.go_to_artist")}"
+        open
+      >
+        <div class="dialog items go-to">
+          ${this.renderGoToItems(this.goToArtists, this.onGoToArtist)}
+        </div>
+      </ha-dialog>
+    `;
+  }
+  protected renderGoToAlbumsDialog(): TemplateResult {
+    if (!this.goToAlbums?.length || !this.displayGoToAlbums) {
+      return html``;
+    }
+    return html`
+      <ha-dialog
+        class="dialog go-to albums"
+        id="dialog-go-to-albums"
+        header-title="${this.controller.translate("player.label.go_to_album")}"
+        open
+      >
+        <div class="dialog items go-to">
+          ${this.renderGoToItems(this.goToAlbums, this.onGoToArtist)}
+        </div>
+      </ha-dialog>
+    `;
+  }
   /*
     Render Playlist Dialog
   */
@@ -540,7 +658,8 @@ export class MusicPlayerCard extends LitElement {
   protected renderGoToAlbumMenuItem(): TemplateResult {
     if (
       this.hiddenElements.player.go_to_artist_button ||
-      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
+      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig) ||
+      !this.controller.ActivePlayer?.albumsCollectionData.length
     ) {
       return html``;
     }
@@ -768,6 +887,7 @@ export class MusicPlayerCard extends LitElement {
       </div>
     `
       }
+      ${this.renderGoToAlbumsDialog()} ${this.renderGoToArtistsDialog()}
     </div>`;
   }
   private delayedUpdatePlayerData = () => {
