@@ -127,7 +127,7 @@ export class MassPlaylistTrackRow extends LitElement {
 
   private hasThumbnails() {
     const hasDefault = (this.images?.imageUrl.length ?? 0) > 0;
-    const hasFallback = (this.images?.fallbackUrl.length ?? 0) > 0;
+    const hasFallback = (this.images?.fallbackUrl?.length ?? 0) > 0;
     const hasFallbackThumbnail =
       (this.images?.fallbackThumbnail.length ?? 0) > 0;
     return hasDefault || hasFallback || hasFallbackThumbnail;
@@ -159,23 +159,17 @@ export class MassPlaylistTrackRow extends LitElement {
   }
 
   private getTrackImage() {
-    if (
-      !this.activeEntityConfig?.entity_id ||
-      !this.controller?.ActivePlayer?.accessToken ||
-      this.hasThumbnails()
-    ) {
+    if (this.hasThumbnails()) {
       return;
     }
-    const entInfo = this.controller.ActivePlayer.entityInfo;
-    if (!entInfo.status) {
-      return;
-    }
+    const entInfo = this.controller?.ActivePlayer?.entityInfo;
+    const entry = entInfo?.status ? entInfo.entries.mass_queue : undefined;
     this.images = getImageURLWithFallbacks({
       hass: this.uiHass,
       mediaUri: this.track.media_content_id,
       mediaImage: this.track.media_image,
-      configEntryId: entInfo.entries.mass_queue,
-      token: this.controller.ActivePlayer.accessToken,
+      configEntryId: entry,
+      token: this.controller?.ActivePlayer?.accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
     });
     // this.defaultImageURL = imgs.imageUrl;

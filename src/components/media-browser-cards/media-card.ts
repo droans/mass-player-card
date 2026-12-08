@@ -131,23 +131,18 @@ export class MediaCard extends LitElement {
   }
 
   private getThumbnail() {
-    if (
-      !this.hassUI ||
-      !this.config ||
-      !this.activeEntityConfig?.entity_id ||
-      !this.controller
-    ) {
+    if (!this.config) {
       return;
     }
     if (this.images) {
       return;
     }
 
-    const accessToken = this.controller.ActivePlayer?.accessToken;
-    const entityInfo = this.controller.ActivePlayer?.entityInfo;
-    if (!accessToken || !entityInfo?.status) {
-      return;
-    }
+    const accessToken = this.controller?.ActivePlayer?.accessToken;
+    const entityInfo = this.controller?.ActivePlayer?.entityInfo;
+    const entryId = entityInfo?.status
+      ? entityInfo.entries.mass_queue
+      : undefined;
     const data = this.config.data;
     if (data.type == "item" || data.type == "section" || !this.cardConfig) {
       this.images = {
@@ -162,7 +157,7 @@ export class MediaCard extends LitElement {
       hass: this.hassUI,
       mediaUri: data.media_content_id,
       mediaImage,
-      configEntryId: entityInfo.entries.mass_queue,
+      configEntryId: entryId,
       token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
     });

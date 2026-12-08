@@ -113,26 +113,20 @@ export class MediaRow extends LitElement {
   }
 
   protected getTrackImage() {
-    if (
-      !this.hassUIServices ||
-      !this.mediaItem ||
-      !this.entityConfig ||
-      !this.controller
-    ) {
+    if (!this.mediaItem) {
       return;
     }
     const track = this.mediaItem;
-    const accessToken = this.controller.ActivePlayer?.accessToken;
-    const entityInfo = this.controller.ActivePlayer?.entityInfo;
-    if (!accessToken || !entityInfo?.status) {
-      return;
-    }
-
+    const accessToken = this.controller?.ActivePlayer?.accessToken;
+    const entityInfo = this.controller?.ActivePlayer?.entityInfo;
+    const entryId = entityInfo?.status
+      ? entityInfo.entries.mass_queue
+      : undefined;
     const imgs = getImageURLWithFallbacks({
       hass: this.hassUIServices,
       mediaUri: track.media_content_id,
       mediaImage: track.media_image,
-      configEntryId: entityInfo.entries.mass_queue,
+      configEntryId: entryId,
       token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
     });

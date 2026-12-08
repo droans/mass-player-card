@@ -184,24 +184,20 @@ export class MusicPlayerCard extends LitElement {
   private generatePlaylistData(playlist: MediaLibraryItem): PlaylistDialogItem {
     const accessToken = this.controller.ActivePlayer?.accessToken;
     const entityInfo = this.controller.ActivePlayer?.entityInfo;
-    if (this.activeEntity && accessToken && entityInfo?.status && this.hassUI) {
-      const imgs = getImageURLWithFallbacks({
-        hass: this.hassUI,
-        mediaUri: playlist.uri,
-        mediaImage: playlist.image ?? ``,
-        configEntryId: entityInfo.entries.mass_queue,
-        token: accessToken,
-        fallbackThumbnail: Thumbnail.CLEFT,
-      });
-      return {
-        name: playlist.name,
-        image: imgs,
-        uri: playlist.uri,
-      };
-    }
+    const entryId = entityInfo?.status
+      ? entityInfo.entries.mass_queue
+      : undefined;
+    const imgs = getImageURLWithFallbacks({
+      hass: this.hassUI,
+      mediaUri: playlist.uri,
+      mediaImage: playlist.image ?? ``,
+      configEntryId: entryId,
+      token: accessToken,
+      fallbackThumbnail: Thumbnail.CLEFT,
+    });
     return {
       name: playlist.name,
-      image: { imageUrl: "", fallbackUrl: "", fallbackThumbnail: "" },
+      image: imgs,
       uri: playlist.uri,
     };
   }

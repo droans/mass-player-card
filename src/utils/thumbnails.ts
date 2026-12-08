@@ -4,17 +4,17 @@ import { UIServicesHass } from "../const/types";
 import { generateProxiedImageURLForMedia } from "./url";
 
 interface getImageURLWithFallbackParameters {
-  hass: UIServicesHass;
+  hass: UIServicesHass | undefined;
   mediaUri: string;
   mediaImage: string;
-  configEntryId: string;
-  token: string;
+  configEntryId: string | undefined;
+  token: string | undefined;
   fallbackThumbnail: Thumbnail;
 }
 
 export interface ImageURLWithFallbacks {
   imageUrl: string;
-  fallbackUrl: string;
+  fallbackUrl?: string;
   fallbackThumbnail: string;
 }
 
@@ -22,16 +22,20 @@ export function getImageURLWithFallbacks(
   options: getImageURLWithFallbackParameters,
 ): ImageURLWithFallbacks {
   const thumbnail = getThumbnail(options.hass, options.fallbackThumbnail);
-  const proxyUrl = generateProxiedImageURLForMedia({
-    configEntryId: options.configEntryId,
-    token: options.token,
-    mediaUri: options.mediaUri,
-  });
-  return {
+  const result: ImageURLWithFallbacks = {
     imageUrl: options.mediaImage,
-    fallbackUrl: proxyUrl,
     fallbackThumbnail: thumbnail,
   };
+  if (options.hass && options.configEntryId && options.token) {
+    const proxyUrl = generateProxiedImageURLForMedia({
+      configEntryId: options.configEntryId,
+      token: options.token,
+      mediaUri: options.mediaUri,
+    });
+    result.fallbackUrl = proxyUrl;
+  }
+
+  return result;
 }
 
 export function getThumbnail(
