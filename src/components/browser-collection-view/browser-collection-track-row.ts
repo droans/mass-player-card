@@ -36,9 +36,10 @@ import {
 } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
 import {
-  asyncImageURLWithFallback,
+  getImageURLWithFallbacks,
   getThumbnail,
   handleImageFallback,
+  ImageURLWithFallbacks,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
 import { fireToast } from "../../utils/utility";
@@ -56,8 +57,10 @@ export class MassPlaylistTrackRow extends LitElement {
   onGoToDynamicPlaylistAction?: GoToDynamicPlaylistService;
   private _activeEntityConfig?: EntityConfig;
 
-  @state() private defaultImageURL?: string;
-  private fallbackImageURL?: string;
+  @state() private images?: ImageURLWithFallbacks;
+  // @state() private defaultImageURL?: string;
+  // private fallbackImageURL?: string;
+  // private fallbackThumbnail?: string;
 
   @consume({ context: configContext, subscribe: true })
   private cardConfig!: Config;
@@ -74,7 +77,7 @@ export class MassPlaylistTrackRow extends LitElement {
   @property({ attribute: false })
   public set track(track: Track | PlaylistTrack) {
     this._track = track;
-    void this.getTrackImage();
+    this.getTrackImage();
   }
   public get track() {
     return this._track;
@@ -123,9 +126,11 @@ export class MassPlaylistTrackRow extends LitElement {
   }
 
   private hasThumbnails() {
-    const hasDefault = (this.defaultImageURL?.length ?? 0) > 0;
-    const hasFallback = (this.fallbackImageURL?.length ?? 0) > 0;
-    return hasDefault || hasFallback;
+    const hasDefault = (this.images?.imageUrl.length ?? 0) > 0;
+    const hasFallback = (this.images?.fallbackUrl.length ?? 0) > 0;
+    const hasFallbackThumbnail =
+      (this.images?.fallbackThumbnail.length ?? 0) > 0;
+    return hasDefault || hasFallback || hasFallbackThumbnail;
   }
   private setEnqueueButtons() {
     if (!this._enqueueButtons || !this.Icons?.CLOSE || !this.playlist) {
@@ -153,19 +158,29 @@ export class MassPlaylistTrackRow extends LitElement {
     }
   }
 
-  private async getTrackImage() {
-    if (!this.activeEntityConfig?.entity_id || this.hasThumbnails()) {
+  private getTrackImage() {
+    if (
+      !this.activeEntityConfig?.entity_id ||
+      !this.controller?.ActivePlayer?.accessToken ||
+      this.hasThumbnails()
+    ) {
       return;
     }
-    const imgs = await asyncImageURLWithFallback(
-      this.uiHass,
-      this.track.media_content_id,
-      this.activeEntityConfig.entity_id,
-      Thumbnail.CLEFT,
-      this.cardConfig.proxy_all_artwork,
-    );
-    this.defaultImageURL = imgs.image_url;
-    this.fallbackImageURL = imgs.fallback_url;
+    const entInfo = this.controller.ActivePlayer.entityInfo;
+    if (!entInfo.status) {
+      return;
+    }
+    this.images = getImageURLWithFallbacks({
+      hass: this.uiHass,
+      mediaUri: this.track.media_content_id,
+      mediaImage: this.track.media_image,
+      configEntryId: entInfo.entries.mass_queue,
+      token: this.controller.ActivePlayer.accessToken,
+      fallbackThumbnail: Thumbnail.CLEFT,
+    });
+    // this.defaultImageURL = imgs.imageUrl;
+    // this.fallbackImageURL = imgs.fallbackUrl;
+    // this.fallbackThumbnail = imgs.fallbackThumbnail;
   }
   private enqueueTrack = (enqueue: EnqueueOptions) => {
     if (!this.activeEntityConfig) {
@@ -322,7 +337,11 @@ export class MassPlaylistTrackRow extends LitElement {
   }
   protected renderThumbnail(): TemplateResult {
     const thumb = getThumbnail(this.uiHass, Thumbnail.CLEFT);
-    const fallbackImages = [this.defaultImageURL, this.fallbackImageURL, thumb];
+    const fallbackImages = [
+      this.images?.imageUrl,
+      this.images?.fallbackUrl,
+      this.images?.fallbackThumbnail,
+    ];
     const _imgs = fallbackImages.filter(Boolean) as string[];
     const img = _imgs.length > 0 ? _imgs[0] : thumb;
     return html`

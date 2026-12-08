@@ -30,7 +30,7 @@ import {
 } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
 import {
-  asyncImageURLWithFallback,
+  getImageURLWithFallbacks,
   handleImageFallback,
 } from "../../utils/thumbnails";
 import { delay, jsonMatch, playerHasUpdated } from "../../utils/utility";
@@ -259,10 +259,7 @@ export class MassPlayerArtwork extends LitElement {
     }
     this.createAndDestroyCarouselItemsAsNeeded();
     queue.forEach((item, idx) => {
-      let url = item.media_image;
-      if (url.length === 0) {
-        url = item.local_image_encoded ?? "";
-      }
+      const url = item.media_image;
       if (item.playing) {
         const attributes = this.activePlayer.attributes;
         const entityImage = attributes.entity_picture ?? url;
@@ -272,26 +269,29 @@ export class MassPlayerArtwork extends LitElement {
           fallbacks.push(entityImage);
         }
         fallbacks.push(url);
-        void this.updateCarouselImg(
+        this.updateCarouselImg(
           idx,
           item.media_content_id,
+          item.media_image,
           item.queue_item_id,
           fallbacks,
           true,
           entityImageLocal,
         );
       } else {
-        void this.updateCarouselImg(
+        this.updateCarouselImg(
           idx,
           item.media_content_id,
+          item.media_image,
           item.queue_item_id,
         );
       }
     });
   }
-  protected async updateCarouselImg(
+  protected updateCarouselImg(
     index: number,
     mediaContentId: string,
+    mediaImage: string,
     queueItemId: string,
     fallbacks: string[] = [],
     playing = false,
@@ -301,23 +301,29 @@ export class MassPlayerArtwork extends LitElement {
     if (!element) {
       return;
     }
-    const imgs = await asyncImageURLWithFallback(
-      this.hass,
-      mediaContentId,
-      this.activePlayer.entity_id,
-      Thumbnail.CLEFT,
-      this.config.proxy_all_artwork,
-    );
+    const accessToken = this.controller.ActivePlayer?.accessToken;
+    const entityInfo = this.controller.ActivePlayer?.entityInfo;
+    if (!accessToken || !entityInfo?.status) {
+      return;
+    }
+    const imgs = getImageURLWithFallbacks({
+      hass: this.hass,
+      mediaUri: mediaContentId,
+      mediaImage,
+      configEntryId: entityInfo.entries.mass_queue,
+      token: accessToken,
+      fallbackThumbnail: Thumbnail.CLEFT,
+    });
     if (imageUrl) {
       element.src = imageUrl;
     } else {
-      element.src =
-        imgs.image_url.length > 0 ? imgs.image_url : imgs.fallback_url;
+      element.src = imgs.imageUrl.length > 0 ? imgs.imageUrl : imgs.fallbackUrl;
     }
     const fallbackImages: (string | undefined | null)[] = [
-      imgs.image_url,
-      imgs.fallback_url,
+      imgs.imageUrl,
+      imgs.fallbackUrl,
       ...fallbacks,
+      imgs.fallbackThumbnail,
     ];
     // eslint-disable-next-line unicorn/prefer-add-event-listener
     element.onerror = handleImageFallback(fallbackImages);
@@ -430,19 +436,12 @@ export class MassPlayerArtwork extends LitElement {
     const entityPictureLocalUrl = attributes.entity_picture_local;
     const entityPictureUrl = attributes.entity_picture;
     const activePicture = activeItem.media_image;
-    const localImageEncoded = activeItem.local_image_encoded;
     const fallbackImages = [
       entityPictureLocalUrl,
       entityPictureUrl,
       activePicture,
-      localImageEncoded,
     ];
-    const usedUrl =
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      entityPictureLocalUrl ??
-      entityPictureUrl ??
-      activePicture ??
-      localImageEncoded;
+    const usedUrl = entityPictureLocalUrl ?? entityPictureUrl ?? activePicture;
     return html`
       <wa-carousel-item
         id="active-slide"

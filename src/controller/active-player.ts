@@ -6,11 +6,17 @@ import {
   getGroupVolumeServiceSchema,
 } from "mass-queue-types/packages/mass_queue/actions/get_group_volume";
 import { setGroupVolumeServiceSchema } from "mass-queue-types/packages/mass_queue/actions/set_group_volume";
+import { PlayerFeature } from "mass-queue-types/packages/mass_queue/types/enums";
+import {
+  getAccessTokenServiceSchema,
+  getAccessTokenWSResponseSchema,
+} from "mass-queue-types/packages/mass_queue/ws/get_access_token";
 import {
   getInfoWSResponseSchema,
   getInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_info";
 import {
+  getQueueInfoSuccessWSServiceResponseSchema,
   getQueueInfoWSServiceResponseSchema,
   getQueueInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
@@ -22,6 +28,7 @@ import {
 } from "../const/actions";
 import {
   activeEntityConfigContext,
+  activeEntityInfoContext,
   activeMediaPlayerContext,
   activePlayerDataContext,
   activePlayerFeaturesContext,
@@ -33,7 +40,7 @@ import {
   useVibrantContext,
   volumeMediaPlayerContext,
 } from "../const/context";
-import { PlayerFeatures, RepeatMode } from "../const/enums";
+import { RepeatMode } from "../const/enums";
 import {
   EntityName,
   ExtendedHass,
@@ -75,6 +82,8 @@ export class ActivePlayerController {
   private _groupVolume!: ContextProvider<typeof groupVolumeContext>;
   private _activePlayerData!: ContextProvider<typeof activePlayerDataContext>;
   private _queueInfo: ContextProvider<typeof activeQueueInfoContext>;
+  private _entityInfo: ContextProvider<typeof activeEntityInfoContext>;
+  private _accessToken?: string;
   private _playerData?: getQueueResponse;
   private _maxPlayerDataUpdateTimestampDelta = 5000;
   private _playerDataUpdateInterval?: number;
@@ -140,6 +149,9 @@ export class ActivePlayerController {
       context: activePlayerFeaturesContext,
       initialValue: [],
     });
+    this._entityInfo = new ContextProvider(host, {
+      context: activeEntityInfoContext,
+    });
     this._hass = hass;
     this._browserActions = new BrowserActions(hass);
     this.config = configController.config;
@@ -150,6 +162,10 @@ export class ActivePlayerController {
       void this.actionGetCurrentQueue();
     }, this._maxPlayerDataUpdateTimestampDelta);
   }
+
+  /*
+    Setters/Getters: Generic
+  */
   public set hass(hass: ExtendedHass) {
     this._hass = hass;
     const currentEntity = this.activeMediaPlayer;
@@ -203,21 +219,30 @@ export class ActivePlayerController {
   public get useVibrant() {
     return this._useVibrant.value;
   }
-
-  public set queueInfo(queueInfo: getQueueInfoWSServiceResponseSchema) {
-    this._queueInfo.setValue(queueInfo);
+  private set expressiveScheme(scheme: DynamicScheme | undefined) {
+    if (scheme) {
+      this._expressiveScheme = scheme;
+    }
   }
-  public get queueInfo() {
-    return this._queueInfo.value;
+  public get expressiveScheme() {
+    return this._expressiveScheme;
+  }
+  private set accessToken(token: string | undefined) {
+    this._accessToken = token;
+  }
+  public get accessToken() {
+    return this._accessToken;
   }
 
-  public set supportedFeatures(features: PlayerFeatures[]) {
+  /*
+    Setters/Getters: Active player
+  */
+  public set supportedFeatures(features: PlayerFeature[]) {
     this._supportedFeatures.value = features;
   }
   public get supportedFeatures() {
     return this._supportedFeatures.value;
   }
-
   private set activeEntityConfig(config: EntityConfig) {
     if (config === this._activeEntityConfig.value) {
       return;
@@ -226,14 +251,9 @@ export class ActivePlayerController {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     const currentEntityId = this.activeEntityConfig?.entity_id;
     this._activeEntityConfig.setValue(config);
-    const states = this.hass.states;
-    this.activePlayerName = config.name;
-    this.volumeMediaPlayer = states[config.volume_entity_id];
-    this.activeMediaPlayer = states[config.entity_id];
-    this.volumeEntityId = config.volume_entity_id;
     this.configController.activeEntityConfig = config;
     if (updatedEntityId != currentEntityId) {
-      void this.setCanGroupWith();
+      void this.setupPlayer(config);
     }
   }
   public get activeEntityConfig() {
@@ -319,16 +339,6 @@ export class ActivePlayerController {
   public get volumeMediaPlayer() {
     return this._volumeMediaPlayer.value;
   }
-
-  private set expressiveScheme(scheme: DynamicScheme | undefined) {
-    if (scheme) {
-      this._expressiveScheme = scheme;
-    }
-  }
-  public get expressiveScheme() {
-    return this._expressiveScheme;
-  }
-
   private set activePlayerData(data: PlayerData | undefined) {
     if (!data) {
       return;
@@ -344,6 +354,39 @@ export class ActivePlayerController {
   public get activePlayerData() {
     return this._activePlayerData.value;
   }
+  private set canGroupWith(entityIds: string[]) {
+    this._canGroupWith.setValue(entityIds);
+  }
+  public get canGroupWith() {
+    return this._canGroupWith.value;
+  }
+  private set entityInfo(info: getInfoWSResponseSchema) {
+    if (!info.status) {
+      return;
+    }
+    this._entityInfo.setValue(info);
+  }
+  public get entityInfo() {
+    return this._entityInfo.value;
+  }
+
+  /*
+    Setters/Getters: Active Item
+  */
+
+  /*
+    Setters/Getters: Active Queue
+  */
+  public set queueInfo(queueInfo: getQueueInfoSuccessWSServiceResponseSchema) {
+    this._queueInfo.setValue(queueInfo);
+  }
+  public get queueInfo() {
+    return this._queueInfo.value;
+  }
+
+  /*
+    Setters/Getters: Others
+  */
   public set carouselElement(element: WaCarousel | undefined) {
     if (element) {
       this._carouselElement = element;
@@ -354,21 +397,9 @@ export class ActivePlayerController {
     return this._carouselElement;
   }
 
-  private set canGroupWith(entityIds: string[]) {
-    this._canGroupWith.setValue(entityIds);
-  }
-  public get canGroupWith() {
-    return this._canGroupWith.value;
-  }
-
-  public get queueLength() {
-    return this._playerData?.items ?? 0;
-  }
-
-  public get currentIndex() {
-    return this._playerData?.current_index ?? 0;
-  }
-
+  /*
+    Methods: Generic
+  */
   private createObserver() {
     if (this._observer) {
       try {
@@ -393,12 +424,6 @@ export class ActivePlayerController {
     }
     this._observer = observer;
   }
-  public getActiveArtwork(): HTMLElement | undefined {
-    if (!this.carouselElement) {
-      return;
-    }
-    return this.carouselElement.querySelector("#img-playing") as HTMLElement;
-  }
   private observerCallback = () => {
     if (this._timeout) {
       try {
@@ -413,6 +438,44 @@ export class ActivePlayerController {
     }, this._observerDelay);
   };
 
+  /*
+    Methods: Active player
+  */
+  private async setupPlayer(entityConfig: EntityConfig) {
+    const currentEntityId = this.activeMediaPlayer?.entity_id;
+
+    // Set player if it has changed
+    const state = this.hass.states[entityConfig.entity_id];
+    if (state != this.activeMediaPlayer) {
+      this.activeMediaPlayer = state;
+    }
+
+    // Set volume player if it has changed
+    const currentVolumeEntityId = this.volumeMediaPlayer?.entity_id;
+    const volumeState = this.hass.states[entityConfig.volume_entity_id];
+    if (state != volumeState) {
+      this.volumeMediaPlayer = state;
+    }
+
+    // Set entity info
+    this.entityInfo = await this.getEntityInfo();
+    if (this.entityInfo.status) {
+      this.supportedFeatures = this.entityInfo.features;
+    }
+    if (currentVolumeEntityId != entityConfig.volume_entity_id) {
+      this.volumeEntityId = entityConfig.volume_entity_id;
+    }
+
+    // Set player data
+    if (currentEntityId == entityConfig.entity_id) {
+      this.selectivelyUpdateActivePlayerData();
+    } else {
+      this.activePlayerName = entityConfig.name;
+      await this.setAccessToken();
+      await this.updateActivePlayerData();
+    }
+    this.setActiveArtistAndAlbum();
+  }
   public selectivelyUpdateActivePlayerData() {
     const updatedPlayer = this.activeMediaPlayer;
     const updatedVolumePlayer = this.volumeMediaPlayer;
@@ -572,20 +635,20 @@ export class ActivePlayerController {
     }
   }
 
-  private async updateSupportedFeatures() {
-    this.supportedFeatures = await this.getSupportedFeatures();
-  }
-  public playerSupportsFeature(feat: PlayerFeatures) {
+  public playerSupportsFeature(feat: PlayerFeature) {
     return this.supportedFeatures.includes(feat);
   }
   public async getSupportedFeatures(
     entityId = this.activeEntityConfig.entity_id,
-  ): Promise<PlayerFeatures[]> {
+  ): Promise<PlayerFeature[]> {
     if (!entityId) {
       return [];
     }
     const entityInfo = await this.getEntityInfo();
-    return entityInfo.features as PlayerFeatures[];
+    if (!entityInfo.status) {
+      return [];
+    }
+    return entityInfo.features;
   }
 
   public async getactivePlayerData(forceUpdate = false): Promise<PlayerData> {
@@ -677,79 +740,6 @@ export class ActivePlayerController {
       return defaultResponse;
     }
   }
-  public createAndApplyExpressiveScheme() {
-    void this.createExpressiveSchemeFromArtwork().then((result) => {
-      if (!result) {
-        return;
-      }
-      this.applyExpressiveScheme();
-    });
-  }
-  public applyExpressiveScheme() {
-    const scheme = this.expressiveScheme;
-    if (!scheme) {
-      return;
-    }
-    applyExpressiveScheme(scheme, this._host);
-  }
-  public async createExpressiveSchemeFromArtwork(): Promise<
-    DynamicScheme | undefined
-  > {
-    if (this._updatingScheme) {
-      return;
-    }
-    this._updatingScheme = true;
-    const activeArtwork = this.getActiveArtwork();
-    const schemeName = this.config.expressive_scheme;
-    const darkMode = this.hass.themes.darkMode;
-    if (
-      !this.activeMediaPlayer?.attributes.media_content_id ||
-      !activeArtwork
-    ) {
-      const color = generateDefaultExpressiveSchemeColor();
-      const scheme = generateExpressiveSchemeFromColor(
-        color,
-        schemeName,
-        darkMode,
-      );
-      this._activeSchemeColor = color;
-      this.expressiveScheme = scheme;
-      this._updatingScheme = false;
-      return this.expressiveScheme;
-    }
-    const scheme = await getOrGenerateExpressiveScheme(
-      activeArtwork,
-      schemeName,
-      darkMode,
-    );
-    this.expressiveScheme = scheme.scheme;
-    this._activeSchemeColor = scheme.color;
-    this._updatingScheme = false;
-    return this.expressiveScheme;
-  }
-  private async _getAndSetGroupedVolume() {
-    if (!this.activeMediaPlayer) {
-      return;
-    }
-    const entity = this.activeMediaPlayer.entity_id;
-    const vol = await this.getGroupedVolume(entity);
-    this.groupVolume = vol;
-  }
-  public async setGroupedVolume(
-    entityId: string,
-    volumeLevel: number,
-  ): Promise<void> {
-    const data: setGroupVolumeServiceSchema = {
-      type: "call_service",
-      domain: "mass_queue",
-      service: "set_group_volume",
-      service_data: {
-        entity: entityId,
-        volume_level: volumeLevel,
-      },
-    };
-    await this.hass.callWS(data);
-  }
   public async setActiveGroupVolume(volumeLevel: number): Promise<void> {
     if (!this.activeMediaPlayer) {
       return;
@@ -806,33 +796,30 @@ export class ActivePlayerController {
     await this.hass.callWS<setCrossfadeServiceSchema>(data);
     await this.setQueueInfo();
   }
-  public async setQueueInfo() {
-    this.queueInfo = await this.getQueueInfo();
-  }
-  public async getQueueInfo(
-    entityId = this.activeEntityConfig.entity_id,
-  ): Promise<getQueueInfoWSServiceResponseSchema> {
-    const data: getQueueInfoWSServiceSchema = {
-      type: "mass_queue/get_queue_info",
-      entity_id: entityId,
-    };
-    try {
-      const resp =
-        await this.hass.callWS<getQueueInfoWSServiceResponseSchema>(data);
-      return resp;
-    } catch {
-      return {
-        autoplay_enabled: false,
-        crossfade_enabled: false,
-        display_name: "N/A",
-        ended: false,
-        flow_mode: false,
-        playback_speed: 1,
-        smart_fades_active: false,
-        smart_shuffle_active: false,
-      };
+  private async _getAndSetGroupedVolume() {
+    if (!this.activeMediaPlayer) {
+      return;
     }
+    const entity = this.activeMediaPlayer.entity_id;
+    const vol = await this.getGroupedVolume(entity);
+    this.groupVolume = vol;
   }
+  public async setGroupedVolume(
+    entityId: string,
+    volumeLevel: number,
+  ): Promise<void> {
+    const data: setGroupVolumeServiceSchema = {
+      type: "call_service",
+      domain: "mass_queue",
+      service: "set_group_volume",
+      service_data: {
+        entity: entityId,
+        volume_level: volumeLevel,
+      },
+    };
+    await this.hass.callWS(data);
+  }
+
   public async getEntityInfo(
     entityId = this.activeEntityConfig.entity_id,
   ): Promise<getInfoWSResponseSchema> {
@@ -843,10 +830,6 @@ export class ActivePlayerController {
     const resp = await this.hass.callWS<getInfoWSResponseSchema>(data);
     return resp;
   }
-  private async getPlayerProvider(entityId: string) {
-    const resp = await this.getEntityInfo(entityId);
-    return resp.provider;
-  }
   public async playerCanGroupWith(
     entityId = this.activeEntityConfig.entity_id,
   ): Promise<string[]> {
@@ -854,13 +837,16 @@ export class ActivePlayerController {
       return [];
     }
     const info = await this.getEntityInfo(entityId);
+    if (!info.status) {
+      return [];
+    }
     const groupableIds = info.can_group_with;
     const result: string[] = [];
     for (const entity of this.config.entities) {
       const entId = entity.entity_id;
       if (playerIsAvailable(this.hass, entId)) {
         const entInfo = await this.getEntityInfo(entity.entity_id);
-        if (groupableIds.includes(entInfo.player_id)) {
+        if (entInfo.status && groupableIds.includes(entInfo.player_id)) {
           result.push(entity.entity_id);
         }
       }
@@ -875,26 +861,33 @@ export class ActivePlayerController {
     });
     return result;
   }
-  private async setCanGroupWith() {
-    if (this.activeEntityConfig.entity_id) {
-      this.canGroupWith = await this.playerCanGroupWith();
+  // private async setCanGroupWith() {
+  //   if (this.activeEntityConfig.entity_id) {
+  //     this.canGroupWith = await this.playerCanGroupWith();
+  //   }
+  // }
+  public async setEntityInfo() {
+    this.entityInfo = await this.getEntityInfo();
+  }
+  private async setAccessToken() {
+    this.accessToken = await this.getAccessToken();
+  }
+  public async getAccessToken(
+    entityId = this.activeEntityConfig.entity_id,
+  ): Promise<string | undefined> {
+    const data: getAccessTokenServiceSchema = {
+      type: "mass_queue/get_access_token",
+      entity_id: entityId,
+    };
+    const resp = await this.hass.callWS<getAccessTokenWSResponseSchema>(data);
+    if (!resp.status) {
+      return;
     }
+    return resp.token;
   }
-  public disconnected() {
-    this._observer?.disconnect();
-    this._observer = undefined;
-    if (this._playerDataUpdateInterval) {
-      clearInterval(this._playerDataUpdateInterval);
-    }
-  }
-  public reconnected(hass: ExtendedHass) {
-    this.hass = hass;
-    this.setActivePlayer(this.activeEntityConfig.entity_id);
-    this.createObserver();
-    this._playerDataUpdateInterval = setInterval(() => {
-      void this.actionGetCurrentQueue();
-    }, this._maxPlayerDataUpdateTimestampDelta);
-  }
+  /*
+    Methods: Active Item
+  */
   private setActiveArtistAndAlbum() {
     if (!this.activeEntityConfig.entity_id) {
       return;
@@ -978,4 +971,117 @@ export class ActivePlayerController {
       media_title: mediaTitle,
     };
   }
+
+  /*
+    Methods: Active Queue
+  */
+  public async setQueueInfo() {
+    const info = await this.getQueueInfo();
+    if (!info.status) {
+      return;
+    }
+    this.queueInfo = info;
+  }
+  public async getQueueInfo(
+    entityId = this.activeEntityConfig.entity_id,
+  ): Promise<getQueueInfoWSServiceResponseSchema> {
+    const data: getQueueInfoWSServiceSchema = {
+      type: "mass_queue/get_queue_info",
+      entity_id: entityId,
+    };
+    try {
+      const resp =
+        await this.hass.callWS<getQueueInfoWSServiceResponseSchema>(data);
+      return resp;
+    } catch {
+      return {
+        autoplay_enabled: false,
+        crossfade_enabled: false,
+        display_name: "N/A",
+        ended: false,
+        flow_mode: false,
+        playback_speed: 1,
+        smart_fades_active: false,
+        smart_shuffle_active: false,
+        status: false,
+      };
+    }
+  }
+
+  /*
+    Methods: Others
+  */
+  public getActiveArtwork(): HTMLElement | undefined {
+    if (!this.carouselElement) {
+      return;
+    }
+    return this.carouselElement.querySelector("#img-playing") as HTMLElement;
+  }
+  public createAndApplyExpressiveScheme() {
+    void this.createExpressiveSchemeFromArtwork().then((result) => {
+      if (!result) {
+        return;
+      }
+      this.applyExpressiveScheme();
+    });
+  }
+  public applyExpressiveScheme() {
+    const scheme = this.expressiveScheme;
+    if (!scheme) {
+      return;
+    }
+    applyExpressiveScheme(scheme, this._host);
+  }
+
+  public async createExpressiveSchemeFromArtwork(): Promise<
+    DynamicScheme | undefined
+  > {
+    if (this._updatingScheme) {
+      return;
+    }
+    this._updatingScheme = true;
+    const activeArtwork = this.getActiveArtwork();
+    const schemeName = this.config.expressive_scheme;
+    const darkMode = this.hass.themes.darkMode;
+    if (
+      !this.activeMediaPlayer?.attributes.media_content_id ||
+      !activeArtwork
+    ) {
+      const color = generateDefaultExpressiveSchemeColor();
+      const scheme = generateExpressiveSchemeFromColor(
+        color,
+        schemeName,
+        darkMode,
+      );
+      this._activeSchemeColor = color;
+      this.expressiveScheme = scheme;
+      this._updatingScheme = false;
+      return this.expressiveScheme;
+    }
+    const scheme = await getOrGenerateExpressiveScheme(
+      activeArtwork,
+      schemeName,
+      darkMode,
+    );
+    this.expressiveScheme = scheme.scheme;
+    this._activeSchemeColor = scheme.color;
+    this._updatingScheme = false;
+    return this.expressiveScheme;
+  }
+  public disconnected() {
+    this._observer?.disconnect();
+    this._observer = undefined;
+    if (this._playerDataUpdateInterval) {
+      clearInterval(this._playerDataUpdateInterval);
+    }
+  }
+  public reconnected(hass: ExtendedHass) {
+    this.hass = hass;
+    this.setActivePlayer(this.activeEntityConfig.entity_id);
+    this.createObserver();
+    this._playerDataUpdateInterval = setInterval(() => {
+      void this.actionGetCurrentQueue();
+    }, this._maxPlayerDataUpdateTimestampDelta);
+  }
+  // private async setActiveArtists()
 }

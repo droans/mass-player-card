@@ -47,13 +47,14 @@ import {
   PlayerData,
   PlayersHass,
   PlaylistDialogItem,
+  ShowToastParameters,
   UIServicesHass,
 } from "../const/types";
 
 import styles from "../styles/music-player";
 
 import { DirectiveResult } from "lit/directive.js";
-import { getQueueInfoWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
+import { getQueueInfoSuccessWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
 import { Config, HiddenElementsConfig } from "../config/config";
 import { PlayerSelectedService } from "../const/actions";
 import { DialogElement } from "../const/elements";
@@ -63,9 +64,13 @@ import {
 } from "../const/events";
 import { Icons } from "../const/icons";
 import { MassCardController } from "../controller/controller";
-import { asyncImageURLWithFallback } from "../utils/thumbnails";
+import {
+  getImageURLWithFallbacks,
+  handleImageFallback,
+} from "../utils/thumbnails";
 import { getTranslation } from "../utils/translations";
 import {
+  fireToast,
   isActive,
   jsonMatch,
   playerEntitySupportsFeature,
@@ -99,7 +104,7 @@ export class MusicPlayerCard extends LitElement {
   public playerData?: PlayerData;
   @consume({ context: activeQueueInfoContext, subscribe: true })
   @state()
-  private queueInfo!: getQueueInfoWSServiceResponseSchema;
+  private queueInfo!: getQueueInfoSuccessWSServiceResponseSchema;
 
   @query("#dialog-favorites") favoritesDialog?: DialogElement;
 
@@ -144,6 +149,13 @@ export class MusicPlayerCard extends LitElement {
     return this._groupedPlayers;
   }
 
+  private raiseToast(message: string) {
+    const details: ShowToastParameters = {
+      message,
+    };
+    fireToast(this, details);
+  }
+
   public forceUpdatePlayerDataValue(key: string, value: string) {
     if (!this.playerData) {
       return;
@@ -155,22 +167,27 @@ export class MusicPlayerCard extends LitElement {
     data[key] = value;
     this.playerData = { ...data };
   }
-  private async generatePlaylistData(
-    playlist: MediaLibraryItem,
-  ): Promise<PlaylistDialogItem> {
-    const imgs = this.activeEntity
-      ? await asyncImageURLWithFallback(
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-          this.controller.hass!,
-          playlist.uri,
-          this.activeEntity.entity_id,
-          Thumbnail.PLAYLIST,
-          this.cardConfig?.proxy_all_artwork,
-        )
-      : { image_url: "", fallback_url: "" };
+  private generatePlaylistData(playlist: MediaLibraryItem): PlaylistDialogItem {
+    const accessToken = this.controller.ActivePlayer?.accessToken;
+    const entityInfo = this.controller.ActivePlayer?.entityInfo;
+    if (this.activeEntity && accessToken && entityInfo?.status && this.hassUI) {
+      const imgs = getImageURLWithFallbacks({
+        hass: this.hassUI,
+        mediaUri: playlist.uri,
+        mediaImage: playlist.image ?? ``,
+        configEntryId: entityInfo.entries.mass_queue,
+        token: accessToken,
+        fallbackThumbnail: Thumbnail.CLEFT,
+      });
+      return {
+        name: playlist.name,
+        image: imgs,
+        uri: playlist.uri,
+      };
+    }
     return {
       name: playlist.name,
-      image: imgs,
+      image: { imageUrl: "", fallbackUrl: "", fallbackThumbnail: "" },
       uri: playlist.uri,
     };
   }
@@ -188,10 +205,9 @@ export class MusicPlayerCard extends LitElement {
         null,
         user,
       );
-    const _promises = playlistData.map((playlist) => {
+    this._playlists = playlistData.map((playlist) => {
       return this.generatePlaylistData(playlist);
     });
-    this._playlists = await Promise.all(_promises);
   }
 
   protected openAddToPlaylistDialog() {
@@ -288,11 +304,15 @@ export class MusicPlayerCard extends LitElement {
     if (!mediaId) {
       return;
     }
-    void this.controller.Actions?.PlayerActions.actionAddToPlaylist(
-      mediaId,
-      uri,
-      this.activeEntity,
-    );
+    try {
+      void this.controller.Actions?.PlayerActions.actionAddToPlaylist(
+        mediaId,
+        uri,
+        this.activeEntity,
+      );
+    } catch (error) {
+      this.raiseToast(`Could not add to playlist: ${error as Error}`);
+    }
     this.closeAddToPlaylistDialog();
   };
   protected onArtistNameSelect = () => {
@@ -349,6 +369,11 @@ export class MusicPlayerCard extends LitElement {
       `;
     }
     return this._playlists.map((playlist) => {
+      const fallbacks = [
+        playlist.image.imageUrl,
+        playlist.image.fallbackUrl,
+        playlist.image.fallbackThumbnail,
+      ];
       return html`
         <ha-list-item-button
           class="dialog-playlist-item"
@@ -359,9 +384,9 @@ export class MusicPlayerCard extends LitElement {
           <img
             class="dialog-playlist-thumbnail"
             slot="start"
-            src="${playlist.image.image_url}"
+            src="${playlist.image.imageUrl}"
             loading="lazy"
-            onerror="this.src = '${playlist.image.fallback_url}'"
+            @error=${handleImageFallback(fallbacks)}
           />
           <span slot="headline" class="dialog-playlist-title" inert>
             ${playlist.name}

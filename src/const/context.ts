@@ -14,7 +14,10 @@ import {
 } from "./types";
 
 import { DynamicScheme } from "@ktibow/material-color-utilities-nightly";
-import { getQueueInfoWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
+import { PlayerFeature } from "mass-queue-types/packages/mass_queue/types/enums";
+import { getInfoSuccessWSResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_info";
+import { getQueueInfoSuccessWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
+import { getUserInfoSuccessWSResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_user_info";
 import {
   Config,
   HiddenElementsConfig,
@@ -22,7 +25,7 @@ import {
 } from "../config/config";
 import { MassCardController } from "../controller/controller";
 import { uuid4 } from "../utils/utility";
-import { PlayerFeatures, Sections } from "./enums";
+import { Sections } from "./enums";
 import { Icons } from "./icons";
 export type { EntityConfig } from "../config/config";
 
@@ -76,7 +79,13 @@ export const tracksCollectionContext = createContext<
 export const canGroupWithContext = createContext<string[]>(uuid4());
 
 export const activeQueueInfoContext =
-  createContext<getQueueInfoWSServiceResponseSchema>(uuid4());
+  createContext<getQueueInfoSuccessWSServiceResponseSchema>(uuid4());
 
 export const activePlayerFeaturesContext =
-  createContext<PlayerFeatures[]>(uuid4());
+  createContext<PlayerFeature[]>(uuid4());
+
+export const activeEntityInfoContext =
+  createContext<getInfoSuccessWSResponseSchema>(uuid4());
+
+export const activeUserInfoContext =
+  createContext<getUserInfoSuccessWSResponseSchema>(uuid4());

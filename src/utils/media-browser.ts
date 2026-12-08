@@ -36,57 +36,6 @@ const funcs: viewCardFunctionMap = {
   artist: generateArtistCard,
   podcast: generatePodcastCard,
 };
-export function generateFavoriteCard(
-  hass: UIServicesHass,
-  mediaType: MediaTypes,
-): MediaCardItem {
-  const thumbnail: Thumbnail = MediaTypeThumbnails[mediaType];
-  const translateKey = `browser.sections.${mediaType}`;
-  const title = getTranslation(translateKey, hass) as string;
-  return {
-    title,
-    thumbnail,
-    fallback: thumbnail,
-    data: {
-      type: "section",
-      subtype: "favorites",
-      section: mediaType,
-    },
-  };
-}
-export function generateRecentsCard(
-  hass: UIServicesHass,
-  mediaType: MediaTypes,
-): MediaCardItem {
-  const thumbnail: Thumbnail = MediaTypeThumbnails[mediaType];
-  const translateKey = `browser.sections.${mediaType}`;
-  const title = getTranslation(translateKey, hass);
-  return {
-    title: title as string,
-    thumbnail,
-    fallback: thumbnail,
-    data: {
-      type: "section",
-      subtype: "recents",
-      section: mediaType,
-    },
-  };
-}
-export function generateRecommendationsCard(
-  section: RecommendationSection,
-): MediaCardItem {
-  const thumbnail: Thumbnail = Thumbnail.CLEFT;
-  return {
-    title: section.name,
-    thumbnail,
-    fallback: thumbnail,
-    data: {
-      type: "section",
-      subtype: "recommendations",
-      section: section.name,
-    },
-  };
-}
 
 export function generateRecommendationSectionCards(
   section: RecommendationSection,

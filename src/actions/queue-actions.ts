@@ -3,6 +3,7 @@ import {
   getQueueItemsServiceData,
   getQueueItemsServiceResponse,
   getQueueItemsServiceSchema,
+  queueItems,
 } from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
 import {
   getInfoWSResponseSchema,
@@ -12,13 +13,7 @@ import {
   getQueueServiceResponse,
   getQueueServiceSchema,
 } from "mass-queue-types/packages/music_assistant/actions/get_queue";
-import {
-  getImageWSServiceResponse,
-  getImageWSServiceSchema,
-} from "mass-queue-types/packages/mass_queue/ws/get_image";
-import { Thumbnail } from "../const/enums";
-import { ExtendedHass, QueueItems } from "../const/types";
-import { getThumbnail } from "../utils/thumbnails";
+import { ExtendedHass } from "../const/types";
 
 export default class QueueActions {
   private _hass!: ExtendedHass;
@@ -48,7 +43,7 @@ export default class QueueActions {
     limit_after?: number;
     limit?: number;
     offset?: number;
-  }): Promise<QueueItems | null> {
+  }): Promise<queueItems | null> {
     const serviceData: getQueueItemsServiceData = {
       entity: this.player_entity,
     };
@@ -72,7 +67,7 @@ export default class QueueActions {
       return_response: true,
     };
     const resp = await this.hass.callWS<getQueueItemsServiceResponse>(data);
-    const result: QueueItems = resp.response[this.player_entity];
+    const result: queueItems = resp.response[this.player_entity];
     return result;
   }
   async getQueueDetails(entityId: string): Promise<getQueueServiceResponse> {
@@ -142,32 +137,11 @@ export default class QueueActions {
       entity_id: entityId,
     });
   }
-  async getMediaImage(
-    mediaUri: string,
-    forceDownload = false,
-    entityIdOrConfigEntryId: string,
-    fallbackThumbnail: Thumbnail = Thumbnail.DISC,
-  ): Promise<string> {
-    const configEntry = entityIdOrConfigEntryId.includes(".")
-      ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
-      : entityIdOrConfigEntryId;
-    const data: getImageWSServiceSchema = {
-      type: "mass_queue/get_image",
-      config_entry_id: configEntry,
-      media_uri: mediaUri,
-      force_download: forceDownload,
-    };
-    const resp = await this.hass.callWS<getImageWSServiceResponse>(data);
-    if (resp.status) {
-      return resp.image;
-    }
-    return getThumbnail(this.hass, fallbackThumbnail);
-  }
   private async getPlayerMassQueueConfigEntry(
     entityId: string,
   ): Promise<string> {
     const info = await this.actionGetPlayerInfo(entityId);
-    if (!info) {
+    if (!info?.status) {
       throw new Error(
         `Unable to find Music Assistant Queue Actions integration for ${entityId}!`,
       );

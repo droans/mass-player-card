@@ -38,10 +38,10 @@ import {
 } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
 import {
-  asyncImageURLWithFallback,
+  getImageURLWithFallbacks,
   getThumbnail,
   handleImageFallback,
-  ImageURLWithFallback,
+  ImageURLWithFallbacks,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
 import { jsonMatch } from "../../utils/utility";
@@ -87,7 +87,7 @@ export class BrowserViewBase extends LitElement {
   protected enqueueControlElement!: HTMLElement;
   protected enqueueIconElement!: HTMLElement;
   protected animationsAdded = false;
-  protected collectionImages?: ImageURLWithFallback;
+  protected collectionImages?: ImageURLWithFallbacks;
   protected _enqueue_buttons!: ListItems;
 
   // Make sure we're using the right icons
@@ -103,7 +103,7 @@ export class BrowserViewBase extends LitElement {
   protected set hassUIServices(value: UIServicesHass | undefined) {
     this._hassUIServices = value;
     if (!this.collectionImages) {
-      void this.getCollectionImage();
+      this.getCollectionImage();
     }
   }
   protected get hassUIServices(): UIServicesHass | undefined {
@@ -139,7 +139,7 @@ export class BrowserViewBase extends LitElement {
       void this.getTracks();
     }
     if (!this.collectionImages) {
-      void this.getCollectionImage();
+      this.getCollectionImage();
     }
   }
   public get activePlayer() {
@@ -153,8 +153,9 @@ export class BrowserViewBase extends LitElement {
     }
     this._collectionData = data;
     this.tracks = [];
+    this.collectionImages = undefined;
     void this.getTracks();
-    void this.getCollectionImage();
+    this.getCollectionImage();
   }
   public get collectionData() {
     return this._collectionData;
@@ -166,17 +167,28 @@ export class BrowserViewBase extends LitElement {
   protected async getTracks() {
     // Implemented by components
   }
-  protected async getCollectionImage() {
-    if (!this.hassUIServices || !this.collectionData || !this.activePlayer) {
+  protected getCollectionImage() {
+    if (
+      !this.hassUIServices ||
+      !this.collectionData ||
+      !this.activePlayer ||
+      this.collectionImages
+    ) {
       return;
     }
-    this.collectionImages = await asyncImageURLWithFallback(
-      this.hassUIServices,
-      this.collectionData.media_content_id,
-      this.activePlayer.entity_id,
-      Thumbnail.PLAYLIST,
-      this.cardConfig.proxy_all_artwork,
-    );
+    const accessToken = this.controller?.ActivePlayer?.accessToken;
+    const entityInfo = this.controller?.ActivePlayer?.entityInfo;
+    if (!accessToken || !entityInfo?.status) {
+      return;
+    }
+    this.collectionImages = getImageURLWithFallbacks({
+      hass: this.hassUIServices,
+      mediaUri: this.collectionData.media_content_id,
+      mediaImage: this.collectionData.media_image,
+      configEntryId: entityInfo.entries.mass_queue,
+      token: accessToken,
+      fallbackThumbnail: Thumbnail.CLEFT,
+    });
   }
 
   public get browserActions() {
@@ -366,10 +378,9 @@ export class BrowserViewBase extends LitElement {
   protected renderImage(): TemplateResult {
     const thumb = getThumbnail(this.hassUIServices, Thumbnail.PLAYLIST);
     const fallbackImages = [
-      this.collectionImages?.image_url,
-      this.collectionImages?.fallback_url,
-      this.collectionData?.media_image,
-      thumb,
+      this.collectionImages?.imageUrl,
+      this.collectionImages?.fallbackUrl,
+      this.collectionImages?.fallbackThumbnail,
     ];
     const validImages = fallbackImages.filter(Boolean);
     const usedImage = validImages.length > 0 ? validImages[0] : thumb;

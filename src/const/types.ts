@@ -21,7 +21,7 @@ import {
   QueueItemSchema,
 } from "mass-queue-types/packages/music_assistant/types";
 import { QueueConfig } from "../config/player-queue";
-import { ImageURLWithFallback } from "../utils/thumbnails";
+import { ImageURLWithFallbacks } from "../utils/thumbnails";
 import { MediaTypes, RepeatMode, Thumbnail } from "./enums";
 
 export interface ExtendedHass extends Omit<HomeAssistant, "states"> {
@@ -267,7 +267,7 @@ export interface OptionalPlayerData {
 }
 
 export interface PlaylistDialogItem {
-  image: ImageURLWithFallback;
+  image: ImageURLWithFallbacks;
   name: string;
   uri: string;
 }
