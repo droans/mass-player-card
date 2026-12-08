@@ -210,8 +210,8 @@ export class QueueController {
           return;
         }
         this._fails = 0;
-        queue = await this.setActiveTrack(queue);
-        this.queue = queue;
+        queue = await this.setActiveTrack(queue as QueueItems);
+        this.queue = queue as QueueItems;
         this._updatingQueue = false;
         return queue;
       }
