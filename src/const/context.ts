@@ -69,9 +69,13 @@ export const hiddenElementsConfigContext =
 export const activeAlbumCollectionContext = createContext<
   mediaCardAlbumData | undefined
 >(uuid4());
+export const albumsCollectionContext =
+  createContext<mediaCardAlbumData[]>(uuid4());
 export const activeArtistCollectionContext = createContext<
   mediaCardArtistData | undefined
 >(uuid4());
+export const artistsCollectionContext =
+  createContext<mediaCardArtistData[]>(uuid4());
 export const tracksCollectionContext = createContext<
   mediaCardTracksData | undefined
 >(uuid4());
