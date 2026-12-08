@@ -14,25 +14,6 @@ export enum DocumentLocation {
 const MIN_URL_LENGTH = 10;
 const IP_ADDRESS_HOSTNAME_VALIDATION = /\d{2,3}\.\d{1,3}.\d{1,3}.\d{1,3}/;
 
-export function testMixedContent(url: string) {
-  try {
-    if (window.location.protocol == "http") {
-      return true;
-    }
-    return isHttpsOrRelative(url);
-  } catch {
-    return false;
-  }
-}
-
-export function isHttpsOrRelative(url: string) {
-  try {
-    return !url.startsWith("http:");
-  } catch {
-    return false;
-  }
-}
-
 export function getUrlLocation(url: string): DocumentLocation {
   const isHttp = url.startsWith("http://");
   const isIpAddress = IP_ADDRESS_HOSTNAME_VALIDATION.test(url);

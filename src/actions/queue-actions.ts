@@ -6,10 +6,6 @@ import {
   queueItems,
 } from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
 import {
-  getImageWSServiceResponse,
-  getImageWSServiceSchema,
-} from "mass-queue-types/packages/mass_queue/ws/get_image";
-import {
   getInfoWSResponseSchema,
   getInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_info";
@@ -17,9 +13,7 @@ import {
   getQueueServiceResponse,
   getQueueServiceSchema,
 } from "mass-queue-types/packages/music_assistant/actions/get_queue";
-import { Thumbnail } from "../const/enums";
 import { ExtendedHass } from "../const/types";
-import { getThumbnail } from "../utils/thumbnails";
 
 export default class QueueActions {
   private _hass!: ExtendedHass;
@@ -142,27 +136,6 @@ export default class QueueActions {
     await this.hass.callService("media_player", "clear_playlist", {
       entity_id: entityId,
     });
-  }
-  async getMediaImage(
-    mediaUri: string,
-    forceDownload = false,
-    entityIdOrConfigEntryId: string,
-    fallbackThumbnail: Thumbnail = Thumbnail.DISC,
-  ): Promise<string> {
-    const configEntry = entityIdOrConfigEntryId.includes(".")
-      ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
-      : entityIdOrConfigEntryId;
-    const data: getImageWSServiceSchema = {
-      type: "mass_queue/get_image",
-      config_entry_id: configEntry,
-      media_uri: mediaUri,
-      force_download: forceDownload,
-    };
-    const resp = await this.hass.callWS<getImageWSServiceResponse>(data);
-    if (resp.status) {
-      return resp.image;
-    }
-    return getThumbnail(this.hass, fallbackThumbnail);
   }
   private async getPlayerMassQueueConfigEntry(
     entityId: string,

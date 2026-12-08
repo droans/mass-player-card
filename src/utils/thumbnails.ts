@@ -1,12 +1,5 @@
-import {
-  getImageWSServiceResponse,
-  getImageWSServiceSchema,
-} from "mass-queue-types/packages/mass_queue/ws/get_image";
-import { MediaTypes } from "mass-queue-types/packages/music_assistant/types";
 import { DarkModeThumbnails, LightModeThumbnails } from "../const/common";
 import { Thumbnail } from "../const/enums";
-import { Icons } from "../const/icons";
-import { getSearchMediaButtons } from "../const/media-browser";
 import { UIServicesHass } from "../const/types";
 import { generateProxiedImageURLForMedia } from "./url";
 
@@ -52,64 +45,6 @@ export function getThumbnail(
     return DarkModeThumbnails[thumbnail];
   }
   return LightModeThumbnails[thumbnail];
-}
-export function getMediaTypeSvg(
-  mediaType: MediaTypes,
-  icons: Icons,
-  hass: UIServicesHass,
-) {
-  const data = getSearchMediaButtons(icons, hass);
-  const result = data.find((item) => {
-    return (item.option as MediaTypes) == mediaType;
-  });
-  return result?.icon ?? Thumbnail.CLEFT;
-}
-
-async function getMediaImage(
-  hass: UIServicesHass,
-  mediaUri: string,
-  entityIdOrConfigEntryId: string,
-  forceDownload = false,
-  fallbackThumbnail: Thumbnail = Thumbnail.DISC,
-) {
-  const _entityConfigEntryData = entityIdOrConfigEntryId.startsWith(
-    `media_player.`,
-  )
-    ? { entity_id: entityIdOrConfigEntryId }
-    : { config_entry_id: entityIdOrConfigEntryId };
-  const data: getImageWSServiceSchema = {
-    type: "mass_queue/get_image",
-    media_uri: mediaUri,
-    force_download: forceDownload,
-    ..._entityConfigEntryData,
-  };
-  const resp = await hass.callWS<getImageWSServiceResponse>(data);
-  if (resp.status) {
-    return resp.image;
-  }
-  return getThumbnail(hass, fallbackThumbnail);
-}
-
-export function getTrackFallbackImg(
-  hass: UIServicesHass,
-  currentURL: string,
-  defaultImgURL: string,
-  fallbackImg?: string,
-  thumbnail: Thumbnail = Thumbnail.CLEFT,
-): string {
-  const thumb = getThumbnail(hass, thumbnail);
-  const fallback = fallbackImg?.length ? fallbackImg : thumb;
-  const defaultImg = defaultImgURL.length > 0 ? defaultImgURL : fallback;
-  if (currentURL == "" || currentURL == document.location.href) {
-    return defaultImg;
-  }
-  if (currentURL == defaultImg) {
-    return fallback;
-  }
-  if (currentURL == fallbackImg) {
-    return thumb;
-  }
-  return defaultImg;
 }
 
 export function handleImageFallback(
