@@ -22,14 +22,12 @@ import {
 } from "../const/actions";
 import {
   activeEntityConfigContext,
-  activeEntityIDContext,
   activeMediaPlayerContext,
   activePlayerDataContext,
   activePlayerFeaturesContext,
   activePlayerNameContext,
   activeQueueInfoContext,
   canGroupWithContext,
-  expressiveSchemeContext,
   groupedPlayersContext,
   groupVolumeContext,
   useVibrantContext,
@@ -68,11 +66,10 @@ export class ActivePlayerController {
   private _activeEntityConfig: ContextProvider<
     typeof activeEntityConfigContext
   >;
-  private _activeEntityID: ContextProvider<typeof activeEntityIDContext>;
   private _activeMediaPlayer: ContextProvider<typeof activeMediaPlayerContext>;
   private _activePlayerName: ContextProvider<typeof activePlayerNameContext>;
   private _volumeMediaPlayer: ContextProvider<typeof volumeMediaPlayerContext>;
-  private _expressiveScheme!: ContextProvider<typeof expressiveSchemeContext>;
+  private _expressiveScheme?: DynamicScheme;
   private _useVibrant!: ContextProvider<typeof useVibrantContext>;
   private _groupMembers!: ContextProvider<typeof groupedPlayersContext>;
   private _groupVolume!: ContextProvider<typeof groupVolumeContext>;
@@ -84,6 +81,7 @@ export class ActivePlayerController {
   private _browserActions!: BrowserActions;
   public albumCollectionData?: mediaCardAlbumData;
   public artistCollectionData?: mediaCardArtistData;
+  public artistsCollectionData?: mediaCardArtistData[];
   public tracksCollectionData?: mediaCardTracksData;
   public _supportedFeatures: ContextProvider<
     typeof activePlayerFeaturesContext
@@ -107,9 +105,6 @@ export class ActivePlayerController {
     configController: MassCardConfigController,
     host: HTMLElement,
   ) {
-    this._expressiveScheme = new ContextProvider(host, {
-      context: expressiveSchemeContext,
-    });
     this._useVibrant = new ContextProvider(host, {
       context: useVibrantContext,
     });
@@ -121,9 +116,6 @@ export class ActivePlayerController {
     });
     this._activeEntityConfig = new ContextProvider(host, {
       context: activeEntityConfigContext,
-    });
-    this._activeEntityID = new ContextProvider(host, {
-      context: activeEntityIDContext,
     });
     this._activeMediaPlayer = new ContextProvider(host, {
       context: activeMediaPlayerContext,
@@ -161,7 +153,7 @@ export class ActivePlayerController {
   public set hass(hass: ExtendedHass) {
     this._hass = hass;
     const currentEntity = this.activeMediaPlayer;
-    const newEntity = hass.states[this.activeEntityID];
+    const newEntity = hass.states[this.activeEntityConfig.entity_id];
     const currentVolEntity = this.volumeMediaPlayer;
     const newVolEntity = hass.states[this.volumeEntityId];
     const playerUpdated = playerHasUpdated(currentEntity, newEntity, true);
@@ -180,7 +172,7 @@ export class ActivePlayerController {
         newEntity?.attributes.media_artist !=
           this.activePlayerData?.track_artist;
       this.activeMediaPlayer = newEntity;
-      this.setActivePlayer(this.activeEntityID);
+      this.setActivePlayer(this.activeEntityConfig.entity_id);
       void this.updateActivePlayerData(mediaChanged);
     }
     const volumeChanged =
@@ -238,7 +230,6 @@ export class ActivePlayerController {
     this.activePlayerName = config.name;
     this.volumeMediaPlayer = states[config.volume_entity_id];
     this.activeMediaPlayer = states[config.entity_id];
-    this.activeEntityID = config.entity_id;
     this.volumeEntityId = config.volume_entity_id;
     this.configController.activeEntityConfig = config;
     if (updatedEntityId != currentEntityId) {
@@ -247,19 +238,6 @@ export class ActivePlayerController {
   }
   public get activeEntityConfig() {
     return this._activeEntityConfig.value;
-  }
-
-  public set activeEntityID(entityId: string) {
-    if (entityId == this.activeEntityID) {
-      return;
-    }
-    this._activeEntityID.setValue(entityId);
-    void this.setQueueInfo();
-    this.selectivelyUpdateActivePlayerData();
-    void this.updateSupportedFeatures();
-  }
-  public get activeEntityID() {
-    return this._activeEntityID.value;
   }
 
   private set activeMediaPlayer(player: ExtendedHassEntity | undefined) {
@@ -274,6 +252,7 @@ export class ActivePlayerController {
       this._activeMediaPlayer.setValue(player);
       this.dispatchUpdatedActivePlayer();
       this.selectivelyUpdateActivePlayerData();
+      void this.setQueueInfo();
       if (updateGroupAttributes) {
         this.setGroupAttributes();
       }
@@ -300,7 +279,10 @@ export class ActivePlayerController {
     if (jsonMatch(this._groupMembers.value, members) || !members) {
       return;
     }
-    if (members.length == 1 && members[0] == this.activeEntityID) {
+    if (
+      members.length == 1 &&
+      members[0] == this.activeEntityConfig.entity_id
+    ) {
       this._groupMembers.setValue([]);
       return;
     }
@@ -340,11 +322,11 @@ export class ActivePlayerController {
 
   private set expressiveScheme(scheme: DynamicScheme | undefined) {
     if (scheme) {
-      this._expressiveScheme.setValue(scheme);
+      this._expressiveScheme = scheme;
     }
   }
   public get expressiveScheme() {
-    return this._expressiveScheme.value;
+    return this._expressiveScheme;
   }
 
   private set activePlayerData(data: PlayerData | undefined) {
@@ -515,11 +497,11 @@ export class ActivePlayerController {
       badStates.includes(this.activeMediaPlayer.state) ||
       !this.volumeMediaPlayer ||
       badStates.includes(this.volumeMediaPlayer.state) ||
-      !this.activeEntityID
+      !this.activeEntityConfig.entity_id
     ) {
       return;
     }
-    if (!playerIsAvailable(this.hass, this.activeEntityID)) {
+    if (!playerIsAvailable(this.hass, this.activeEntityConfig.entity_id)) {
       return;
     }
     const data = await this.getactivePlayerData(forceUpdate);
@@ -597,7 +579,7 @@ export class ActivePlayerController {
     return this.supportedFeatures.includes(feat);
   }
   public async getSupportedFeatures(
-    entityId = this.activeEntityID,
+    entityId = this.activeEntityConfig.entity_id,
   ): Promise<PlayerFeatures[]> {
     if (!entityId) {
       return [];
@@ -655,7 +637,7 @@ export class ActivePlayerController {
     return this._playerData?.current_item?.duration ?? 1;
   }
   async actionGetCurrentQueue(): Promise<getQueueResponse> {
-    const entityId = this.activeEntityID;
+    const entityId = this.activeEntityConfig.entity_id;
     const player = this.activeMediaPlayer;
     const defaultResponse = {
       queue_id: "",
@@ -796,7 +778,7 @@ export class ActivePlayerController {
     const vol = returnValue.response.volume_level;
     return vol;
   }
-  public async toggleAutoplay(entityId = this.activeEntityID) {
+  public async toggleAutoplay(entityId = this.activeEntityConfig.entity_id) {
     const currentAutoplay = this.queueInfo.autoplay_enabled;
     const data: setAutoplayServiceSchema = {
       type: "call_service",
@@ -810,7 +792,7 @@ export class ActivePlayerController {
     await this.hass.callWS<setCrossfadeServiceSchema>(data);
     await this.setQueueInfo();
   }
-  public async toggleCrossfade(entityId = this.activeEntityID) {
+  public async toggleCrossfade(entityId = this.activeEntityConfig.entity_id) {
     const currentCrossfade = this.queueInfo.crossfade_enabled;
     const data: setCrossfadeServiceSchema = {
       type: "call_service",
@@ -828,7 +810,7 @@ export class ActivePlayerController {
     this.queueInfo = await this.getQueueInfo();
   }
   public async getQueueInfo(
-    entityId = this.activeEntityID,
+    entityId = this.activeEntityConfig.entity_id,
   ): Promise<getQueueInfoWSServiceResponseSchema> {
     const data: getQueueInfoWSServiceSchema = {
       type: "mass_queue/get_queue_info",
@@ -852,7 +834,7 @@ export class ActivePlayerController {
     }
   }
   public async getEntityInfo(
-    entityId = this.activeEntityID,
+    entityId = this.activeEntityConfig.entity_id,
   ): Promise<getInfoWSResponseSchema> {
     const data: getInfoWSServiceSchema = {
       type: "mass_queue/get_info",
@@ -866,7 +848,7 @@ export class ActivePlayerController {
     return resp.provider;
   }
   public async playerCanGroupWith(
-    entityId = this.activeEntityID,
+    entityId = this.activeEntityConfig.entity_id,
   ): Promise<string[]> {
     if (!playerIsAvailable(this.hass, entityId)) {
       return [];
@@ -884,14 +866,17 @@ export class ActivePlayerController {
       }
     }
     this.groupMembers?.forEach((member) => {
-      if (!result.includes(member) && member != this.activeEntityID) {
+      if (
+        !result.includes(member) &&
+        member != this.activeEntityConfig.entity_id
+      ) {
         result.push(member);
       }
     });
     return result;
   }
   private async setCanGroupWith() {
-    if (this.activeEntityID) {
+    if (this.activeEntityConfig.entity_id) {
       this.canGroupWith = await this.playerCanGroupWith();
     }
   }
@@ -904,14 +889,14 @@ export class ActivePlayerController {
   }
   public reconnected(hass: ExtendedHass) {
     this.hass = hass;
-    this.setActivePlayer(this.activeEntityID);
+    this.setActivePlayer(this.activeEntityConfig.entity_id);
     this.createObserver();
     this._playerDataUpdateInterval = setInterval(() => {
       void this.actionGetCurrentQueue();
     }, this._maxPlayerDataUpdateTimestampDelta);
   }
   private setActiveArtistAndAlbum() {
-    if (!this.activeEntityID) {
+    if (!this.activeEntityConfig.entity_id) {
       return;
     }
     const activeItem = this._playerData?.current_item?.media_item;
@@ -931,7 +916,7 @@ export class ActivePlayerController {
   private async setActiveAlbum(albumUri: string) {
     const albumData = await this._browserActions.actionGetAlbumData(
       albumUri,
-      this.activeEntityID,
+      this.activeEntityConfig.entity_id,
     );
     const artistNames = albumData.response.artists.map((artist) => {
       return artist.name;
@@ -961,7 +946,7 @@ export class ActivePlayerController {
   private async setActiveArtist(artistUri: string, artistName: string) {
     const artistData = await this._browserActions.actionGetArtistData(
       artistUri,
-      this.activeEntityID,
+      this.activeEntityConfig.entity_id,
     );
     const images = artistData.response.metadata.images;
     let artistImageUrl = "";

@@ -7,11 +7,8 @@ import {
   PodcastEpisode,
 } from "mass-queue-types/packages/mass_queue/types/media-items";
 import { Track, Tracks } from "mass-queue-types/packages/mass_queue/utils";
-import { Config } from "../../config/config";
-import {
-  HIDDEN_BUTTON_VALUE,
-  MediaBrowserHiddenElementsConfig,
-} from "../../config/media-browser";
+import { Config, HiddenElementsConfig } from "../../config/config";
+import { HIDDEN_BUTTON_VALUE } from "../../config/media-browser";
 import {
   CardEnqueueService,
   GoToAlbumService,
@@ -20,12 +17,12 @@ import {
   SimilarTracksEnqueueService,
 } from "../../const/actions";
 import {
-  actionsControllerContext,
   activeMediaPlayerContext,
   configContext,
+  controllerContext,
   hassUIServicesContext,
+  hiddenElementsConfigContext,
   IconsContext,
-  mediaBrowserHiddenElementsConfigContext,
   useVibrantContext,
 } from "../../const/context";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
@@ -39,7 +36,7 @@ import {
   mediaCardCollectionType,
   UIServicesHass,
 } from "../../const/types";
-import { ActionsController } from "../../controller/actions";
+import { MassCardController } from "../../controller/controller";
 import {
   asyncImageURLWithFallback,
   getThumbnail,
@@ -73,10 +70,10 @@ export class BrowserViewBase extends LitElement {
 
   // Set which enqueue elements are hidden
   @consume({
-    context: mediaBrowserHiddenElementsConfigContext,
+    context: hiddenElementsConfigContext,
     subscribe: true,
   })
-  protected hide!: MediaBrowserHiddenElementsConfig;
+  protected hide!: HiddenElementsConfig;
   @consume({ context: configContext, subscribe: true })
   protected cardConfig!: Config;
   private _hassUIServices?: UIServicesHass | undefined;
@@ -119,18 +116,18 @@ export class BrowserViewBase extends LitElement {
   @consume({ context: useVibrantContext })
   protected useVibrant!: boolean;
 
-  private _actionsController?: ActionsController | undefined;
+  private _controller?: MassCardController | undefined;
 
-  @consume({ context: actionsControllerContext, subscribe: true })
-  public set actionsController(value: ActionsController | undefined) {
-    this._actionsController = value;
+  @consume({ context: controllerContext, subscribe: true })
+  public set controller(value: MassCardController | undefined) {
+    this._controller = value;
     if (!this.tracks?.length) {
       void this.getTracks();
     }
   }
 
-  public get actionsController(): ActionsController | undefined {
-    return this._actionsController;
+  public get controller(): MassCardController | undefined {
+    return this._controller;
   }
 
   @consume({ context: activeMediaPlayerContext, subscribe: true })
@@ -183,7 +180,7 @@ export class BrowserViewBase extends LitElement {
   }
 
   public get browserActions() {
-    return this.actionsController?.browserActions;
+    return this.controller?.Actions?.browserActions;
   }
 
   protected addScrollAnimation(transforms: Keyframe, element: HTMLElement) {
@@ -360,7 +357,7 @@ export class BrowserViewBase extends LitElement {
       //eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
       const hideValue = buttonMapping[item.option];
       //eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
-      return !this.hide[hideValue];
+      return !this.hide.media_browser[hideValue];
     });
     const goToButtons = this.getGoToButtons();
     this._enqueue_buttons = [...options, ...goToButtons];

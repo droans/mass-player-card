@@ -5,14 +5,10 @@ import {
 } from "mass-queue-types/packages/mass_queue/ws/get_user_info";
 import { Config } from "../config/config";
 import {
-  actionsControllerContext,
-  activePlayerControllerContext,
   activeSectionContext,
-  browserControllerContext,
   hassPlayersContext,
   hassUIServicesContext,
   hassUpdatedContext,
-  queueControllerContext,
 } from "../const/context";
 import { Sections } from "../const/enums";
 import { ExtendedHass } from "../const/types";
@@ -45,12 +41,10 @@ export class MassCardController {
   private _host!: HTMLElement;
 
   private configController: MassCardConfigController;
-  private activePlayerController?: ContextProvider<
-    typeof activePlayerControllerContext
-  >;
-  private actionsController?: ContextProvider<typeof actionsControllerContext>;
-  private queueController?: ContextProvider<typeof queueControllerContext>;
-  private browserController?: ContextProvider<typeof browserControllerContext>;
+  private _activePlayerController?: ActivePlayerController;
+  private _actionsController?: ActionsController;
+  private _queueController?: QueueController;
+  private _browserController?: MediaBrowserController;
   private _activeSection: ContextProvider<typeof activeSectionContext>;
   private _connected = true;
   private _reconnected = false;
@@ -79,77 +73,45 @@ export class MassCardController {
   }
   private _setupActiveController() {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    if (this.hass && this.Config && !this.activePlayerController) {
-      const activeController = new ActivePlayerController(
+    if (this.hass && this.Config && !this.ActivePlayer) {
+      this.ActivePlayer = new ActivePlayerController(
         this.hass,
         this.Config,
         this.host,
       );
-      this.activePlayerController = new ContextProvider(this.host, {
-        context: activePlayerControllerContext,
-      });
-      this.activePlayerController.setValue(activeController);
     }
   }
   private _setupActionsController() {
-    const isReady = !!(
-      this.activePlayerController &&
-      this.config &&
-      this.hass &&
-      this.ActivePlayer
-    );
-    if (!this.actionsController && isReady) {
-      this.actionsController = new ContextProvider(this.host, {
-        context: actionsControllerContext,
-      });
-      this.actionsController.setValue(
-        new ActionsController(
-          this.host,
-          this.hass as ExtendedHass,
-          this.ActivePlayer.activeEntityConfig,
-        ),
-      );
+    if (!this.config || !this.hass || !this.ActivePlayer || this.Actions) {
+      return;
     }
+    this.Actions = new ActionsController(
+      this.host,
+      this.hass,
+      this.ActivePlayer.activeEntityConfig,
+    );
   }
   private _setupQueueController() {
-    if (
-      this.hass &&
-      this.activeEntity &&
-      this.config &&
-      !this.queueController
-    ) {
-      this.queueController = new ContextProvider(this.host, {
-        context: queueControllerContext,
-      });
-      this.queueController.setValue(
-        new QueueController(
-          this.hass,
-          this.activeEntity,
-          this.config,
-          this.host,
-        ),
-      );
+    if (!this.hass || !this.activeEntity || !this.config || this.Queue) {
+      return;
     }
+    this.Queue = new QueueController(
+      this.hass,
+      this.activeEntity,
+      this.config,
+      this.host,
+    );
   }
   private _setupBrowserController() {
-    if (
-      this.hass &&
-      this.config &&
-      this.activeEntityId &&
-      !this.browserController
-    ) {
-      this.browserController = new ContextProvider(this.host, {
-        context: browserControllerContext,
-      });
-      this.browserController.setValue(
-        new MediaBrowserController(
-          this.hass,
-          this.config,
-          this.activeEntityId,
-          this.host,
-        ),
-      );
+    if (!this.hass || !this.config || !this.activeEntityId || this.Browser) {
+      return;
     }
+    this.Browser = new MediaBrowserController(
+      this.hass,
+      this.config,
+      this.activeEntityId,
+      this.host,
+    );
   }
 
   public set hass(hass: ExtendedHass | undefined) {
@@ -214,7 +176,7 @@ export class MassCardController {
     void this.setMassUser();
   }
   public get activeEntityId(): string {
-    return this.ActivePlayer?.activeEntityID ?? "";
+    return this.ActivePlayer?.activeEntityConfig.entity_id ?? "";
   }
   public get activeEntity() {
     return this.ActivePlayer?.activeMediaPlayer;
@@ -241,22 +203,44 @@ export class MassCardController {
     return this._activeSection.value;
   }
   public get ActivePlayer() {
-    if (!this.activePlayerController) {
+    return this._activePlayerController;
+  }
+  private set ActivePlayer(controller: ActivePlayerController | undefined) {
+    if (!controller) {
       return;
     }
-    return this.activePlayerController.value;
+    this._activePlayerController = controller;
   }
   public get Actions() {
-    return this.actionsController?.value;
+    return this._actionsController;
+  }
+  private set Actions(controller: ActionsController | undefined) {
+    if (!controller) {
+      return;
+    }
+    this._actionsController = controller;
   }
 
   public get Queue() {
-    return this.queueController?.value;
+    return this._queueController;
+  }
+  private set Queue(controller: QueueController | undefined) {
+    if (!controller) {
+      return;
+    }
+    this._queueController = controller;
   }
 
   public get Browser() {
-    return this.browserController?.value;
+    return this._browserController;
   }
+  private set Browser(controller: MediaBrowserController | undefined) {
+    if (!controller) {
+      return;
+    }
+    this._browserController = controller;
+  }
+
   public set massUser(user: string | null | undefined) {
     this._massUser = user;
     if (this.Browser) {

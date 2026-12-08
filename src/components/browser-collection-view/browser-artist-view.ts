@@ -1,11 +1,8 @@
-import { consume } from "@lit/context";
 import { CSSResultOrNative, html, TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { getArtistServiceResponse } from "mass-queue-types/packages/mass_queue/actions/get_artist";
 import { CardSelectedService } from "../../const/actions";
-import { browserControllerContext } from "../../const/context";
 import { mediaCardData, MediaCardItem } from "../../const/types";
-import { MediaBrowserController } from "../../controller/browser";
 import { getTranslation } from "../../utils/translations";
 import { delay } from "../../utils/utility";
 import styles from "./browser-artist-view-styles";
@@ -34,37 +31,25 @@ export class MassBrowserArtistView extends BrowserViewBase {
   @query("#tracks-container.artist")
   protected virtElement?: HTMLElement;
 
-  protected _browserController?: MediaBrowserController;
-
-  @consume({ context: browserControllerContext, subscribe: true })
-  public set browserController(controller: MediaBrowserController | undefined) {
-    this._browserController = controller;
-    this.getArtistAlbums();
-    this.getSimilarArtists();
-  }
-  public get browserController() {
-    return this._browserController;
-  }
-
   public getSimilarArtists() {
-    if (!this.browserController || !this.collectionData) {
+    if (!this.controller?.Browser || !this.collectionData) {
       return;
     }
-    void this.browserController
-      .getSimilarArtistsCards(this.collectionData.media_content_id)
-      .then((cards) => {
-        this.similarArtistCards = cards;
-      });
+    void this.controller.Browser.getSimilarArtistsCards(
+      this.collectionData.media_content_id,
+    ).then((cards) => {
+      this.similarArtistCards = cards;
+    });
   }
   public getArtistAlbums() {
-    if (!this.browserController || !this.collectionData) {
+    if (!this.controller?.Browser || !this.collectionData) {
       return;
     }
-    void this.browserController
-      .getArtistAlbumsCards(this.collectionData.media_content_id)
-      .then((cards) => {
-        this.artistAlbums = cards;
-      });
+    void this.controller.Browser.getArtistAlbumsCards(
+      this.collectionData.media_content_id,
+    ).then((cards) => {
+      this.artistAlbums = cards;
+    });
   }
 
   // Ask HA to return the tracks in the artist

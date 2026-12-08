@@ -1,4 +1,4 @@
-import { consume, provide } from "@lit/context";
+import { consume } from "@lit/context";
 import { LovelaceCard } from "custom-card-helpers";
 import {
   html,
@@ -7,33 +7,29 @@ import {
   TemplateResult,
   type CSSResultGroup,
 } from "lit";
-import { customElement, property, query, state } from "lit/decorators.js";
+import { customElement, query, state } from "lit/decorators.js";
 import "../components/lit-virtualizer/lit-virtualizer";
 import "../components/media-row/media-row";
 import "../components/section-header/section-header";
 
-import {
-  DEFAULT_QUEUE_CONFIG,
-  PlayerQueueHiddenElementsConfig,
-  QueueConfig,
-  QueueConfigErrors,
-} from "../config/player-queue";
+import { QueueConfig, QueueConfigErrors } from "../config/player-queue";
 
 import {
-  activeEntityIDContext,
+  activeEntityConfigContext,
+  configContext,
+  controllerContext,
   hassUIServicesContext,
+  hiddenElementsConfigContext,
   IconsContext,
-  playerQueueConfigContext,
-  playerQueueHiddenElementsConfigContext,
   queueContext,
-  queueControllerContext,
 } from "../const/context";
 import { QueueItem, QueueItems, UIServicesHass } from "../const/types";
 
 import { PlayerRow } from "../components/player-row/player-row";
+import { Config, EntityConfig, HiddenElementsConfig } from "../config/config";
 import { Sections } from "../const/enums";
 import { Icons } from "../const/icons";
-import { QueueController } from "../controller/queue";
+import { MassCardController } from "../controller/controller";
 import styles from "../styles/player-queue";
 import { getTranslation } from "../utils/translations";
 
@@ -44,22 +40,22 @@ export class QueueCard extends LitElement {
 
   @consume({ context: IconsContext, subscribe: true })
   private Icons!: Icons;
-  @consume({ context: playerQueueHiddenElementsConfigContext, subscribe: true })
-  private hiddenElements!: PlayerQueueHiddenElementsConfig;
+  @consume({ context: hiddenElementsConfigContext, subscribe: true })
+  private hiddenElements!: HiddenElementsConfig;
 
-  @provide({ context: playerQueueConfigContext })
-  public _config!: QueueConfig;
+  public _config?: Config;
 
   @query(".queue.current") private currentItemElement?: PlayerRow;
 
-  private _queueController?: QueueController;
+  private _controller?: MassCardController;
+  private _activeEntityConfig?: EntityConfig;
 
-  @consume({ context: queueControllerContext, subscribe: true })
-  public set queueController(controller: QueueController | undefined) {
-    this._queueController = controller;
+  @consume({ context: controllerContext, subscribe: true })
+  public set controller(controller: MassCardController | undefined) {
+    this._controller = controller;
   }
-  public get queueController() {
-    return this._queueController;
+  public get controller() {
+    return this._controller;
   }
 
   @consume({ context: queueContext, subscribe: true })
@@ -70,6 +66,17 @@ export class QueueCard extends LitElement {
   }
   public get queue() {
     return this._queue;
+  }
+
+  @consume({ context: activeEntityConfigContext, subscribe: true })
+  private set activeEntityConfig(config: EntityConfig | undefined) {
+    if (this._activeEntityConfig == config) {
+      return;
+    }
+    this._activeEntityConfig = config;
+  }
+  private get activeEntityConfig() {
+    return this._activeEntityConfig;
   }
 
   private processQueue(queue: QueueItems) {
@@ -87,30 +94,20 @@ export class QueueCard extends LitElement {
     });
   }
 
-  private _active_player_entity!: string;
-
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUI?: UIServicesHass;
   private error?: TemplateResult;
 
-  @consume({ context: activeEntityIDContext, subscribe: true })
-  @property({ attribute: false })
-  public set active_player_entity(activePlayerEntity: string) {
-    this._active_player_entity = activePlayerEntity;
-  }
-  public get active_player_entity() {
-    return this._active_player_entity;
-  }
-
-  public set config(config: QueueConfig) {
-    const status = this.testConfig(config, false);
+  @consume({ context: configContext, subscribe: true })
+  public set config(config: Config | undefined) {
+    if (!config) {
+      return;
+    }
+    const status = this.testConfig(config.queue, false);
     if (status !== QueueConfigErrors.OK) {
       throw this.createError(status);
     }
-    this._config = {
-      ...DEFAULT_QUEUE_CONFIG,
-      ...config,
-    };
+    this._config = config;
   }
   public get config() {
     return this._config;
@@ -121,10 +118,10 @@ export class QueueCard extends LitElement {
       return QueueConfigErrors.CONFIG_MISSING;
     }
     if (testActive) {
-      if (!this.active_player_entity) {
+      if (!this.activeEntityConfig) {
         return QueueConfigErrors.NO_ENTITY;
       }
-      if (typeof this.active_player_entity !== "string") {
+      if (typeof this.activeEntityConfig.entity_id !== "string") {
         return QueueConfigErrors.ENTITY_TYPE;
       }
     }
@@ -146,42 +143,42 @@ export class QueueCard extends LitElement {
     });
   }
   private onQueueItemSelected = async (queueItemId: string) => {
-    if (!this.queueController) {
+    if (!this.controller?.Queue) {
       return;
     }
-    await this.queueController.playQueueItem(queueItemId);
-    void this.queueController.getQueue();
+    await this.controller.Queue.playQueueItem(queueItemId);
+    void this.controller.Queue.getQueue();
     this.scrollToActive();
   };
   private onQueueItemRemoved = async (queueItemId: string) => {
-    if (!this.queueController) {
+    if (!this.controller?.Queue) {
       return;
     }
-    await this.queueController.removeQueueItem(queueItemId);
+    await this.controller.Queue.removeQueueItem(queueItemId);
   };
   private onQueueItemMoveNext = async (queueItemId: string) => {
-    if (!this.queueController) {
+    if (!this.controller?.Queue) {
       return;
     }
-    await this.queueController.moveQueueItemNext(queueItemId);
+    await this.controller.Queue.moveQueueItemNext(queueItemId);
   };
   private onQueueItemMoveUp = async (queueItemId: string) => {
-    if (!this.queueController) {
+    if (!this.controller?.Queue) {
       return;
     }
-    await this.queueController.moveQueueItemUp(queueItemId);
+    await this.controller.Queue.moveQueueItemUp(queueItemId);
   };
   private onQueueItemMoveDown = async (queueItemId: string) => {
-    if (!this.queueController) {
+    if (!this.controller?.Queue) {
       return;
     }
-    await this.queueController.moveQueueItemDown(queueItemId);
+    await this.controller.Queue.moveQueueItemDown(queueItemId);
   };
   private onClearQueue = async () => {
-    if (!this.queueController) {
+    if (!this.controller?.Queue || !this.activeEntityConfig) {
       return;
     }
-    await this.queueController.clearQueue(this.active_player_entity);
+    await this.controller.Queue.clearQueue(this.activeEntityConfig.entity_id);
   };
   private onTabSwitch = (event_: Event) => {
     if ((event_ as CustomEvent).detail == Sections.QUEUE) {
@@ -189,7 +186,7 @@ export class QueueCard extends LitElement {
     }
   };
   private hideSectionHeader(): boolean {
-    return this.hiddenElements.header;
+    return this.hiddenElements.queue.header;
   }
   private renderQueueItem(
     queueItem: QueueItem,
@@ -197,7 +194,7 @@ export class QueueCard extends LitElement {
     itemIndex: number,
     itemCount: number,
   ): TemplateResult {
-    const showAlbumCovers = this.config.show_album_covers;
+    const showAlbumCovers = this.config?.queue.show_album_covers;
     /*
       If itemIndex == 0 and itemCount == 1, there is only one item so it is marked as `only`.
       Otherwise, if itemIndex == 0, it is the first item and is marked as `first`.
@@ -265,7 +262,7 @@ export class QueueCard extends LitElement {
     `;
   }
   protected renderClearQueueButton(): TemplateResult {
-    const hide = this.hiddenElements.clear_queue_button;
+    const hide = this.hiddenElements.queue.clear_queue_button;
     if (hide) {
       return html``;
     }
@@ -287,7 +284,7 @@ export class QueueCard extends LitElement {
   }
   protected renderHeader(): TemplateResult {
     const label = getTranslation("queue.header", this.hassUI) as string;
-    const usedLabel = this.hiddenElements.header_title ? `` : label;
+    const usedLabel = this.hiddenElements.queue.header_title ? `` : label;
     if (this.hideSectionHeader()) {
       return html``;
     }
@@ -324,12 +321,12 @@ export class QueueCard extends LitElement {
 
   public disconnectedCallback(): void {
     super.disconnectedCallback();
-    if (!this.queueController) {
+    if (!this.controller?.Queue) {
       return;
     }
-    if (this.queueController.isSubscribed)
-      this.queueController.unsubscribeUpdates();
-    this.queueController._host.removeEventListener(
+    if (this.controller.Queue.isSubscribed)
+      this.controller.Queue.unsubscribeUpdates();
+    this.controller.Queue._host.removeEventListener(
       "section-changed",
       this.onTabSwitch,
     );

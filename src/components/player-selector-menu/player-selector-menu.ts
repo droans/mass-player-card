@@ -1,16 +1,15 @@
 import { consume } from "@lit/context";
 import { CSSResultGroup, html, LitElement, TemplateResult } from "lit";
 import { customElement, state } from "lit/decorators.js";
-import { PlayerConfig } from "../../config/player";
+import { Config } from "../../config/config";
 import {
   activeEntityConfigContext,
   activePlayerDataContext,
-  entitiesConfigContext,
+  configContext,
   EntityConfig,
   hassPlayersContext,
   hassUIServicesContext,
   IconsContext,
-  musicPlayerConfigContext,
 } from "../../const/context";
 import { Icons } from "../../const/icons";
 import {
@@ -26,14 +25,12 @@ import styles from "./player-selector-menu-styles";
 
 @customElement("mpc-player-selector")
 export class MassCardPlayerSelector extends LitElement {
-  @consume({ context: musicPlayerConfigContext, subscribe: true })
-  private config!: PlayerConfig;
+  @consume({ context: configContext, subscribe: true })
+  private config!: Config;
   @consume({ context: activeEntityConfigContext, subscribe: true })
   private activeEntityConfig!: EntityConfig;
   @consume({ context: IconsContext, subscribe: true })
   private Icons!: Icons;
-  @consume({ context: entitiesConfigContext, subscribe: true })
-  private playerEntities!: EntityConfig[];
   @consume({ context: hassPlayersContext, subscribe: true })
   private hassPlayers?: PlayersHass;
   @consume({ context: hassUIServicesContext, subscribe: true })
@@ -44,7 +41,7 @@ export class MassCardPlayerSelector extends LitElement {
   public playerData?: PlayerData;
 
   protected renderPlayerItems() {
-    const ents = this.playerEntities.map((item) => {
+    const ents = this.config.entities.map((item) => {
       const ent = this.hassPlayers?.states[item.entity_id];
       if (!ent) {
         return;
@@ -135,7 +132,7 @@ export class MassCardPlayerSelector extends LitElement {
   }
 
   protected render(): TemplateResult {
-    const configHide = this.config.hide.player_selector;
+    const configHide = this.config.player.hide.player_selector;
     const entityHide = this.activeEntityConfig.hide.player.player_selector;
     if (configHide || entityHide) {
       return html``;

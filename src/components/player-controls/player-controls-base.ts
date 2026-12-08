@@ -1,17 +1,14 @@
 import { consume } from "@lit/context";
 import { LitElement, PropertyValues } from "lit";
 import { state } from "lit/decorators.js";
-import {
-  PlayerConfig,
-  PlayerControlsHiddenElementsConfig,
-} from "../../config/player";
+import { Config, HiddenElementsConfig } from "../../config/config";
 import {
   activeMediaPlayerContext,
   activePlayerDataContext,
+  configContext,
   controllerContext,
+  hiddenElementsConfigContext,
   IconsContext,
-  musicPlayerConfigContext,
-  musicPlayerHiddenElementsConfigContext,
 } from "../../const/context";
 import { RepeatMode } from "../../const/enums";
 import { Icons } from "../../const/icons";
@@ -30,17 +27,17 @@ export class MassPlayerControlsBase extends LitElement {
 
   @consume({ context: activeMediaPlayerContext, subscribe: true })
   protected activeEntity!: ExtendedHassEntity;
-  @consume({ context: musicPlayerHiddenElementsConfigContext, subscribe: true })
-  protected hiddenElements!: PlayerControlsHiddenElementsConfig;
+  @consume({ context: hiddenElementsConfigContext, subscribe: true })
+  protected hiddenElements!: HiddenElementsConfig;
   @consume({ context: controllerContext, subscribe: true })
   public controller!: MassCardController;
   @consume({ context: IconsContext }) protected Icons!: Icons;
 
-  protected _config!: PlayerConfig;
+  protected _config!: Config;
 
-  @consume({ context: musicPlayerConfigContext, subscribe: true })
+  @consume({ context: configContext, subscribe: true })
   @state()
-  private set config(config: PlayerConfig) {
+  private set config(config: Config) {
     if (jsonMatch(this._config, config)) {
       return;
     }
@@ -136,14 +133,15 @@ export class MassPlayerControlsBase extends LitElement {
     if (!this.controller.Actions) {
       return;
     }
-    const skipSeconds = -1 * Math.abs(this.config.skip_backwards_seconds);
+    const skipSeconds =
+      -1 * Math.abs(this.config.player.skip_backwards_seconds);
     await this.controller.Actions.actionSkip(skipSeconds);
   };
   protected onSkipForwards = async () => {
     if (!this.controller.Actions) {
       return;
     }
-    const skipSeconds = this.config.skip_forward_seconds;
+    const skipSeconds = this.config.player.skip_forward_seconds;
     await this.controller.Actions.actionSkip(skipSeconds);
   };
   protected shouldUpdate(_changedProperties: PropertyValues): boolean {

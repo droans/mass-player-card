@@ -21,47 +21,16 @@ import {
   DEFAULT_PLAYERS_HIDDEN_ELEMENTS_CONFIG,
   PlayersHiddenElementsConfig,
 } from "../config/players";
-import {
-  entitiesConfigContext,
-  hiddenElementsConfigContext,
-  IconsContext,
-  mediaBrowserConfigContext,
-  mediaBrowserHiddenElementsConfigContext,
-  musicPlayerConfigContext,
-  musicPlayerHiddenElementsConfigContext,
-  playerQueueConfigContext,
-  playerQueueHiddenElementsConfigContext,
-  playersConfigContext,
-  playersHiddenElementsConfigContext,
-} from "../const/context";
+import { hiddenElementsConfigContext, IconsContext } from "../const/context";
 import { getIcons, Icons } from "../const/icons";
-import { getHiddenElements, hiddenElementsChanged } from "../utils/config";
+import { getHiddenElements } from "../utils/config";
 import { jsonMatch } from "../utils/utility";
 
 export class MassCardConfigController {
   private _config?: Config;
   private _activeEntityConfig?: EntityConfig;
-  private _entitiesConfig: ContextProvider<typeof entitiesConfigContext>;
-  private _mediaBrowserConfig: ContextProvider<
-    typeof mediaBrowserConfigContext
-  >;
-  private _playerQueueConfig: ContextProvider<typeof playerQueueConfigContext>;
-  private _musicPlayerConfig: ContextProvider<typeof musicPlayerConfigContext>;
-  private _playersConfig: ContextProvider<typeof playersConfigContext>;
   private _icons: ContextProvider<typeof IconsContext>;
 
-  private _musicPlayerHiddenElementsConfig: ContextProvider<
-    typeof musicPlayerHiddenElementsConfigContext
-  >;
-  private _playerQueueHiddenElementsConfig: ContextProvider<
-    typeof playerQueueHiddenElementsConfigContext
-  >;
-  private _mediaBrowserHiddenElementsConfig: ContextProvider<
-    typeof mediaBrowserHiddenElementsConfigContext
-  >;
-  private _playersHiddenElementsConfig: ContextProvider<
-    typeof playersHiddenElementsConfigContext
-  >;
   private _hiddenElementsConfig: ContextProvider<
     typeof hiddenElementsConfigContext
   >;
@@ -69,52 +38,18 @@ export class MassCardConfigController {
 
   constructor(host: HTMLElement) {
     this._host = host;
-    this._entitiesConfig = new ContextProvider(host, {
-      context: entitiesConfigContext,
-    });
-    this._mediaBrowserConfig = new ContextProvider(host, {
-      context: mediaBrowserConfigContext,
-    });
-    this._playerQueueConfig = new ContextProvider(host, {
-      context: playerQueueConfigContext,
-    });
-    this._musicPlayerConfig = new ContextProvider(host, {
-      context: musicPlayerConfigContext,
-    });
-    this._playersConfig = new ContextProvider(host, {
-      context: playersConfigContext,
-    });
     this._icons = new ContextProvider(host, { context: IconsContext });
 
-    this._musicPlayerHiddenElementsConfig = new ContextProvider(host, {
-      context: musicPlayerHiddenElementsConfigContext,
-    });
-    this._playerQueueHiddenElementsConfig = new ContextProvider(host, {
-      context: playerQueueHiddenElementsConfigContext,
-    });
-    this._mediaBrowserHiddenElementsConfig = new ContextProvider(host, {
-      context: mediaBrowserHiddenElementsConfigContext,
-    });
-    this._playersHiddenElementsConfig = new ContextProvider(host, {
-      context: playersHiddenElementsConfigContext,
-    });
     this._hiddenElementsConfig = new ContextProvider(host, {
       context: hiddenElementsConfigContext,
     });
   }
-  private _getHiddenElements = getHiddenElements;
-  private _defaultPlayerHide = DEFAULT_PLAYER_HIDDEN_ELEMENTS_CONFIG;
   public set config(config: Config) {
     if (jsonMatch(this._config, config)) {
       return;
     }
     const config_ = processConfig(config);
     this._config = config_;
-    this._entitiesConfig.value = config_.entities;
-    this._playerQueueConfig.value = config_.queue;
-    this._musicPlayerConfig.value = config_.player;
-    this._playersConfig.value = config_.players;
-    this._mediaBrowserConfig.value = config_.media_browser;
     this.Icons = getIcons();
     this.updateHiddenElements();
   }
@@ -130,75 +65,6 @@ export class MassCardConfigController {
     return this._activeEntityConfig as EntityConfig;
   }
 
-  private set MusicPlayerHiddenElements(
-    elements: PlayerHiddenElementsConfig | undefined,
-  ) {
-    if (!elements) {
-      return;
-    }
-    if (
-      this.MusicPlayerHiddenElements &&
-      !hiddenElementsChanged(this.MusicPlayerHiddenElements, elements)
-    ) {
-      return;
-    }
-    this._musicPlayerHiddenElementsConfig.setValue(elements);
-  }
-  public get MusicPlayerHiddenElements() {
-    return this._musicPlayerHiddenElementsConfig.value;
-  }
-
-  private set PlayerQueueHiddenElements(
-    elements: PlayerQueueHiddenElementsConfig | undefined,
-  ) {
-    if (!elements) {
-      return;
-    }
-    if (
-      this.PlayerQueueHiddenElements &&
-      !hiddenElementsChanged(this.PlayerQueueHiddenElements, elements)
-    ) {
-      return;
-    }
-    this._playerQueueHiddenElementsConfig.setValue(elements);
-  }
-  public get PlayerQueueHiddenElements() {
-    return this._playerQueueHiddenElementsConfig.value;
-  }
-  private set MediaBrowserHiddenElements(
-    elements: MediaBrowserHiddenElementsConfig | undefined,
-  ) {
-    if (!elements) {
-      return;
-    }
-    if (
-      this.MediaBrowserHiddenElements &&
-      !hiddenElementsChanged(this.MediaBrowserHiddenElements, elements)
-    ) {
-      return;
-    }
-    this._mediaBrowserHiddenElementsConfig.setValue(elements);
-  }
-  public get MediaBrowserHiddenElements() {
-    return this._mediaBrowserHiddenElementsConfig.value;
-  }
-  private set PlayersHiddenElements(
-    elements: PlayersHiddenElementsConfig | undefined,
-  ) {
-    if (!elements) {
-      return;
-    }
-    if (
-      this.PlayersHiddenElements &&
-      !hiddenElementsChanged(this.PlayersHiddenElements, elements)
-    ) {
-      return;
-    }
-    this._playersHiddenElementsConfig.setValue(elements);
-  }
-  public get PlayersHiddenElements() {
-    return this._playersHiddenElementsConfig.value;
-  }
   private set HiddenElements(elements: HiddenElementsConfig) {
     this._hiddenElementsConfig.setValue(elements);
   }
@@ -223,34 +89,34 @@ export class MassCardConfigController {
     const ent = this.activeEntityConfig?.hide ?? config;
     /* eslint-enable @typescript-eslint/no-unnecessary-condition */
 
-    this.MusicPlayerHiddenElements = getHiddenElements(
+    const musicPlayerHiddenElements = getHiddenElements(
       DEFAULT_PLAYER_HIDDEN_ELEMENTS_CONFIG,
       config.player,
       ent.player,
     ) as PlayerHiddenElementsConfig;
 
-    this.PlayerQueueHiddenElements = getHiddenElements(
+    const playerQueueHiddenElements = getHiddenElements(
       DEFAULT_PLAYER_QUEUE_HIDDEN_ELEMENTS_CONFIG,
       config.queue,
       ent.queue,
     ) as PlayerQueueHiddenElementsConfig;
 
-    this.MediaBrowserHiddenElements = getHiddenElements(
+    const mediaBrowserHiddenElements = getHiddenElements(
       DEFAULT_MEDIA_BROWSER_HIDDEN_ELEMENTS_CONFIG,
       config.media_browser,
       ent.media_browser,
     ) as MediaBrowserHiddenElementsConfig;
 
-    this.PlayersHiddenElements = getHiddenElements(
+    const playersHiddenElements = getHiddenElements(
       DEFAULT_PLAYERS_HIDDEN_ELEMENTS_CONFIG,
       config.players,
       ent.players,
     ) as PlayersHiddenElementsConfig;
     this.HiddenElements = {
-      player: this.MusicPlayerHiddenElements,
-      queue: this.PlayerQueueHiddenElements,
-      media_browser: this.MediaBrowserHiddenElements,
-      players: this.PlayersHiddenElements,
+      player: musicPlayerHiddenElements,
+      queue: playerQueueHiddenElements,
+      media_browser: mediaBrowserHiddenElements,
+      players: playersHiddenElements,
     };
   }
   private set Icons(icons: Icons) {

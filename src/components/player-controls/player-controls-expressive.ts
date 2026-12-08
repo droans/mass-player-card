@@ -20,7 +20,7 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
     this.controller.host.dispatchEvent(event_);
   };
   protected renderSkipBackwards(): TemplateResult {
-    if (this.hiddenElements.skip_backwards_button) {
+    if (this.hiddenElements.player.skip_backwards_button) {
       return html``;
     }
     return html`
@@ -97,7 +97,7 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
     `;
   }
   protected renderSkipForwards(): TemplateResult {
-    if (this.hiddenElements.skip_backwards_button) {
+    if (this.hiddenElements.player.skip_backwards_button) {
       return html``;
     }
     return html`
@@ -128,7 +128,7 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
         feats,
         PlayerEntitySupportedFeatures.TURN_OFF,
       );
-    if (this.hiddenElements.power_button || !canToggle) {
+    if (this.hiddenElements.player.power_button || !canToggle) {
       return html``;
     }
     const label = this.renderLabel("player.controls.power") as
@@ -149,7 +149,7 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
     `;
   }
   protected renderShuffle(): TemplateResult {
-    if (this.hiddenElements.shuffle_button) {
+    if (this.hiddenElements.player.shuffle_button) {
       return html``;
     }
     const shuffle = this.shuffle;
@@ -180,7 +180,7 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
     `;
   }
   protected renderRepeat(): TemplateResult {
-    if (this.hiddenElements.repeat_button) {
+    if (this.hiddenElements.player.repeat_button) {
       return html``;
     }
     const repeat = this.repeat;
@@ -213,7 +213,7 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
     `;
   }
   protected renderFavorite(): TemplateResult {
-    if (this.hiddenElements.favorite_button) {
+    if (this.hiddenElements.player.favorite_button) {
       return html``;
     }
     const favorite = this.favorite;
@@ -256,10 +256,10 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
   protected renderLowerControls(): TemplateResult {
     const hiddenElements = this.hiddenElements;
     const allHidden =
-      hiddenElements.power_button &&
-      hiddenElements.shuffle_button &&
-      hiddenElements.repeat_button &&
-      hiddenElements.favorite_button;
+      hiddenElements.player.power_button &&
+      hiddenElements.player.shuffle_button &&
+      hiddenElements.player.repeat_button &&
+      hiddenElements.player.favorite_button;
     if (allHidden) {
       return html``;
     }

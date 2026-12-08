@@ -9,17 +9,16 @@ import {
 import { customElement, property, state } from "lit/decorators.js";
 import { PlaylistTrack } from "mass-queue-types/packages/mass_queue/actions/get_playlist_tracks";
 import { Track } from "mass-queue-types/packages/mass_queue/utils";
-import { Config } from "../../config/config";
+import { Config, EntityConfig } from "../../config/config";
 import {
   GoToAlbumService,
   GoToArtistService,
   GoToDynamicPlaylistService,
 } from "../../const/actions";
 import {
-  actionsControllerContext,
-  activeEntityIDContext,
-  browserControllerContext,
+  activeEntityConfigContext,
   configContext,
+  controllerContext,
   hassUIServicesContext,
   IconsContext,
   useVibrantContext,
@@ -32,16 +31,17 @@ import {
   ListItemData,
   ListItems,
   mediaCardServiceData,
+  ShowToastParameters,
   UIServicesHass,
 } from "../../const/types";
-import { ActionsController } from "../../controller/actions";
-import { MediaBrowserController } from "../../controller/browser";
+import { MassCardController } from "../../controller/controller";
 import {
   asyncImageURLWithFallback,
   getThumbnail,
   handleImageFallback,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
+import { fireToast } from "../../utils/utility";
 import styles from "./browser-collection-track-row-styles";
 
 @customElement("mpc-collection-track-row")
@@ -54,36 +54,22 @@ export class MassPlaylistTrackRow extends LitElement {
   @property({ attribute: false }) onGoToAlbumAction?: GoToAlbumService;
   @property({ attribute: false })
   onGoToDynamicPlaylistAction?: GoToDynamicPlaylistService;
+  private _activeEntityConfig?: EntityConfig;
 
   @state() private defaultImageURL?: string;
   private fallbackImageURL?: string;
 
   @consume({ context: configContext, subscribe: true })
   private cardConfig!: Config;
-  @consume({ context: browserControllerContext, subscribe: true })
-  private browserController?: MediaBrowserController;
+  @consume({ context: controllerContext, subscribe: true })
+  private controller?: MassCardController;
   @consume({ context: useVibrantContext, subscribe: true })
   private useVibrant?: boolean;
   @consume({ context: hassUIServicesContext, subscribe: false })
   private uiHass!: UIServicesHass;
-  @consume({ context: actionsControllerContext, subscribe: true })
-  private actionsController?: ActionsController;
 
   _enqueueButtons?: ListItems;
   private _Icons?: Icons;
-  private _activeEntityId?: string;
-
-  @consume({ context: activeEntityIDContext, subscribe: true })
-  public set activeEntityId(entityId: string | undefined) {
-    if (!entityId) {
-      return;
-    }
-    this._activeEntityId = entityId;
-    void this.getTrackImage();
-  }
-  public get activeEntityId() {
-    return this._activeEntityId;
-  }
 
   @property({ attribute: false })
   public set track(track: Track | PlaylistTrack) {
@@ -95,10 +81,10 @@ export class MassPlaylistTrackRow extends LitElement {
   }
 
   private get browserActions() {
-    if (!this.actionsController) {
+    if (!this.controller?.Actions) {
       return;
     }
-    return this.actionsController.browserActions;
+    return this.controller.Actions.browserActions;
   }
   @consume({ context: IconsContext, subscribe: true })
   public set Icons(icons: Icons | undefined) {
@@ -109,6 +95,17 @@ export class MassPlaylistTrackRow extends LitElement {
     return this._Icons;
   }
 
+  @consume({ context: activeEntityConfigContext, subscribe: true })
+  private set activeEntityConfig(config: EntityConfig | undefined) {
+    if (this._activeEntityConfig == config) {
+      return;
+    }
+    this._activeEntityConfig = config;
+  }
+  private get activeEntityConfig() {
+    return this._activeEntityConfig;
+  }
+
   @property({ attribute: false })
   private set enqueueButtons(buttons: ListItems | undefined) {
     this._enqueueButtons = buttons;
@@ -116,6 +113,13 @@ export class MassPlaylistTrackRow extends LitElement {
   }
   private get enqueueButtons() {
     return this._enqueueButtons;
+  }
+
+  private raiseToast(message: string) {
+    const details: ShowToastParameters = {
+      message,
+    };
+    fireToast(this, details);
   }
 
   private hasThumbnails() {
@@ -150,13 +154,13 @@ export class MassPlaylistTrackRow extends LitElement {
   }
 
   private async getTrackImage() {
-    if (!this.activeEntityId || this.hasThumbnails()) {
+    if (!this.activeEntityConfig?.entity_id || this.hasThumbnails()) {
       return;
     }
     const imgs = await asyncImageURLWithFallback(
       this.uiHass,
       this.track.media_content_id,
-      this.activeEntityId,
+      this.activeEntityConfig.entity_id,
       Thumbnail.CLEFT,
       this.cardConfig.proxy_all_artwork,
     );
@@ -164,8 +168,12 @@ export class MassPlaylistTrackRow extends LitElement {
     this.fallbackImageURL = imgs.fallback_url;
   }
   private enqueueTrack = (enqueue: EnqueueOptions) => {
-    const ent = this.activeEntityId as string;
-    const user = this.browserController?.massUser;
+    if (!this.activeEntityConfig) {
+      this.raiseToast(`Cannot enqueue track - no active player found!`);
+      return;
+    }
+    const ent = this.activeEntityConfig.entity_id;
+    const user = this.controller?.massUser;
     void this.browserActions?.actionEnqueueMedia(
       ent,
       this.track.media_content_id,
@@ -205,12 +213,16 @@ export class MassPlaylistTrackRow extends LitElement {
     void this.playTrackEnqueuePlaylist();
   };
   private async playTrackEnqueuePlaylist() {
-    const ent = this.activeEntityId as string;
+    if (!this.activeEntityConfig) {
+      this.raiseToast(`Cannot enqueue playlist - no active player found!`);
+      return;
+    }
+    const ent = this.activeEntityConfig.entity_id;
     const actions = this.browserActions;
     const uri = this.track.media_content_id;
     const enqueue =
       EnqueueConfigMap[this.cardConfig.media_browser.default_enqueue_option];
-    const user = this.browserController?.massUser;
+    const user = this.controller?.massUser;
     await actions?.actionEnqueueMedia(
       ent,
       uri,
@@ -227,12 +239,18 @@ export class MassPlaylistTrackRow extends LitElement {
     );
   }
   private removeTrackFromPlaylist() {
+    if (!this.activeEntityConfig) {
+      this.raiseToast(
+        `Cannot remove track from playlist - no active player found!`,
+      );
+      return;
+    }
     const playlistId = this.collectionURI.split("//")[1].split("/")[1];
     const position = (this.track as PlaylistTrack).position;
     void this.browserActions?.actionRemovePlaylistTrack(
       playlistId,
       position,
-      this.activeEntityId as string,
+      this.activeEntityConfig.entity_id,
     );
     const data = {
       detail: {

@@ -12,8 +12,8 @@ import {
   EntityConfig,
   hassPlayersContext,
   hassUIServicesContext,
+  hiddenElementsConfigContext,
   IconsContext,
-  playersHiddenElementsConfigContext,
 } from "../../const/context";
 
 import {
@@ -22,7 +22,7 @@ import {
   playerEntityIsAvailable,
 } from "../../utils/utility";
 
-import { PlayersHiddenElementsConfig } from "../../config/players";
+import { HiddenElementsConfig } from "../../config/config";
 import { Thumbnail } from "../../const/enums";
 import { Icons } from "../../const/icons";
 import {
@@ -44,8 +44,8 @@ export class PlayerRow extends LitElement {
   private hassPlayers?: PlayersHass;
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUI?: UIServicesHass;
-  @consume({ context: playersHiddenElementsConfigContext, subscribe: true })
-  private hide!: PlayersHiddenElementsConfig;
+  @consume({ context: hiddenElementsConfigContext, subscribe: true })
+  private hide!: HiddenElementsConfig;
 
   public playerName!: EntityName;
   public selectedService!: PlayerSelectedService;
@@ -140,7 +140,7 @@ export class PlayerRow extends LitElement {
   }
 
   protected renderTransferButton() {
-    if (this.hide.transfer_button) {
+    if (this.hide.players.transfer_button) {
       return html``;
     }
     return html`
@@ -159,7 +159,7 @@ export class PlayerRow extends LitElement {
     `;
   }
   protected renderActionButtons() {
-    if (!this.selected && !this.hide.action_buttons) {
+    if (!this.selected && !this.hide.players.action_buttons) {
       return html`
         <span
           slot="end"

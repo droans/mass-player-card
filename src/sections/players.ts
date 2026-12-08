@@ -1,4 +1,4 @@
-import { consume, provide } from "@lit/context";
+import { consume } from "@lit/context";
 
 import {
   CSSResultGroup,
@@ -21,10 +21,10 @@ import { DEFAULT_PLAYERS_CONFIG, PlayersConfig } from "../config/players";
 import { PlayerSelectedService } from "../const/actions";
 import {
   activeMediaPlayerContext,
+  configContext,
   controllerContext,
   hassPlayersContext,
   hassUIServicesContext,
-  playersConfigContext,
 } from "../const/context";
 import {
   ExtendedHassEntity,
@@ -48,7 +48,6 @@ export class PlayersCard extends LitElement {
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUIServices?: UIServicesHass;
 
-  @provide({ context: playersConfigContext })
   private _sectionConfig!: PlayersConfig;
 
   @query("#animation") _animation?: WaAnimation;
@@ -58,7 +57,7 @@ export class PlayersCard extends LitElement {
   public selectedPlayerService!: PlayerSelectedService;
   private _hassPlayers?: PlayersHass;
 
-  @property({ attribute: false })
+  @consume({ context: configContext, subscribe: true })
   public set config(config: Config | undefined) {
     if (!config) {
       return;
