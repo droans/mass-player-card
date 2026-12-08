@@ -296,7 +296,7 @@ export class MusicAssistantPlayerCard extends LitElement {
       this.config.queue.enabled && this.active_section == Sections.QUEUE
         ? html`
             <wa-tab-panel name="${Sections.QUEUE}" class="section">
-              <mpc-queue-card .config=${this.config.queue}></mpc-queue-card>
+              <mpc-queue-card></mpc-queue-card>
             </wa-tab-panel>
           `
         : html``,
@@ -309,7 +309,6 @@ export class MusicAssistantPlayerCard extends LitElement {
         ? html`
             <wa-tab-panel name="${Sections.MEDIA_BROWSER}" class="section">
               <mpc-media-browser
-                .config=${this.config.media_browser}
                 .onMediaSelectedAction=${this.browserItemSelected}
               ></mpc-media-browser>
             </wa-tab-panel>
