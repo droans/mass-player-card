@@ -234,7 +234,6 @@ export class ActivePlayerController {
     return this._accessToken;
   }
 
-
   /*
     Setters/Getters: Active player
   */
@@ -252,14 +251,9 @@ export class ActivePlayerController {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     const currentEntityId = this.activeEntityConfig?.entity_id;
     this._activeEntityConfig.setValue(config);
-    const states = this.hass.states;
-    this.activePlayerName = config.name;
-    this.volumeMediaPlayer = states[config.volume_entity_id];
-    this.activeMediaPlayer = states[config.entity_id];
-    this.volumeEntityId = config.volume_entity_id;
     this.configController.activeEntityConfig = config;
     if (updatedEntityId != currentEntityId) {
-      void this.setCanGroupWith();
+      void this.setupPlayer(config);
     }
   }
   public get activeEntityConfig() {
@@ -380,7 +374,6 @@ export class ActivePlayerController {
     Setters/Getters: Active Item
   */
 
-
   /*
     Setters/Getters: Active Queue
   */
@@ -390,7 +383,6 @@ export class ActivePlayerController {
   public get queueInfo() {
     return this._queueInfo.value;
   }
-
 
   /*
     Setters/Getters: Others
@@ -404,7 +396,6 @@ export class ActivePlayerController {
   public get carouselElement() {
     return this._carouselElement;
   }
-
 
   /*
     Methods: Generic
@@ -450,6 +441,41 @@ export class ActivePlayerController {
   /*
     Methods: Active player
   */
+  private async setupPlayer(entityConfig: EntityConfig) {
+    const currentEntityId = this.activeMediaPlayer?.entity_id;
+
+    // Set player if it has changed
+    const state = this.hass.states[entityConfig.entity_id];
+    if (state != this.activeMediaPlayer) {
+      this.activeMediaPlayer = state;
+    }
+
+    // Set volume player if it has changed
+    const currentVolumeEntityId = this.volumeMediaPlayer?.entity_id;
+    const volumeState = this.hass.states[entityConfig.volume_entity_id];
+    if (state != volumeState) {
+      this.volumeMediaPlayer = state;
+    }
+
+    // Set entity info
+    this.entityInfo = await this.getEntityInfo();
+    if (this.entityInfo.status) {
+      this.supportedFeatures = this.entityInfo.features;
+    }
+    if (currentVolumeEntityId != entityConfig.volume_entity_id) {
+      this.volumeEntityId = entityConfig.volume_entity_id;
+    }
+
+    // Set player data
+    if (currentEntityId == entityConfig.entity_id) {
+      this.selectivelyUpdateActivePlayerData();
+    } else {
+      this.activePlayerName = entityConfig.name;
+      await this.setAccessToken();
+      await this.updateActivePlayerData();
+    }
+    this.setActiveArtistAndAlbum();
+  }
   public selectivelyUpdateActivePlayerData() {
     const updatedPlayer = this.activeMediaPlayer;
     const updatedVolumePlayer = this.volumeMediaPlayer;
@@ -946,7 +972,6 @@ export class ActivePlayerController {
     };
   }
 
-
   /*
     Methods: Active Queue
   */
@@ -982,7 +1007,6 @@ export class ActivePlayerController {
       };
     }
   }
-
 
   /*
     Methods: Others
