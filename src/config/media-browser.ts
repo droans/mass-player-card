@@ -122,7 +122,7 @@ export const DEFAULT_FAVORITE_ITEM_CONFIG: FavoriteItemConfig = {
   favorites_only: DEFAULT_FAVORITES_ONLY,
 };
 
-const DEFAULT_FAVORITES_CONFIG: FavoritesConfig = {
+export const DEFAULT_FAVORITES_CONFIG: FavoritesConfig = {
   enabled: true,
   albums: DEFAULT_FAVORITE_ITEM_CONFIG,
   artists: DEFAULT_FAVORITE_ITEM_CONFIG,

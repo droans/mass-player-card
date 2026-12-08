@@ -4,7 +4,9 @@ import { html, LitElement, PropertyValues, TemplateResult } from "lit";
 import { customElement, property, state } from "lit/decorators.js";
 import {
   ConfigMediaTypes,
+  DEFAULT_CHIP_SORT,
   DEFAULT_FAVORITE_ITEM_CONFIG,
+  DEFAULT_MEDIA_BROWSER_CONFIG,
   FavoriteItemConfig,
 } from "../config/media-browser";
 import {
@@ -89,7 +91,7 @@ const MEDIA_TYPE_TRANSLATION_KEYS: Record<ConfigMediaTypes, string> = {
 
 @customElement(`mpc-media-browser`)
 export class MediaBrowser extends LitElement {
-  @property({ attribute: false }) private _config!: Config;
+  @property({ attribute: false }) private _config?: Config;
   @property({ attribute: false }) public onMediaSelectedAction!: () => void;
   @property() private activeCollectionData?: mediaCardCollectionType;
   @property() private previousCollections: mediaCardCollectionType[] = [];
@@ -152,8 +154,8 @@ export class MediaBrowser extends LitElement {
     return this._cards;
   }
   @consume({ context: configContext, subscribe: true })
-  public set config(config: Config) {
-    if (jsonMatch(config, this._config)) {
+  public set config(config: Config | undefined) {
+    if (jsonMatch(config, this._config) || !config) {
       return;
     }
     this._config = config;
@@ -242,7 +244,8 @@ export class MediaBrowser extends LitElement {
   }
 
   private getMediaTypeFavoriteConfig(): FavoriteItemConfig {
-    const favoritesConfig = this.config.media_browser.favorites;
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    const favoritesConfig = this.config!.media_browser.favorites;
     const configs: Record<ConfigMediaTypes, FavoriteItemConfig> = {
       album: favoritesConfig.albums,
       artist: favoritesConfig.artists,
@@ -258,7 +261,8 @@ export class MediaBrowser extends LitElement {
     return configs[this.mediaType];
   }
   private getMediaTypeRecentsConfig(): FavoriteItemConfig {
-    const recentsConfig = this.config.media_browser.recents;
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    const recentsConfig = this.config!.media_browser.recents;
     const configs: Record<ConfigMediaTypes, FavoriteItemConfig> = {
       album: recentsConfig.albums,
       artist: recentsConfig.artists,
@@ -275,7 +279,7 @@ export class MediaBrowser extends LitElement {
   }
 
   private createChips() {
-    if (!this.hassUI || !this.cards) {
+    if (!this.hassUI || !this.cards || !this.config) {
       return;
     }
     this.chips = getBrowserChips(
@@ -592,8 +596,10 @@ export class MediaBrowser extends LitElement {
       );
       return;
     }
-    const enqueue =
-      EnqueueConfigMap[this.config.media_browser.default_enqueue_option];
+    const defaultEnqueueOption =
+      this.config?.media_browser.default_enqueue_option ??
+      DEFAULT_MEDIA_BROWSER_CONFIG.default_enqueue_option;
+    const enqueue = EnqueueConfigMap[defaultEnqueueOption];
     const user = this.controller.massUser;
     void this.controller.Browser.actions.actionEnqueueMedia(
       this.activeEntityConfig.entity_id,
@@ -850,7 +856,8 @@ export class MediaBrowser extends LitElement {
       !this.cards ||
       SEARCH_SECTIONS.includes(this.activeSection) ||
       this.activeSubSection == "collection" ||
-      this.hiddenElements.media_browser.chips
+      this.hiddenElements.media_browser.chips ||
+      !this.config
     ) {
       return html``;
     }
@@ -960,7 +967,7 @@ export class MediaBrowser extends LitElement {
     });
   }
   protected renderRecommendations(): DirectiveResult {
-    if (!this.config.media_browser.recommendations.enabled) {
+    if (!this.config?.media_browser.recommendations.enabled) {
       return html``;
     }
     const recs = this.recommendations;
@@ -1048,7 +1055,8 @@ export class MediaBrowser extends LitElement {
       return html``;
     }
     const cards = this.cards.search;
-    const searchOrder = this.config.media_browser.search_sort;
+    const searchOrder =
+      this.config?.media_browser.search_sort ?? DEFAULT_CHIP_SORT;
     const cardsHtml = searchOrder.map((item) => {
       const translationKey = MEDIA_TYPE_TRANSLATION_KEYS[item];
       const mediaCards = cards[item];
@@ -1061,6 +1069,9 @@ export class MediaBrowser extends LitElement {
     return html` <div class="browser-card-section search">${cardsHtml}</div> `;
   }
   protected renderRecentsCards(): DirectiveResult {
+    if (!this.config) {
+      return html``;
+    }
     const recentsMediaTypeConfig = this.getMediaTypeRecentsConfig();
     if (
       !this.config.media_browser.recents.enabled ||
@@ -1088,6 +1099,9 @@ export class MediaBrowser extends LitElement {
     `;
   }
   protected renderFavoritesCards(): DirectiveResult {
+    if (!this.config) {
+      return html``;
+    }
     const favoritesMediaTypeConfig = this.getMediaTypeFavoriteConfig();
     if (
       !this.config.media_browser.favorites.enabled ||

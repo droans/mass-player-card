@@ -1,4 +1,4 @@
-import { consume, provide } from "@lit/context";
+import { consume } from "@lit/context";
 import { LovelaceCard } from "custom-card-helpers";
 import {
   html,
@@ -43,8 +43,7 @@ export class QueueCard extends LitElement {
   @consume({ context: hiddenElementsConfigContext, subscribe: true })
   private hiddenElements!: HiddenElementsConfig;
 
-  @provide({ context: configContext })
-  public _config!: Config;
+  public _config?: Config;
 
   @query(".queue.current") private currentItemElement?: PlayerRow;
 
@@ -99,7 +98,11 @@ export class QueueCard extends LitElement {
   private hassUI?: UIServicesHass;
   private error?: TemplateResult;
 
-  public set config(config: Config) {
+  @consume({ context: configContext, subscribe: true })
+  public set config(config: Config | undefined) {
+    if (!config) {
+      return;
+    }
     const status = this.testConfig(config.queue, false);
     if (status !== QueueConfigErrors.OK) {
       throw this.createError(status);
@@ -191,7 +194,7 @@ export class QueueCard extends LitElement {
     itemIndex: number,
     itemCount: number,
   ): TemplateResult {
-    const showAlbumCovers = this.config.queue.show_album_covers;
+    const showAlbumCovers = this.config?.queue.show_album_covers;
     /*
       If itemIndex == 0 and itemCount == 1, there is only one item so it is marked as `only`.
       Otherwise, if itemIndex == 0, it is the first item and is marked as `first`.

@@ -21,6 +21,7 @@ import { DEFAULT_PLAYERS_CONFIG, PlayersConfig } from "../config/players";
 import { PlayerSelectedService } from "../const/actions";
 import {
   activeMediaPlayerContext,
+  configContext,
   controllerContext,
   hassPlayersContext,
   hassUIServicesContext,
@@ -56,7 +57,7 @@ export class PlayersCard extends LitElement {
   public selectedPlayerService!: PlayerSelectedService;
   private _hassPlayers?: PlayersHass;
 
-  @property({ attribute: false })
+  @consume({ context: configContext, subscribe: true })
   public set config(config: Config | undefined) {
     if (!config) {
       return;
