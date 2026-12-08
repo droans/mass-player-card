@@ -21,6 +21,7 @@ import {
 import {
   activeEntityConfigContext,
   configContext,
+  controllerContext,
   hassUIServicesContext,
   hiddenElementsConfigContext,
   IconsContext,
@@ -50,10 +51,12 @@ import { HaDropdownMenuElement } from "../../const/elements";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
 import { HaDropdownEventData } from "../../const/events";
 import { Icons } from "../../const/icons";
+import { MassCardController } from "../../controller/controller";
 import {
-  asyncImageURLWithFallback,
+  getImageURLWithFallbacks,
   getThumbnail,
   handleImageFallback,
+  ImageURLWithFallbacks,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
 
@@ -74,10 +77,13 @@ export class MediaCard extends LitElement {
   @state() renderDropdown = false;
   @state() private _icons!: Icons;
   @state() private _config!: MediaCardItem;
-  @state() private _thumbnail?: string;
+  @state() private images?: ImageURLWithFallbacks;
+  // @state() private _thumbnail?: string;
 
   public _hassUI?: UIServicesHass;
 
+  @consume({ context: controllerContext, subscribe: true })
+  private controller?: MassCardController;
   @consume({
     context: hiddenElementsConfigContext,
     subscribe: true,
@@ -98,7 +104,7 @@ export class MediaCard extends LitElement {
   private timeout?: number;
   private holdDelayMs = 500;
   private _enqueueButtons?: ListItems;
-  private _fallback?: string;
+  // private _fallback?: string;
 
   @consume({ context: hassUIServicesContext, subscribe: true })
   public set hassUI(hass: UIServicesHass | undefined) {
@@ -106,7 +112,7 @@ export class MediaCard extends LitElement {
       return;
     }
     this._hassUI = hass;
-    void this.getThumbnail();
+    this.getThumbnail();
     this.updateHiddenElements();
   }
   public get hassUI() {
@@ -118,34 +124,49 @@ export class MediaCard extends LitElement {
     }
     this._config = config;
     // this.generateCode();
-    void this.getThumbnail();
+    this.getThumbnail();
   }
   public get config() {
     return this._config;
   }
 
-  private async getThumbnail() {
-    if (!this.hassUI || !this.config || !this.activeEntityConfig?.entity_id) {
+  private getThumbnail() {
+    if (
+      !this.hassUI ||
+      !this.config ||
+      !this.activeEntityConfig?.entity_id ||
+      !this.controller
+    ) {
       return;
     }
-    if (this._thumbnail && this._fallback) {
+    if (this.images) {
+      return;
+    }
+
+    const accessToken = this.controller.ActivePlayer?.accessToken;
+    const entityInfo = this.controller.ActivePlayer?.entityInfo;
+    if (!accessToken || !entityInfo?.status) {
       return;
     }
     const data = this.config.data;
     if (data.type == "item" || data.type == "section" || !this.cardConfig) {
-      this._thumbnail = this.config.thumbnail;
-      this._fallback = this.config.fallback;
+      this.images = {
+        imageUrl: this.config.thumbnail,
+        fallbackUrl: this.config.fallback,
+        fallbackThumbnail: getThumbnail(this.hassUI, Thumbnail.CLEFT),
+      };
       return;
     }
-    const imgs = await asyncImageURLWithFallback(
-      this.hassUI,
-      data.media_content_id,
-      this.activeEntityConfig.entity_id,
-      Thumbnail.DISC,
-      this.cardConfig.proxy_all_artwork,
-    );
-    this._thumbnail = imgs.image_url;
-    this._fallback = imgs.fallback_url;
+    const mediaImage = "media_image" in data ? data.media_image : ``;
+    const imgs = getImageURLWithFallbacks({
+      hass: this.hassUI,
+      mediaUri: data.media_content_id,
+      mediaImage,
+      configEntryId: entityInfo.entries.mass_queue,
+      token: accessToken,
+      fallbackThumbnail: Thumbnail.CLEFT,
+    });
+    this.images = imgs;
   }
 
   @consume({ context: IconsContext, subscribe: true })
@@ -421,13 +442,18 @@ export class MediaCard extends LitElement {
   }
   protected renderThumbnail() {
     const thumb = getThumbnail(this.hassUI, Thumbnail.DISC);
-    const fallbackImages = [this._thumbnail, this._fallback, thumb];
+    const fallbackImages = [
+      this.images?.imageUrl,
+      this.images?.fallbackUrl,
+      this.images?.fallbackThumbnail,
+      thumb,
+    ];
     return html`
       <img
         id="thumbnail-img"
         slot="media"
         class="wa-grid ${this.size}"
-        src="${this._thumbnail}"
+        src="${this.images?.imageUrl}"
         @error=${handleImageFallback(fallbackImages)}
         loading="lazy"
       />

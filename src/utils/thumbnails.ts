@@ -8,30 +8,36 @@ import { Thumbnail } from "../const/enums";
 import { Icons } from "../const/icons";
 import { getSearchMediaButtons } from "../const/media-browser";
 import { UIServicesHass } from "../const/types";
+import { generateProxiedImageURLForMedia } from "./url";
 
-export interface ImageURLWithFallback {
-  image_url: string;
-  fallback_url: string;
+interface getImageURLWithFallbackParameters {
+  hass: UIServicesHass;
+  mediaUri: string;
+  mediaImage: string;
+  configEntryId: string;
+  token: string;
+  fallbackThumbnail: Thumbnail;
 }
 
-export async function asyncImageURLWithFallback(
-  hass: UIServicesHass,
-  mediaUri: string,
-  entityIdOrConfigEntryId: string,
-  fallback: Thumbnail,
-  proxyAll = false,
-): Promise<ImageURLWithFallback> {
-  const mediaImage = await getMediaImage(
-    hass,
-    mediaUri,
-    entityIdOrConfigEntryId,
-    proxyAll,
-    fallback,
-  );
-  const encodedFallback = getThumbnail(hass, fallback);
+export interface ImageURLWithFallbacks {
+  imageUrl: string;
+  fallbackUrl: string;
+  fallbackThumbnail: string;
+}
+
+export function getImageURLWithFallbacks(
+  options: getImageURLWithFallbackParameters,
+): ImageURLWithFallbacks {
+  const thumbnail = getThumbnail(options.hass, options.fallbackThumbnail);
+  const proxyUrl = generateProxiedImageURLForMedia({
+    configEntryId: options.configEntryId,
+    token: options.token,
+    mediaUri: options.mediaUri,
+  });
   return {
-    image_url: mediaImage,
-    fallback_url: encodedFallback,
+    imageUrl: options.mediaImage,
+    fallbackUrl: proxyUrl,
+    fallbackThumbnail: thumbnail,
   };
 }
 

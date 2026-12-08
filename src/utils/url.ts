@@ -92,7 +92,7 @@ export function getUrlAccessibility(url: any): CheckURLResult {
     Return CheckURLResult.NOT_ACCESSIBLE if:
       * HA is loaded via HTTPS but URL is HTTP
       * HA is loaded via HTTP URL (Non-IP) but URL is for IP Address
-      
+
     Return CheckURLResult.NOT_URL if:
       // * URL is not string
       // * URL is less than min characters
@@ -106,4 +106,25 @@ export function getUrlAccessibility(url: any): CheckURLResult {
     return CheckURLResult.ACCESSIBLE;
   }
   return CheckURLResult.NOT_ACCESSIBLE;
+}
+
+interface generateProxiedImageURLForMediaBaseParameters {
+  configEntryId: string;
+  token: string;
+}
+interface generateProxiedImageURLForMediaItemParameters extends generateProxiedImageURLForMediaBaseParameters {
+  mediaItem: { uri: string };
+}
+interface generateProxiedImageURLForMediaUriParameters extends generateProxiedImageURLForMediaBaseParameters {
+  mediaUri: string;
+}
+export function generateProxiedImageURLForMedia(
+  options:
+    | generateProxiedImageURLForMediaItemParameters
+    | generateProxiedImageURLForMediaUriParameters,
+): string {
+  const mediaUri =
+    `mediaUri` in options ? options.mediaUri : options.mediaItem.uri;
+  const encodedUri = encodeURIComponent(mediaUri);
+  return `/api/mass_queue_proxy/image/${options.configEntryId}/${encodedUri}?token=${options.token}`;
 }

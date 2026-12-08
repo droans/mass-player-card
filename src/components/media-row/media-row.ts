@@ -13,6 +13,7 @@ import { VibrationPattern } from "../../const/common";
 import {
   activeEntityConfigContext,
   configContext,
+  controllerContext,
   EntityConfig,
   hassUIServicesContext,
   hiddenElementsConfigContext,
@@ -23,12 +24,13 @@ import { QueueItem, UIServicesHass } from "../../const/types";
 
 import styles from "./media-row-styles";
 
-import { queueItem } from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
 import { Config, HiddenElementsConfig } from "../../config/config";
 import { Icons } from "../../const/icons";
+import { MassCardController } from "../../controller/controller";
 import {
-  asyncImageURLWithFallback,
+  getImageURLWithFallbacks,
   handleImageFallback,
+  ImageURLWithFallbacks,
 } from "../../utils/thumbnails";
 import { jsonMatch, queueItemhasUpdated } from "../../utils/utility";
 
@@ -36,8 +38,9 @@ import { jsonMatch, queueItemhasUpdated } from "../../utils/utility";
 export class MediaRow extends LitElement {
   @property({ attribute: "active-item", type: Boolean }) activeItem = false;
 
-  @state() public defaultImageURL?: string;
-  @state() public fallbackImageURL?: string;
+  // @state() public defaultImageURL?: string;
+  // @state() public fallbackImageURL?: string;
+  @state() public images?: ImageURLWithFallbacks;
   @state() private actionButtonsExpanded = false;
   @state() private reconnected = false;
 
@@ -49,6 +52,8 @@ export class MediaRow extends LitElement {
   private hide!: HiddenElementsConfig;
   @consume({ context: configContext, subscribe: true })
   protected cardConfig!: Config;
+  @consume({ context: controllerContext, subscribe: true })
+  protected controller?: MassCardController;
 
   public moveQueueItemDownService!: QueueService;
   public moveQueueItemNextService!: QueueService;
@@ -69,8 +74,8 @@ export class MediaRow extends LitElement {
       return;
     }
     this._hassUIServices = hass;
-    if (!this.defaultImageURL) {
-      void this.getTrackImage();
+    if (!this.images) {
+      this.getTrackImage();
     }
   }
   private get hassUIServices() {
@@ -83,8 +88,8 @@ export class MediaRow extends LitElement {
       return;
     }
     this._entityConfig = config;
-    if (!this.defaultImageURL) {
-      void this.getTrackImage();
+    if (!this.images) {
+      this.getTrackImage();
     }
   }
   public get entityConfig() {
@@ -99,28 +104,39 @@ export class MediaRow extends LitElement {
     const currentQueueItemId = this.mediaItem?.queue_item_id;
     const newQueueItemId = mediaItem.queue_item_id;
     this._mediaItem = mediaItem;
-    if (!this.defaultImageURL || currentQueueItemId != newQueueItemId) {
-      void this.getTrackImage();
+    if (!this.images || currentQueueItemId != newQueueItemId) {
+      this.getTrackImage();
     }
   }
   public get mediaItem() {
     return this._mediaItem;
   }
 
-  protected async getTrackImage() {
-    if (!this.hassUIServices || !this.mediaItem || !this.entityConfig) {
+  protected getTrackImage() {
+    if (
+      !this.hassUIServices ||
+      !this.mediaItem ||
+      !this.entityConfig ||
+      !this.controller
+    ) {
       return;
     }
     const track = this.mediaItem;
-    const imgs = await asyncImageURLWithFallback(
-      this.hassUIServices,
-      track.media_content_id,
-      this.entityConfig.entity_id,
-      Thumbnail.CLEFT,
-      this.cardConfig.proxy_all_artwork,
-    );
-    this.defaultImageURL = imgs.image_url;
-    this.fallbackImageURL = imgs.fallback_url;
+    const accessToken = this.controller.ActivePlayer?.accessToken;
+    const entityInfo = this.controller.ActivePlayer?.entityInfo;
+    if (!accessToken || !entityInfo?.status) {
+      return;
+    }
+
+    const imgs = getImageURLWithFallbacks({
+      hass: this.hassUIServices,
+      mediaUri: track.media_content_id,
+      mediaImage: track.media_image,
+      configEntryId: entityInfo.entries.mass_queue,
+      token: accessToken,
+      fallbackThumbnail: Thumbnail.CLEFT,
+    });
+    this.images = imgs;
   }
 
   private actionButtonsHidden() {
@@ -210,7 +226,7 @@ export class MediaRow extends LitElement {
 
   protected shouldUpdate(_changedProperties: PropertyValues<this>): boolean {
     if (_changedProperties.has("mediaItem")) {
-      const oldItem = _changedProperties.get("mediaItem") as queueItem;
+      const oldItem = _changedProperties.get("mediaItem") as QueueItem;
       return (
         _changedProperties.size > 1 ||
         queueItemhasUpdated(oldItem, this.mediaItem)
@@ -220,13 +236,17 @@ export class MediaRow extends LitElement {
   }
 
   private renderThumbnail(): TemplateResult {
-    if (!this.mediaItem || (!this.defaultImageURL && !this.fallbackImageURL)) {
+    if (!this.mediaItem || !this.images) {
       return html``;
     }
     /* eslint-disable
           @typescript-eslint/no-unnecessary-condition
     */
-    const imgs = [this.defaultImageURL, this.fallbackImageURL];
+    const imgs = [
+      this.images.imageUrl,
+      this.images.fallbackUrl,
+      this.images.fallbackThumbnail,
+    ];
     const played =
       !this.mediaItem.show_action_buttons && !this.mediaItem?.playing;
     /* eslint-enable
@@ -237,7 +257,7 @@ export class MediaRow extends LitElement {
         <img
           class="thumbnail ${played ? "disabled" : ""}"
           slot="start"
-          src="${this.defaultImageURL}"
+          src="${this.images.imageUrl}"
           @error=${handleImageFallback(imgs)}
           loading="lazy"
         />
