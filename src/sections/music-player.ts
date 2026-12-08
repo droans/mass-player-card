@@ -451,7 +451,10 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderGoToDynamicPlaylistMenuItem(): TemplateResult {
-    if (this.hiddenElements.go_to_dynamic_playlist_button) {
+    if (
+      this.hiddenElements.go_to_dynamic_playlist_button ||
+      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
+    ) {
       return html``;
     }
     const translation = getTranslation(
@@ -470,7 +473,10 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderGoToSimilarTracksMenuItem(): TemplateResult {
-    if (this.hiddenElements.go_to_artist_button) {
+    if (
+      this.hiddenElements.go_to_artist_button ||
+      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
+    ) {
       return html``;
     }
     const translation = getTranslation(
@@ -489,7 +495,10 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderGoToArtistMenuItem(): TemplateResult {
-    if (this.hiddenElements.go_to_artist_button) {
+    if (
+      this.hiddenElements.go_to_artist_button ||
+      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
+    ) {
       return html``;
     }
     const translation = getTranslation(
@@ -508,7 +517,10 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderGoToAlbumMenuItem(): TemplateResult {
-    if (this.hiddenElements.go_to_artist_button) {
+    if (
+      this.hiddenElements.go_to_artist_button ||
+      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
+    ) {
       return html``;
     }
     const translation = getTranslation(`player.label.go_to_album`, this.hassUI);
@@ -524,7 +536,10 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderAutoplayMenuItem(): TemplateResult {
-    if (this.hiddenElements.autoplay_button) {
+    if (
+      this.hiddenElements.autoplay_button ||
+      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
+    ) {
       return html``;
     }
     const autoplay = this.queueInfo.autoplay_enabled;
@@ -542,7 +557,10 @@ export class MusicPlayerCard extends LitElement {
     `;
   }
   protected renderCrossfadeMenuItem(): TemplateResult {
-    if (this.hiddenElements.crossfade_button) {
+    if (
+      this.hiddenElements.crossfade_button ||
+      !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
+    ) {
       return html``;
     }
     const crossfade = this.queueInfo.crossfade_enabled;
