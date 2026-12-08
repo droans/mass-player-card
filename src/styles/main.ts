@@ -4,10 +4,6 @@ export default css`
     --mass-player-card-height: var(--mass-player-card-section-height, 50rem);
 
     --artwork-height: 20rem !important;
-    --audio-bars-color: var(
-      --mass-player-card-audio-bars-color,
-      var(--secondary-text-color)
-    );
     --expressive-audio-bars-initial-color: var(
       --mass-player-card-audio-bars-initial-color,
       var(--md-sys-color-tertiary)
@@ -33,15 +29,10 @@ export default css`
       --mass-player-card-browser-card-border-radius,
       var(--default-border-radius)
     );
-    --players-border-radius: var(
-      --mass-player-card-players-border-radius,
-      0.7em
-    );
     --players-border-radius-expressive: var(
       --mass-player-card-players-border-radius,
       var(--default-border-radius)
     );
-    --queue-border-radius: var(--mass-player-card-queue-border-radius, 0.7em);
     --queue-border-radius-expressive: var(
       --mass-player-card-queue-border-radius,
       var(--default-border-radius)
@@ -59,19 +50,9 @@ export default css`
       0.7em
     );
 
-    --button-small-border-radius: var(
-      --mass-player-card-small-button-border-radius,
-      50%
-    );
-
     --expressive-border-radius-container: var(
       --mass-player-card-expressive-border-radius-container,
       var(--default-border-radius)
-    );
-
-    --expressive-color-container: var(
-      --mass-player-card-expressive-color-container,
-      var(--md-sys-color-primary-container)
     );
 
     --expressive-row-color: var(
@@ -115,31 +96,9 @@ export default css`
       50px
     );
 
-    --player-blur-color: rgba(
-      from var(--mass-player-card-player-blur-color, var(--ha-card-background))
-        r g b / 0.6
-    );
-    --expressive-player-blur-color: rgba(
-      from
-        var(
-          --mass-player-card-expressive-player-blur-color,
-          var(--md-sys-color-primary-container)
-        )
-        r g b / 0.6
-    ) !important;
-
-    --player-control-icon-width: var(
-      --mass-player-card-player-control-icon-width,
-      30px
-    );
     --player-volume-slider-height: var(
       --mass-player-card-player-volume-slider-height,
       40px
-    );
-
-    --player-name-color: var(
-      --mass-player-card-player-name-color,
-      var(--ha-color-text-secondary)
     );
 
     --row-icon-button-height: var(
