@@ -303,21 +303,24 @@ export class MassPlayerArtwork extends LitElement {
     }
     const accessToken = this.controller.ActivePlayer?.accessToken;
     const entityInfo = this.controller.ActivePlayer?.entityInfo;
-    if (!accessToken || !entityInfo?.status) {
-      return;
-    }
+    const entryId = entityInfo?.status
+      ? entityInfo.entries.mass_queue
+      : undefined;
     const imgs = getImageURLWithFallbacks({
       hass: this.hass,
       mediaUri: mediaContentId,
       mediaImage,
-      configEntryId: entityInfo.entries.mass_queue,
+      configEntryId: entryId,
       token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
     });
     if (imageUrl) {
       element.src = imageUrl;
     } else {
-      element.src = imgs.imageUrl.length > 0 ? imgs.imageUrl : imgs.fallbackUrl;
+      const urlImg =
+        imgs.imageUrl.length > 0 ? imgs.imageUrl : (imgs.fallbackUrl ?? ``);
+      const imgOrFallback = urlImg.length > 0 ? urlImg : imgs.fallbackThumbnail;
+      element.src = imgOrFallback;
     }
     const fallbackImages: (string | undefined | null)[] = [
       imgs.imageUrl,

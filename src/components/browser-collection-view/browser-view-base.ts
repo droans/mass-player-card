@@ -168,24 +168,19 @@ export class BrowserViewBase extends LitElement {
     // Implemented by components
   }
   protected getCollectionImage() {
-    if (
-      !this.hassUIServices ||
-      !this.collectionData ||
-      !this.activePlayer ||
-      this.collectionImages
-    ) {
+    if (!this.collectionData || this.collectionImages) {
       return;
     }
     const accessToken = this.controller?.ActivePlayer?.accessToken;
     const entityInfo = this.controller?.ActivePlayer?.entityInfo;
-    if (!accessToken || !entityInfo?.status) {
-      return;
-    }
+    const entryId = entityInfo?.status
+      ? entityInfo.entries.mass_queue
+      : undefined;
     this.collectionImages = getImageURLWithFallbacks({
       hass: this.hassUIServices,
       mediaUri: this.collectionData.media_content_id,
       mediaImage: this.collectionData.media_image,
-      configEntryId: entityInfo.entries.mass_queue,
+      configEntryId: entryId,
       token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
     });
