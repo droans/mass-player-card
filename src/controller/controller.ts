@@ -1,5 +1,6 @@
 import { ContextProvider } from "@lit/context";
 import {
+  getUserInfoSuccessWSResponseSchema,
   getUserInfoWSResponseSchema,
   getUserInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_user_info";
@@ -49,7 +50,7 @@ export class MassCardController {
   private _connected = true;
   private _reconnected = false;
   private _massUser?: string | null;
-  private _massUserInfo?: getUserInfoWSResponseSchema;
+  private _massUserInfo?: getUserInfoSuccessWSResponseSchema;
 
   constructor(host: HTMLElement) {
     this.host = host;
@@ -250,7 +251,9 @@ export class MassCardController {
   public get massUser() {
     return this._massUser;
   }
-  public set massUserInfo(userInfo: getUserInfoWSResponseSchema | undefined) {
+  public set massUserInfo(
+    userInfo: getUserInfoSuccessWSResponseSchema | undefined,
+  ) {
     this._massUserInfo = userInfo;
     if (this.Browser) {
       this.Browser.massUserInfo = userInfo;
@@ -297,6 +300,9 @@ export class MassCardController {
     this.massUser = massUser;
     try {
       const userInfo = await this.getMassUserInfo(this.hass, massUser);
+      if (!userInfo.status) {
+        return;
+      }
       this.massUserInfo = userInfo;
     } catch (error) {
       if (retry >= 5) {

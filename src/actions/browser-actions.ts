@@ -569,7 +569,7 @@ export default class BrowserActions {
     entityId: string,
   ): Promise<string> {
     const info = await this.actionGetPlayerInfo(entityId);
-    if (!info) {
+    if (!info?.status) {
       throw new Error(
         `Unable to find Music Assistant Queue Actions integration for ${entityId}!`,
       );

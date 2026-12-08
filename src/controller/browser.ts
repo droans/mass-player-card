@@ -1,5 +1,5 @@
 import { ContextProvider } from "@lit/context";
-import { getUserInfoWSResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_user_info";
+import { getUserInfoSuccessWSResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_user_info";
 import BrowserActions from "../actions/browser-actions";
 import { Config } from "../config/config";
 import {
@@ -48,7 +48,7 @@ export class MediaBrowserController {
   private _items!: ContextProvider<typeof mediaBrowserCardsContext>;
   private _updatingCards = false;
   private _massUser?: string | null;
-  private _massUserInfo?: getUserInfoWSResponseSchema;
+  private _massUserInfo?: getUserInfoSuccessWSResponseSchema;
   private _activeAlbumCollectionData: ContextProvider<
     typeof activeAlbumCollectionContext
   >;
@@ -116,7 +116,9 @@ export class MediaBrowserController {
   public get massUser() {
     return this._massUser;
   }
-  public set massUserInfo(userInfo: getUserInfoWSResponseSchema | undefined) {
+  public set massUserInfo(
+    userInfo: getUserInfoSuccessWSResponseSchema | undefined,
+  ) {
     this._massUserInfo = userInfo;
     if (this.items.recommendations.main.length > 0) {
       this.resetAndGenerateSections();
@@ -549,7 +551,6 @@ export class MediaBrowserController {
     );
     return result;
   }
-  private x = generateCustomSectionCards;
   private generateCustomSectionData(config: customSection): MediaCardItem[] {
     return generateCustomSectionCards(config.items);
   }

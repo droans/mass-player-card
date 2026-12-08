@@ -259,10 +259,7 @@ export class MassPlayerArtwork extends LitElement {
     }
     this.createAndDestroyCarouselItemsAsNeeded();
     queue.forEach((item, idx) => {
-      let url = item.media_image;
-      if (url.length === 0) {
-        url = item.local_image_encoded ?? "";
-      }
+      const url = item.media_image;
       if (item.playing) {
         const attributes = this.activePlayer.attributes;
         const entityImage = attributes.entity_picture ?? url;
@@ -430,19 +427,12 @@ export class MassPlayerArtwork extends LitElement {
     const entityPictureLocalUrl = attributes.entity_picture_local;
     const entityPictureUrl = attributes.entity_picture;
     const activePicture = activeItem.media_image;
-    const localImageEncoded = activeItem.local_image_encoded;
     const fallbackImages = [
       entityPictureLocalUrl,
       entityPictureUrl,
       activePicture,
-      localImageEncoded,
     ];
-    const usedUrl =
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-      entityPictureLocalUrl ??
-      entityPictureUrl ??
-      activePicture ??
-      localImageEncoded;
+    const usedUrl = entityPictureLocalUrl ?? entityPictureUrl ?? activePicture;
     return html`
       <wa-carousel-item
         id="active-slide"

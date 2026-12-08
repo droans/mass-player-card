@@ -1,16 +1,13 @@
 /* eslint-disable no-console */
 import { HassEntity } from "home-assistant-js-websocket";
-import {
-  getQueueItemsServiceResponse,
-  getQueueItemsServiceSchema,
-} from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
 import { skipServiceSchema } from "mass-queue-types/packages/mass_queue/actions/skip";
 import {
   getInfoWSResponseSchema,
   getInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_info";
 import { RepeatMode } from "../const/enums";
-import { ExtendedHass, ExtendedHassEntity, QueueItem } from "../const/types";
+import { ExtendedHass, ExtendedHassEntity } from "../const/types";
+import { WSResponseSchemaFailure } from "mass-queue-types/packages/mass_queue/types/ws";
 
 export default class PlayerActions {
   private _hass!: ExtendedHass;
@@ -118,29 +115,6 @@ export default class PlayerActions {
       console.error(`Error calling repeat`, error);
     }
   }
-  async actionGetCurrentItem(
-    entity: ExtendedHassEntity,
-  ): Promise<QueueItem | undefined> {
-    const data: getQueueItemsServiceSchema = {
-      type: "call_service",
-      domain: "mass_queue",
-      service: "get_queue_items",
-      service_data: {
-        entity: entity.entity_id,
-        limit_before: 1,
-        limit_after: 1,
-      },
-      return_response: true,
-    };
-    const returnValue =
-      await this.hass.callWS<getQueueItemsServiceResponse>(data);
-    const result: QueueItem | undefined = returnValue.response[
-      entity.entity_id
-    ].find((item) => {
-      return item.media_content_id == entity.attributes.media_content_id;
-    });
-    return result ?? undefined;
-  }
   async actionAddFavorite(entity: HassEntity) {
     const deviceId = this.hass.entities[entity.entity_id].device_id;
     try {
@@ -187,7 +161,10 @@ export default class PlayerActions {
     entity: ExtendedHassEntity,
   ): Promise<void> {
     const playerInfo = await this.actionGetPlayerInfo(entity);
-    const massEntry = playerInfo?.entries.mass_queue;
+    if (!playerInfo?.status) {
+      throw new Error((playerInfo as WSResponseSchemaFailure).message);
+    }
+    const massEntry = playerInfo.entries.mass_queue;
     const playlistUriSplit = playlistUri.split("/");
     const playlistId = playlistUriSplit[playlistUriSplit.length - 1];
     const data = {

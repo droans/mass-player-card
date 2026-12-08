@@ -47,13 +47,14 @@ import {
   PlayerData,
   PlayersHass,
   PlaylistDialogItem,
+  ShowToastParameters,
   UIServicesHass,
 } from "../const/types";
 
 import styles from "../styles/music-player";
 
 import { DirectiveResult } from "lit/directive.js";
-import { getQueueInfoWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
+import { getQueueInfoSuccessWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
 import { Config, HiddenElementsConfig } from "../config/config";
 import { PlayerSelectedService } from "../const/actions";
 import { DialogElement } from "../const/elements";
@@ -66,6 +67,7 @@ import { MassCardController } from "../controller/controller";
 import { asyncImageURLWithFallback } from "../utils/thumbnails";
 import { getTranslation } from "../utils/translations";
 import {
+  fireToast,
   isActive,
   jsonMatch,
   playerEntitySupportsFeature,
@@ -99,7 +101,7 @@ export class MusicPlayerCard extends LitElement {
   public playerData?: PlayerData;
   @consume({ context: activeQueueInfoContext, subscribe: true })
   @state()
-  private queueInfo!: getQueueInfoWSServiceResponseSchema;
+  private queueInfo!: getQueueInfoSuccessWSServiceResponseSchema;
 
   @query("#dialog-favorites") favoritesDialog?: DialogElement;
 
@@ -142,6 +144,13 @@ export class MusicPlayerCard extends LitElement {
 
   private get groupedPlayers() {
     return this._groupedPlayers;
+  }
+
+  private raiseToast(message: string) {
+    const details: ShowToastParameters = {
+      message,
+    };
+    fireToast(this, details);
   }
 
   public forceUpdatePlayerDataValue(key: string, value: string) {
@@ -288,11 +297,15 @@ export class MusicPlayerCard extends LitElement {
     if (!mediaId) {
       return;
     }
-    void this.controller.Actions?.PlayerActions.actionAddToPlaylist(
-      mediaId,
-      uri,
-      this.activeEntity,
-    );
+    try {
+      void this.controller.Actions?.PlayerActions.actionAddToPlaylist(
+        mediaId,
+        uri,
+        this.activeEntity,
+      );
+    } catch (error) {
+      this.raiseToast(`Could not add to playlist: ${error as Error}`);
+    }
     this.closeAddToPlaylistDialog();
   };
   protected onArtistNameSelect = () => {
