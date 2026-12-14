@@ -268,7 +268,7 @@ export class MediaRow extends LitElement {
         ${played ? "disabled" : ""}"
       >
         ${this.mediaItem?.media_title}
-      </span>
+      </div>
     `;
   }
   private renderArtist(): TemplateResult {
@@ -283,7 +283,7 @@ export class MediaRow extends LitElement {
         ${played ? "disabled" : ""}"
       >
         ${this.mediaItem?.media_artist}
-      </span>
+      </div>
     `;
   }
   private renderChevron(): TemplateResult {
@@ -294,7 +294,7 @@ export class MediaRow extends LitElement {
       ? this.Icons.CARET_UP
       : this.Icons.CARET_DOWN;
     return html`
-      <span
+      <div
         class="chevron-div"
         slot="end"
         @click=${(event_: Event) => {
@@ -310,7 +310,7 @@ export class MediaRow extends LitElement {
         >
           <ha-svg-icon class="chevron-icon" .path=${icon}></ha-svg-icon>
         </mpc-button>
-      </span>
+      </div>
     `;
   }
   private renderActionButtons(): TemplateResult {
