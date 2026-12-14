@@ -74,7 +74,7 @@ export default css`
     background-color: var(--md-sys-color-background);
   }
   .list:not(.padded) {
-    --queue-height: calc(100% - 4em);
+    --queue-height: calc(100% - 5em);
     height: var(--queue-height);
   }
   .list.padded {

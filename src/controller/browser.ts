@@ -167,6 +167,7 @@ export class MediaBrowserController {
       custom: [],
     };
     void this.generateAllSections();
+    this._updatingCards = false;
   }
   public async generateAllSections() {
     const promises = [
