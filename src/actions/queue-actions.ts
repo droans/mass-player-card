@@ -5,6 +5,7 @@ import {
   getQueueItemsServiceSchema,
   queueItems,
 } from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
+import { ImageSize } from "mass-queue-types/packages/mass_queue/types/enums";
 import {
   getInfoWSResponseSchema,
   getInfoWSServiceSchema,
@@ -14,7 +15,6 @@ import {
   getQueueServiceSchema,
 } from "mass-queue-types/packages/music_assistant/actions/get_queue";
 import { ExtendedHass } from "../const/types";
-import { ImageSize } from "mass-queue-types/packages/mass_queue/types/enums";
 
 export default class QueueActions {
   private _hass!: ExtendedHass;

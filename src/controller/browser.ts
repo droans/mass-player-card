@@ -8,6 +8,7 @@ import {
   FavoriteItemConfig,
   MediaBrowserConfig,
 } from "../config/media-browser";
+import { DefaultImageSizes } from "../const/common";
 import {
   activeAlbumCollectionContext,
   activeArtistCollectionContext,
@@ -527,6 +528,7 @@ export class MediaBrowserController {
     const data = await this.actions.actionGetRecommendations(
       this.activeEntityId,
       providers,
+      DefaultImageSizes.MEDIA_CARD,
     );
     const resp = data.response.response;
 

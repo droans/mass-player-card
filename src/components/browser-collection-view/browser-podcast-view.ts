@@ -6,6 +6,7 @@ import { delay } from "../../utils/utility";
 import styles from "./browser-podcast-view-styles";
 import { BrowserViewBase } from "./browser-view-base";
 import sharedStyles from "./browser-view-shared-styles";
+import { DefaultImageSizes } from "../../const/common";
 
 @customElement("mpc-collection-podcast-view")
 export class MassBrowserPodcastView extends BrowserViewBase {
@@ -23,6 +24,7 @@ export class MassBrowserPodcastView extends BrowserViewBase {
     const resp = await this.browserActions.actionGetPodcastEpisodes(
       this.collectionData.media_content_id,
       this.activePlayer.entity_id,
+      DefaultImageSizes.MEDIA_ROW,
     );
     if (!this.podcastMetadata) {
       this.tracks = resp.response.episodes;

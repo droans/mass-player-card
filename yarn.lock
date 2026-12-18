@@ -3708,7 +3708,7 @@ __metadata:
     home-assistant-js-websocket: "npm:9.6.0"
     lit: "npm:3.3.3"
     localforage: "npm:^1.10.0"
-    mass-queue-types: "npm:1.2.3"
+    mass-queue-types: "npm:1.3.1"
     prettier: "npm:^3.9.6"
     rollup: "npm:^4.63.1"
     rollup-plugin-commonjs: "npm:^10.1.0"
@@ -3720,10 +3720,10 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"mass-queue-types@npm:1.2.3":
-  version: 1.2.3
-  resolution: "mass-queue-types@npm:1.2.3"
-  checksum: 10c0/80063e32d9758b71f97be9b0e3b2e9068328fe04d673735076862a3bda2e60bdf756706f1a622714e31c091cca07fe12dfcb3bb4871dd0a1b4b22d7811de32fb
+"mass-queue-types@npm:1.3.1":
+  version: 1.3.1
+  resolution: "mass-queue-types@npm:1.3.1"
+  checksum: 10c0/7d2a5541a39608965bb0ea3dfc8c382e75f94fe839f7e464fd13c19df08b5acba016aecd8ae00b0f57ae3c9cc65f5be5c284857119a4f602ea04da5efe86276c
   languageName: node
   linkType: hard
 

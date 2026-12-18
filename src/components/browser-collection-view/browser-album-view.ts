@@ -1,6 +1,7 @@
 import { CSSResultOrNative, html, TemplateResult } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { getAlbumServiceResponse } from "mass-queue-types/packages/mass_queue/actions/get_album";
+import { DefaultImageSizes } from "../../const/common";
 import { getTranslation } from "../../utils/translations";
 import { delay } from "../../utils/utility";
 import { BrowserViewBase } from "../browser-collection-view/browser-view-base";
@@ -23,6 +24,7 @@ export class MassBrowserAlbumView extends BrowserViewBase {
     const tracks = await this.browserActions.actionGetAlbumTracks(
       this.collectionData.media_content_id,
       this.activePlayer.entity_id,
+      DefaultImageSizes.MEDIA_ROW,
     );
     this.tracks = tracks.response.tracks;
     this.loading = false;
