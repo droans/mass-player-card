@@ -70,9 +70,7 @@ export class QueueController {
     this._hass = hass;
     if (this.activeMediaPlayer) {
       const updatedPlayer = hass.states[this.activeMediaPlayer.entity_id];
-      if (playerHasUpdated(this.activeMediaPlayer, updatedPlayer, true)) {
-        this.activeMediaPlayer = updatedPlayer;
-      }
+      this.activeMediaPlayer = updatedPlayer;
     }
   }
   public get hass() {
@@ -91,8 +89,8 @@ export class QueueController {
         return;
       }
     }
+    this._activeMediaPlayer = player;
     if (player && currentPlayerId != newPlayerId) {
-      this._activeMediaPlayer = player;
       this._activeQueueID = player.attributes.active_queue ?? "";
       this.actions.player_entity = player.entity_id;
       void this.getQueue();

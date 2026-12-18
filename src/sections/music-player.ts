@@ -219,7 +219,6 @@ export class MusicPlayerCard extends LitElement {
       return this.generatePlaylistData(playlist);
     });
   }
-
   protected openAddToPlaylistDialog() {
     if (!this.favoritesDialog) {
       throw new Error(`Dialog element doesn't exist!`);
@@ -337,11 +336,15 @@ export class MusicPlayerCard extends LitElement {
   protected onPlayerMenuItemSelected = (event_: HaDropdownEventData) => {
     const selection = event_.detail.item.value;
     if (selection == "autoplay") {
-      void this.controller.ActivePlayer?.toggleAutoplay();
+      this.controller.ActivePlayer?.toggleAutoplay().catch(() => {
+        this.raiseToast(`Failed to set crossfade`);
+      });
       return;
     }
     if (selection == "crossfade") {
-      void this.controller.ActivePlayer?.toggleCrossfade();
+      this.controller.ActivePlayer?.toggleCrossfade().catch(() => {
+        this.raiseToast(`Failed to set crossfade`);
+      });
       return;
     }
     if (selection == "go_to_artist") {

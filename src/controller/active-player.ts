@@ -25,10 +25,6 @@ import { MediaItem } from "mass-queue-types/packages/music_assistant/types";
 import BrowserActions from "../actions/browser-actions";
 import { Config, EntityConfig } from "../config/config";
 import {
-  setAutoplayServiceSchema,
-  setCrossfadeServiceSchema,
-} from "../const/actions";
-import {
   activeEntityConfigContext,
   activeEntityInfoContext,
   activeMediaPlayerContext,
@@ -818,32 +814,40 @@ export class ActivePlayerController {
     const vol = returnValue.response.volume_level;
     return vol;
   }
-  public async toggleAutoplay(entityId = this.activeEntityConfig.entity_id) {
-    const currentAutoplay = this.queueInfo.autoplay_enabled;
-    const data: setAutoplayServiceSchema = {
-      type: "call_service",
-      domain: "mass_queue",
-      service: "set_autoplay",
-      service_data: {
-        entity: entityId,
-        enabled: !currentAutoplay,
+  public async toggleAutoplay() {
+    if (!this.entityInfo.status) {
+      throw new Error(`Cannot toggle autoplay - missing player info!`);
+    }
+    const autoplayEntity = this.entityInfo.control_entities.autoplay;
+    if (!autoplayEntity) {
+      throw new Error(`Cannot toggle autoplay - autoplay entity missing!`);
+    }
+    await this.hass.callService(
+      "switch",
+      "toggle",
+      {},
+      {
+        entity_id: autoplayEntity,
       },
-    };
-    await this.hass.callWS<setCrossfadeServiceSchema>(data);
+    );
     await this.setQueueInfo();
   }
-  public async toggleCrossfade(entityId = this.activeEntityConfig.entity_id) {
-    const currentCrossfade = this.queueInfo.crossfade_enabled;
-    const data: setCrossfadeServiceSchema = {
-      type: "call_service",
-      domain: "mass_queue",
-      service: "set_crossfade",
-      service_data: {
-        entity: entityId,
-        enabled: !currentCrossfade,
+  public async toggleCrossfade() {
+    if (!this.entityInfo.status) {
+      throw new Error(`Cannot toggle crossfade - missing player info!`);
+    }
+    const crossfadeEntity = this.entityInfo.control_entities.crossfade;
+    if (!crossfadeEntity) {
+      throw new Error(`Cannot toggle crossfade - crossfade entity missing!`);
+    }
+    await this.hass.callService(
+      "switch",
+      "toggle",
+      {},
+      {
+        entity_id: crossfadeEntity,
       },
-    };
-    await this.hass.callWS<setCrossfadeServiceSchema>(data);
+    );
     await this.setQueueInfo();
   }
   private async _getAndSetGroupedVolume() {
