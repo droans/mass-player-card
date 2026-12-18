@@ -79,7 +79,6 @@ export class MediaCard extends LitElement {
   @state() private _icons!: Icons;
   @state() private _config!: MediaCardItem;
   @state() private images?: ImageURLWithFallbacks;
-  // @state() private _thumbnail?: string;
 
   public _hassUI?: UIServicesHass;
 
@@ -105,7 +104,7 @@ export class MediaCard extends LitElement {
   private timeout?: number;
   private holdDelayMs = 500;
   private _enqueueButtons?: ListItems;
-  // private _fallback?: string;
+  private _hasRequestedAllImages = false;
 
   @consume({ context: hassUIServicesContext, subscribe: true })
   public set hassUI(hass: UIServicesHass | undefined) {
@@ -124,7 +123,6 @@ export class MediaCard extends LitElement {
       return;
     }
     this._config = config;
-    // this.generateCode();
     this.getThumbnail();
   }
   public get config() {
@@ -135,7 +133,7 @@ export class MediaCard extends LitElement {
     if (!this.config) {
       return;
     }
-    if (this.images) {
+    if (this.images && this._hasRequestedAllImages) {
       return;
     }
 
@@ -164,6 +162,9 @@ export class MediaCard extends LitElement {
       imageSize: DefaultImageSizeNumeric.MEDIA_CARD,
     });
     this.images = imgs;
+    if (this.hassUI && entryId && accessToken) {
+      this._hasRequestedAllImages = true;
+    }
   }
 
   @consume({ context: IconsContext, subscribe: true })
@@ -302,7 +303,6 @@ export class MediaCard extends LitElement {
     this.removePointerEvents();
     this.renderDropdown = true;
     this.updateEnqueueButtons();
-    // this.generateCode();
   };
   private onPointerMove = () => {
     this.timeout = undefined;
@@ -493,23 +493,6 @@ export class MediaCard extends LitElement {
       ${this.renderCardMenu()}
     `;
   }
-  // private generateCode() {
-  //   if (
-  //     !this.hassUI ||
-  //     !this.sectionConfig ||
-  //     !this.Icons ||
-  //     !this.entityConfig
-  //   ) {
-  //     return;
-  //   }
-  //   this.code = html`
-  //     <div id="container-outer">
-  //       <div id="container">
-  //         ${this.skeleton ? this.generateSkeleton() : this.generateCard()}
-  //       </div>
-  //     </div>
-  //   `;
-  // }
   protected render() {
     return html`
       <div id="container-outer">

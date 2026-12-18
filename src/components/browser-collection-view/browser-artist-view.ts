@@ -67,19 +67,19 @@ export class MassBrowserArtistView extends BrowserViewBase {
     this.tracks = topTracks.response.tracks;
     if (topTracks.response.tracks.length > 0) {
       this.tracks = topTracks.response.tracks;
-      return;
+    } else {
+      const tracks = await this.browserActions.actionGetArtistTracks(
+        this.collectionData.media_content_id,
+        this.activePlayer.entity_id,
+        DefaultImageSizes.MEDIA_ROW,
+      );
+      this.tracks = tracks.response.tracks;
     }
-    const tracks = await this.browserActions.actionGetArtistTracks(
-      this.collectionData.media_content_id,
-      this.activePlayer.entity_id,
-      DefaultImageSizes.MEDIA_ROW,
-    );
-    this.tracks = tracks.response.tracks;
-    this.loading = false;
     this.setHiddenElements();
     await this.getMetadata();
     this.getArtistAlbums();
     this.getSimilarArtists();
+    this.loading = false;
   }
   public async getMetadata() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {

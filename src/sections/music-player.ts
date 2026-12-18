@@ -61,6 +61,7 @@ import { DirectiveResult } from "lit/directive.js";
 import { getQueueInfoSuccessWSServiceResponseSchema } from "mass-queue-types/packages/mass_queue/ws/get_queue_info";
 import { Config, HiddenElementsConfig } from "../config/config";
 import { PlayerSelectedService } from "../const/actions";
+import { DefaultImageSizeNumeric } from "../const/common";
 import { DialogElement } from "../const/elements";
 import {
   ForceUpdatePlayerDataEvent,
@@ -80,15 +81,12 @@ import {
   playerEntitySupportsFeature,
   playerHasUpdated,
 } from "../utils/utility";
-import { DefaultImageSizeNumeric } from "../const/common";
 
 @customElement("mpc-music-player-card")
 export class MusicPlayerCard extends LitElement {
   @property({ attribute: "artwork-only", type: Boolean }) artworkOnly = false;
 
   @state() protected _playlists?: PlaylistDialogItem[];
-  // @state()
-  // private _activePlayerController?: ActivePlayerController;
   @state() private _groupedPlayers?: EntityConfig[];
   @state() private displayGoToAlbums = false;
   @state() private displayGoToArtists = false;
@@ -334,12 +332,6 @@ export class MusicPlayerCard extends LitElement {
       this.raiseToast(`Could not add to playlist: ${error as Error}`);
     }
     this.closeAddToPlaylistDialog();
-  };
-  protected onArtistNameSelect = () => {
-    // this.openActiveArtistView();
-  };
-  protected onAlbumNameSelect = () => {
-    // this.openActiveAlbumView();
   };
 
   protected onPlayerMenuItemSelected = (event_: HaDropdownEventData) => {
@@ -755,12 +747,9 @@ export class MusicPlayerCard extends LitElement {
     }
     return html`
       <mpc-marquee-text class="player-track-title marquee">
-        <button
-          class="hidden player-track-title"
-          @click=${this.onAlbumNameSelect}
-        >
+        <div class="hidden player-track-title">
           ${this.playerData.track_title}${this.hiddenElements.player.track_album ? `` : ` - ${this.playerData.track_album}`}
-        </button>
+        </div>
       </mpc-marquee-text>
     `;
   }
@@ -780,7 +769,7 @@ export class MusicPlayerCard extends LitElement {
       !isActive(this.hassPlayers, this.activeEntity, this.activeEntityConfig)
     ) {
       return html`
-        <button class="hidden player-track-title" @click=${this.onAlbumNameSelect}>
+        <div class="hidden player-track-title">
           ${this.controller.translate("player.title.inactive")}
         </div>
       `;
@@ -805,10 +794,7 @@ export class MusicPlayerCard extends LitElement {
       return html` <div class="player-track-artist">${msgs[i]}</div> `;
     }
     return html`
-      <button
-        @click=${this.onArtistNameSelect}
-        class="hidden player-track-artist"
-      >
+      <div class="hidden player-track-artist">
         ${this.playerData.track_artist}
       </div>
     `;

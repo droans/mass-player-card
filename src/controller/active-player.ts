@@ -99,10 +99,6 @@ export class ActivePlayerController {
   public _artistsCollectionData: ContextProvider<
     typeof artistsCollectionContext
   >;
-  // public albumCollectionData?: mediaCardAlbumData;
-  // public _albumsCollectionData?: mediaCardAlbumData[];
-  // public artistCollectionData?: mediaCardArtistData;
-  // public _artistsCollectionData?: mediaCardArtistData[];
   public tracksCollectionData?: mediaCardTracksData;
   public _supportedFeatures: ContextProvider<
     typeof activePlayerFeaturesContext
@@ -915,11 +911,6 @@ export class ActivePlayerController {
     });
     return result;
   }
-  // private async setCanGroupWith() {
-  //   if (this.activeEntityConfig.entity_id) {
-  //     this.canGroupWith = await this.playerCanGroupWith();
-  //   }
-  // }
   public async setEntityInfo() {
     this.entityInfo = await this.getEntityInfo();
   }

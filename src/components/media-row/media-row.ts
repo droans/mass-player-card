@@ -38,8 +38,6 @@ import { jsonMatch, queueItemhasUpdated } from "../../utils/utility";
 export class MediaRow extends LitElement {
   @property({ attribute: "active-item", type: Boolean }) activeItem = false;
 
-  // @state() public defaultImageURL?: string;
-  // @state() public fallbackImageURL?: string;
   @state() public images?: ImageURLWithFallbacks;
   @state() private actionButtonsExpanded = false;
   @state() private reconnected = false;
@@ -67,6 +65,7 @@ export class MediaRow extends LitElement {
   private actionButtonsDisplayed = false;
   private actionButtonsFirstDisplayed = false;
   private _hassUIServices?: UIServicesHass;
+  private _hasRequestedAllImages = false;
 
   @consume({ context: hassUIServicesContext, subscribe: false })
   private set hassUIServices(hass: UIServicesHass | undefined) {
@@ -105,6 +104,7 @@ export class MediaRow extends LitElement {
     const newQueueItemId = mediaItem.queue_item_id;
     this._mediaItem = mediaItem;
     if (!this.images || currentQueueItemId != newQueueItemId) {
+      this._hasRequestedAllImages = false;
       this.getTrackImage();
     }
   }
@@ -113,7 +113,7 @@ export class MediaRow extends LitElement {
   }
 
   protected getTrackImage() {
-    if (!this.mediaItem) {
+    if (!this.mediaItem || (this.images && this._hasRequestedAllImages)) {
       return;
     }
     const track = this.mediaItem;
@@ -132,6 +132,9 @@ export class MediaRow extends LitElement {
       imageSize: DefaultImageSizeNumeric.MEDIA_ROW,
     });
     this.images = imgs;
+    if (this.hassUIServices && entryId && accessToken) {
+      this._hasRequestedAllImages = true;
+    }
   }
 
   private actionButtonsHidden() {
