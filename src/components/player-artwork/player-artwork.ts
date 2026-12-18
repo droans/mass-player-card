@@ -42,6 +42,7 @@ export class MassPlayerArtwork extends LitElement {
   @state() public _queue: QueueItems | null = null;
 
   @query("#carousel") private carouselElement?: WaCarousel;
+  @query("#carousel-inactive") private inactiveCarouselElement?: WaCarousel;
   @query("#active-slide") private activeSlide?: WaCarouselItem;
   @queryAll("wa-carousel-item") private carouselItems?: WaCarouselItem[];
 
@@ -82,7 +83,7 @@ export class MassPlayerArtwork extends LitElement {
       return;
     }
     this._queue = queue;
-    void this.pushQueueArtwork();
+    void this.pushQueueArtwork(queue);
   }
   public get queue() {
     return this._queue;
@@ -182,17 +183,6 @@ export class MassPlayerArtwork extends LitElement {
     }
   };
 
-  protected renderEmptyQueue(): TemplateResult {
-    return html`
-      <wa-carousel-item>
-        <ha-svg-icon
-          .path=${this.Icons.ASLEEP}
-          id="asleep"
-        >
-      </wa-carousel-item>
-    `;
-  }
-
   private _intervalGoToSlide = () => {
     this.delayedGoToSlide(this.getActiveIndex());
   };
@@ -240,19 +230,18 @@ export class MassPlayerArtwork extends LitElement {
     return firstSlide;
   }
 
-  protected async pushQueueArtwork() {
+  protected async pushQueueArtwork(queue: QueueItems | null) {
     if (this._pushingArtwork) {
       return;
     }
     this._pushingArtwork = true;
     await delay(300);
-    this._pushQueueArtwork();
+    this._pushQueueArtwork(queue);
     this._pushingArtwork = false;
     const activeIdx = this.getActiveIndex();
     this.delayedGoToSlide(activeIdx);
   }
-  protected _pushQueueArtwork() {
-    const queue = this.queue;
+  protected _pushQueueArtwork(queue: QueueItems | null) {
     const activeIdx = this.getActiveIndex();
     if (!queue || (!activeIdx && activeIdx != 0) || !this.activeSlide) {
       return;
@@ -385,6 +374,22 @@ export class MassPlayerArtwork extends LitElement {
     }
   }
 
+  private removeSlidesForInactiveCarousel() {
+    if (!this.inactiveCarouselElement || !this.carouselItems) {
+      return;
+    }
+    const elements = [...this.carouselItems];
+    elements.forEach((item) => {
+      const firstChild = item.firstElementChild;
+      if (firstChild) {
+        const tag = firstChild.tagName;
+        if (tag.toLowerCase() != `ha-svg-icon`) {
+          item.remove();
+        }
+      }
+    });
+  }
+
   private removeSlides(ct: number, direction: "start" | "end") {
     if (!this.carouselItems) {
       return;
@@ -426,6 +431,16 @@ export class MassPlayerArtwork extends LitElement {
     });
   }
 
+  protected renderEmptyQueue(): TemplateResult {
+    return html`
+      <wa-carousel-item>
+        <ha-svg-icon
+          .path=${this.Icons.ASLEEP}
+          id="asleep"
+        >
+      </wa-carousel-item>
+    `;
+  }
   protected renderActiveItem(): TemplateResult {
     if (!this.queue?.length) {
       return this.renderEmptyQueue();
@@ -466,9 +481,14 @@ export class MassPlayerArtwork extends LitElement {
 
   protected render(): TemplateResult {
     const size = this.config.panel ? ` panel` : ``;
+    const hasActiveItem = this.queue?.some((item) => {
+      return item.playing;
+    });
+    const inactiveQueueSuffix =
+      this.queue?.length === 0 || !hasActiveItem ? `-inactive` : ``;
     return html`
       <wa-carousel
-        id="carousel"
+        id="carousel${inactiveQueueSuffix}"
         class="${size}"
         mouse-dragging
         @pointerdown=${this.onPointerDown}
@@ -480,7 +500,7 @@ export class MassPlayerArtwork extends LitElement {
   protected updated(): void {
     if (this.activeSlide && this.queue && !this._slidesInserted) {
       this._slidesInserted = true;
-      void this.pushQueueArtwork();
+      void this.pushQueueArtwork(this.queue);
     }
     if (!this._observer && this.carouselItems?.length && this.carouselElement) {
       this._observer = new MutationObserver(this._observerCB);
@@ -499,6 +519,9 @@ export class MassPlayerArtwork extends LitElement {
       this._interval = window.setInterval(() => {
         this._intervalGoToSlide();
       }, this._intervalMs);
+    }
+    if (this.inactiveCarouselElement && this.carouselItems) {
+      this.removeSlidesForInactiveCarousel();
     }
   }
   protected firstUpdated(): void {
