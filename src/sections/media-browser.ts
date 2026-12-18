@@ -64,7 +64,7 @@ import {
   ShowToastParameters,
   UIServicesHass,
 } from "../const/types";
-import styles from "../styles/new-media-browser";
+import styles from "../styles/media-browser";
 import {
   BrowserChip,
   BrowserChips,
