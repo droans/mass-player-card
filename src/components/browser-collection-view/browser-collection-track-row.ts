@@ -59,9 +59,6 @@ export class MassPlaylistTrackRow extends LitElement {
   private _activeEntityConfig?: EntityConfig;
 
   @state() private images?: ImageURLWithFallbacks;
-  // @state() private defaultImageURL?: string;
-  // private fallbackImageURL?: string;
-  // private fallbackThumbnail?: string;
 
   @consume({ context: configContext, subscribe: true })
   private cardConfig!: Config;

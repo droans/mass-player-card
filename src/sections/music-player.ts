@@ -87,8 +87,6 @@ export class MusicPlayerCard extends LitElement {
   @property({ attribute: "artwork-only", type: Boolean }) artworkOnly = false;
 
   @state() protected _playlists?: PlaylistDialogItem[];
-  // @state()
-  // private _activePlayerController?: ActivePlayerController;
   @state() private _groupedPlayers?: EntityConfig[];
   @state() private displayGoToAlbums = false;
   @state() private displayGoToArtists = false;

@@ -38,8 +38,6 @@ import { jsonMatch, queueItemhasUpdated } from "../../utils/utility";
 export class MediaRow extends LitElement {
   @property({ attribute: "active-item", type: Boolean }) activeItem = false;
 
-  // @state() public defaultImageURL?: string;
-  // @state() public fallbackImageURL?: string;
   @state() public images?: ImageURLWithFallbacks;
   @state() private actionButtonsExpanded = false;
   @state() private reconnected = false;
