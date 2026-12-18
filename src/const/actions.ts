@@ -1,7 +1,4 @@
-import {
-  baseMassQueueServiceSchema,
-  baseMassQueueServiceWithResponseSchema,
-} from "mass-queue-types/packages/mass_queue/utils";
+import { baseMassQueueServiceWithResponseSchema } from "mass-queue-types/packages/mass_queue/utils";
 import { MediaItem } from "mass-queue-types/packages/music_assistant/types";
 import { EnqueueOptions } from "./enums";
 import {
@@ -64,28 +61,6 @@ export interface skipServiceData {
 export interface getSimilarServiceData {
   config_entry_id: string;
   uri: string;
-}
-
-export interface getArtistAlbumsServiceData {
-  config_entry_id: string;
-  uri: string;
-}
-
-export interface setCrossfadeServiceData {
-  entity: string;
-  enabled: boolean;
-}
-
-export type setAutoplayServiceData = setCrossfadeServiceData;
-
-export interface setCrossfadeServiceSchema extends baseMassQueueServiceSchema {
-  service: "set_crossfade";
-  service_data: setCrossfadeServiceData;
-}
-
-export interface setAutoplayServiceSchema extends baseMassQueueServiceSchema {
-  service: "set_autoplay";
-  service_data: setAutoplayServiceData;
 }
 
 export interface getTrackServiceData {
