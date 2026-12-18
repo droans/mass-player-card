@@ -71,6 +71,7 @@ import {
   MediaLibraryItem,
   RecommendationResponse,
 } from "../const/types";
+import { ImageSize } from "mass-queue-types/packages/mass_queue/types/enums";
 export default class BrowserActions {
   private _hass!: ExtendedHass;
 
@@ -215,8 +216,10 @@ export default class BrowserActions {
   async actionGetRecommendations(
     playerEntityId: string,
     providers: string[] | null,
+    imageSize?: ImageSize,
   ): Promise<RecommendationResponse> {
     const _providers = providers ? { providers } : {};
+    const _imageSize = imageSize ? { image_size: imageSize } : {};
     const data: getRecommendationsServiceSchema = {
       type: "call_service",
       domain: "mass_queue",
@@ -224,6 +227,7 @@ export default class BrowserActions {
       service_data: {
         entity: playerEntityId,
         ..._providers,
+        ..._imageSize,
       },
       return_response: true,
     };
@@ -270,10 +274,12 @@ export default class BrowserActions {
   async actionGetSimilarTracks(
     entityIdOrConfigEntryId: string,
     uri: string,
+    imageSize?: ImageSize,
   ): Promise<getTracksServiceResponse> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
       ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
       : entityIdOrConfigEntryId;
+    const _imageSize = imageSize ? { image_size: imageSize } : {};
     const data: getSimilarTracksServiceSchema = {
       type: "call_service",
       domain: "mass_queue",
@@ -281,6 +287,7 @@ export default class BrowserActions {
       service_data: {
         config_entry_id: configEntry,
         uri,
+        ..._imageSize,
       },
       return_response: true,
     };
@@ -304,10 +311,12 @@ export default class BrowserActions {
   async actionGetPlaylistTracks(
     playlistUri: string,
     entityIdOrConfigEntryId: string,
+    imageSize?: ImageSize,
   ): Promise<getPlaylistTracksServiceResponse> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
       ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
       : entityIdOrConfigEntryId;
+    const _imageSize = imageSize ? { image_size: imageSize } : {};
     const data: getPlaylistTracksServiceSchema = {
       type: "call_service",
       domain: "mass_queue",
@@ -315,6 +324,7 @@ export default class BrowserActions {
       service_data: {
         uri: playlistUri,
         config_entry_id: configEntry,
+        ..._imageSize,
       },
       return_response: true,
     };
@@ -323,10 +333,12 @@ export default class BrowserActions {
   async actionGetDynamicPlaylistTracks(
     entityIdOrConfigEntryId: string,
     mediaUri: string,
+    imageSize?: ImageSize,
   ): Promise<getPlaylistTracksServiceResponse> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
       ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
       : entityIdOrConfigEntryId;
+    const _imageSize = imageSize ? { image_size: imageSize } : {};
     const data: getDynamicPlaylistTracksServiceSchema = {
       type: "call_service",
       domain: "mass_queue",
@@ -334,6 +346,7 @@ export default class BrowserActions {
       service_data: {
         uri: mediaUri,
         config_entry_id: configEntry,
+        ..._imageSize,
       },
       return_response: true,
     };
@@ -342,10 +355,12 @@ export default class BrowserActions {
   async actionGetAlbumTracks(
     playlistUri: string,
     entityIdOrConfigEntryId: string,
+    imageSize?: ImageSize,
   ): Promise<getAlbumTracksServiceResponse> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
       ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
       : entityIdOrConfigEntryId;
+    const _imageSize = imageSize ? { image_size: imageSize } : {};
     const data: getAlbumTracksServiceSchema = {
       type: "call_service",
       domain: "mass_queue",
@@ -353,6 +368,7 @@ export default class BrowserActions {
       service_data: {
         uri: playlistUri,
         config_entry_id: configEntry,
+        ..._imageSize,
       },
       return_response: true,
     };
@@ -361,10 +377,12 @@ export default class BrowserActions {
   async actionGetArtistTracks(
     artistUri: string,
     entityIdOrConfigEntryId: string,
+    imageSize?: ImageSize,
   ): Promise<getArtistTracksServiceResponse> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
       ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
       : entityIdOrConfigEntryId;
+    const _imageSize = imageSize ? { image_size: imageSize } : {};
     const data: getArtistTracksServiceSchema = {
       type: "call_service",
       domain: "mass_queue",
@@ -372,6 +390,7 @@ export default class BrowserActions {
       service_data: {
         uri: artistUri,
         config_entry_id: configEntry,
+        ..._imageSize,
       },
       return_response: true,
     };
@@ -380,10 +399,12 @@ export default class BrowserActions {
   async actionGetArtistTopTracks(
     artistUri: string,
     entityIdOrConfigEntryId: string,
+    imageSize?: ImageSize,
   ): Promise<getArtistTracksServiceResponse> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
       ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
       : entityIdOrConfigEntryId;
+    const _imageSize = imageSize ? { image_size: imageSize } : {};
     const data: getArtistTopTracksServiceSchema = {
       type: "call_service",
       domain: "mass_queue",
@@ -391,6 +412,7 @@ export default class BrowserActions {
       service_data: {
         uri: artistUri,
         config_entry_id: configEntry,
+        ..._imageSize,
       },
       return_response: true,
     };
@@ -399,10 +421,12 @@ export default class BrowserActions {
   async actionGetPodcastEpisodes(
     podcastUri: string,
     entityIdOrConfigEntryId: string,
+    imageSize?: ImageSize,
   ): Promise<getPodcastEpisodesServiceRespnse> {
     const configEntry = entityIdOrConfigEntryId.includes(".")
       ? await this.getPlayerMassQueueConfigEntry(entityIdOrConfigEntryId)
       : entityIdOrConfigEntryId;
+    const _imageSize = imageSize ? { image_size: imageSize } : {};
     const data: getPodcastEpisodeServiceSchema = {
       type: "call_service",
       domain: "mass_queue",
@@ -410,6 +434,7 @@ export default class BrowserActions {
       service_data: {
         uri: podcastUri,
         config_entry_id: configEntry,
+        ..._imageSize,
       },
       return_response: true,
     };

@@ -14,6 +14,7 @@ import {
   getQueueServiceSchema,
 } from "mass-queue-types/packages/music_assistant/actions/get_queue";
 import { ExtendedHass } from "../const/types";
+import { ImageSize } from "mass-queue-types/packages/mass_queue/types/enums";
 
 export default class QueueActions {
   private _hass!: ExtendedHass;
@@ -43,6 +44,7 @@ export default class QueueActions {
     limit_after?: number;
     limit?: number;
     offset?: number;
+    imageSize?: ImageSize;
   }): Promise<queueItems | null> {
     const serviceData: getQueueItemsServiceData = {
       entity: this.player_entity,
@@ -58,6 +60,9 @@ export default class QueueActions {
     }
     if (options?.offset) {
       serviceData.offset = options.offset;
+    }
+    if (options?.imageSize) {
+      serviceData.image_size = options.imageSize;
     }
     const data: getQueueItemsServiceSchema = {
       type: "call_service",
