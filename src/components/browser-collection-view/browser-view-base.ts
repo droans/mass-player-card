@@ -16,6 +16,7 @@ import {
   GoToDynamicPlaylistService,
   SimilarTracksEnqueueService,
 } from "../../const/actions";
+import { DefaultImageSizeNumeric } from "../../const/common";
 import {
   activeMediaPlayerContext,
   configContext,
@@ -48,7 +49,6 @@ import { jsonMatch } from "../../utils/utility";
 import "../lit-virtualizer/lit-virtualizer";
 import "../marquee-text/marquee-text";
 import "./browser-collection-track-row";
-import { DefaultImageSizeNumeric } from "../../const/common";
 
 export class BrowserViewBase extends LitElement {
   @state() protected loading = false;
@@ -90,6 +90,8 @@ export class BrowserViewBase extends LitElement {
   protected animationsAdded = false;
   protected collectionImages?: ImageURLWithFallbacks;
   protected _enqueue_buttons!: ListItems;
+
+  private _hasRequestedAllImages = false;
 
   // Make sure we're using the right icons
   @consume({ context: IconsContext, subscribe: true })
@@ -155,6 +157,7 @@ export class BrowserViewBase extends LitElement {
     this._collectionData = data;
     this.tracks = [];
     this.collectionImages = undefined;
+    this._hasRequestedAllImages = false;
     void this.getTracks();
     this.getCollectionImage();
   }
@@ -169,7 +172,10 @@ export class BrowserViewBase extends LitElement {
     // Implemented by components
   }
   protected getCollectionImage() {
-    if (!this.collectionData || this.collectionImages) {
+    if (
+      !this.collectionData ||
+      (this.collectionImages && this._hasRequestedAllImages)
+    ) {
       return;
     }
     const accessToken = this.controller?.ActivePlayer?.accessToken;
@@ -186,6 +192,9 @@ export class BrowserViewBase extends LitElement {
       fallbackThumbnail: Thumbnail.CLEFT,
       imageSize: DefaultImageSizeNumeric.COLLECTION_IMAGE,
     });
+    if (this.hassUIServices && entryId && accessToken) {
+      this._hasRequestedAllImages = true;
+    }
   }
 
   public get browserActions() {

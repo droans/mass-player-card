@@ -67,14 +67,19 @@ export class MassPlaylistTrackRow extends LitElement {
   @consume({ context: useVibrantContext, subscribe: true })
   private useVibrant?: boolean;
   @consume({ context: hassUIServicesContext, subscribe: false })
-  private uiHass!: UIServicesHass;
+  private uiHass?: UIServicesHass;
 
   _enqueueButtons?: ListItems;
   private _Icons?: Icons;
+  private _hasRequestedAllImages = false;
 
   @property({ attribute: false })
   public set track(track: Track | PlaylistTrack) {
+    if (track == this._track) {
+      return;
+    }
     this._track = track;
+    this._hasRequestedAllImages = false;
     this.getTrackImage();
   }
   public get track() {
@@ -123,13 +128,6 @@ export class MassPlaylistTrackRow extends LitElement {
     fireToast(this, details);
   }
 
-  private hasThumbnails() {
-    const hasDefault = (this.images?.imageUrl.length ?? 0) > 0;
-    const hasFallback = (this.images?.fallbackUrl?.length ?? 0) > 0;
-    const hasFallbackThumbnail =
-      (this.images?.fallbackThumbnail.length ?? 0) > 0;
-    return hasDefault || hasFallback || hasFallbackThumbnail;
-  }
   private setEnqueueButtons() {
     if (!this._enqueueButtons || !this.Icons?.CLOSE || !this.playlist) {
       return;
@@ -157,23 +155,24 @@ export class MassPlaylistTrackRow extends LitElement {
   }
 
   private getTrackImage() {
-    if (this.hasThumbnails()) {
+    if (this.images && this._hasRequestedAllImages) {
       return;
     }
     const entInfo = this.controller?.ActivePlayer?.entityInfo;
     const entry = entInfo?.status ? entInfo.entries.mass_queue : undefined;
+    const accessToken = this.controller?.ActivePlayer?.accessToken;
     this.images = getImageURLWithFallbacks({
       hass: this.uiHass,
       mediaUri: this.track.media_content_id,
       mediaImage: this.track.media_image,
       configEntryId: entry,
-      token: this.controller?.ActivePlayer?.accessToken,
+      token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
       imageSize: DefaultImageSizeNumeric.MEDIA_ROW,
     });
-    // this.defaultImageURL = imgs.imageUrl;
-    // this.fallbackImageURL = imgs.fallbackUrl;
-    // this.fallbackThumbnail = imgs.fallbackThumbnail;
+    if (this.uiHass && entry && accessToken) {
+      this._hasRequestedAllImages = true;
+    }
   }
   private enqueueTrack = (enqueue: EnqueueOptions) => {
     if (!this.activeEntityConfig) {

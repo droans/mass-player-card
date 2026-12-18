@@ -104,6 +104,7 @@ export class MediaCard extends LitElement {
   private timeout?: number;
   private holdDelayMs = 500;
   private _enqueueButtons?: ListItems;
+  private _hasRequestedAllImages = false;
 
   @consume({ context: hassUIServicesContext, subscribe: true })
   public set hassUI(hass: UIServicesHass | undefined) {
@@ -132,7 +133,7 @@ export class MediaCard extends LitElement {
     if (!this.config) {
       return;
     }
-    if (this.images) {
+    if (this.images && this._hasRequestedAllImages) {
       return;
     }
 
@@ -161,6 +162,9 @@ export class MediaCard extends LitElement {
       imageSize: DefaultImageSizeNumeric.MEDIA_CARD,
     });
     this.images = imgs;
+    if (this.hassUI && entryId && accessToken) {
+      this._hasRequestedAllImages = true;
+    }
   }
 
   @consume({ context: IconsContext, subscribe: true })
