@@ -9,7 +9,7 @@ import {
 import { customElement, property, query, state } from "lit/decorators.js";
 
 import { QueueItemSelectedService, QueueService } from "../../const/actions";
-import { VibrationPattern } from "../../const/common";
+import { DefaultImageSizeNumeric, VibrationPattern } from "../../const/common";
 import {
   activeEntityConfigContext,
   configContext,
@@ -129,6 +129,7 @@ export class MediaRow extends LitElement {
       configEntryId: entryId,
       token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
+      imageSize: DefaultImageSizeNumeric.MEDIA_ROW,
     });
     this.images = imgs;
   }

@@ -48,6 +48,7 @@ import { jsonMatch } from "../../utils/utility";
 import "../lit-virtualizer/lit-virtualizer";
 import "../marquee-text/marquee-text";
 import "./browser-collection-track-row";
+import { DefaultImageSizeNumeric } from "../../const/common";
 
 export class BrowserViewBase extends LitElement {
   @state() protected loading = false;
@@ -183,6 +184,7 @@ export class BrowserViewBase extends LitElement {
       configEntryId: entryId,
       token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
+      imageSize: DefaultImageSizeNumeric.COLLECTION_IMAGE,
     });
   }
 

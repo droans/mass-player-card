@@ -8,6 +8,7 @@ import { delay, formatDuration } from "../../utils/utility";
 import { BrowserViewBase } from "../browser-collection-view/browser-view-base";
 import styles from "./browser-playlist-view-styles";
 import sharedStyles from "./browser-view-shared-styles";
+import { DefaultImageSizes } from "../../const/common";
 
 @customElement("mpc-collection-playlist-view")
 export class MassBrowserPlaylistView extends BrowserViewBase {
@@ -28,6 +29,7 @@ export class MassBrowserPlaylistView extends BrowserViewBase {
     const tracks = await this.browserActions.actionGetPlaylistTracks(
       this.collectionData.media_content_id,
       this.activePlayer.entity_id,
+      DefaultImageSizes.MEDIA_ROW,
     );
     this.tracks = tracks.response.tracks;
     this.loading = false;

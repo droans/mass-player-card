@@ -15,6 +15,7 @@ import {
   GoToArtistService,
   GoToDynamicPlaylistService,
 } from "../../const/actions";
+import { DefaultImageSizeNumeric } from "../../const/common";
 import {
   activeEntityConfigContext,
   configContext,
@@ -171,6 +172,7 @@ export class MassPlaylistTrackRow extends LitElement {
       configEntryId: entry,
       token: this.controller?.ActivePlayer?.accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
+      imageSize: DefaultImageSizeNumeric.MEDIA_ROW,
     });
     // this.defaultImageURL = imgs.imageUrl;
     // this.fallbackImageURL = imgs.fallbackUrl;

@@ -1,6 +1,7 @@
 import { ContextProvider } from "@lit/context";
 import QueueActions from "../actions/queue-actions";
 import { Config } from "../config/config";
+import { DefaultImageSizes } from "../const/common";
 import { queueContext } from "../const/context";
 import { MassQueueEvent } from "../const/events";
 import {
@@ -187,6 +188,7 @@ export class QueueController {
       }) ?? 0;
     const options = {
       offset: -1,
+      imageSize: DefaultImageSizes.QUEUE_ITEM,
     };
     if (currentIdx > 250) {
       options.offset = currentIdx - 250;

@@ -5,6 +5,7 @@ import {
   getQueueItemsServiceSchema,
   queueItems,
 } from "mass-queue-types/packages/mass_queue/actions/get_queue_items";
+import { ImageSize } from "mass-queue-types/packages/mass_queue/types/enums";
 import {
   getInfoWSResponseSchema,
   getInfoWSServiceSchema,
@@ -43,6 +44,7 @@ export default class QueueActions {
     limit_after?: number;
     limit?: number;
     offset?: number;
+    imageSize?: ImageSize;
   }): Promise<queueItems | null> {
     const serviceData: getQueueItemsServiceData = {
       entity: this.player_entity,
@@ -58,6 +60,9 @@ export default class QueueActions {
     }
     if (options?.offset) {
       serviceData.offset = options.offset;
+    }
+    if (options?.imageSize) {
+      serviceData.image_size = options.imageSize;
     }
     const data: getQueueItemsServiceSchema = {
       type: "call_service",

@@ -8,6 +8,7 @@ import { delay } from "../../utils/utility";
 import styles from "./browser-artist-view-styles";
 import { BrowserViewBase } from "./browser-view-base";
 import sharedStyles from "./browser-view-shared-styles";
+import { DefaultImageSizes } from "../../const/common";
 
 @customElement("mpc-collection-artist-view")
 export class MassBrowserArtistView extends BrowserViewBase {
@@ -61,6 +62,7 @@ export class MassBrowserArtistView extends BrowserViewBase {
     const topTracks = await this.browserActions.actionGetArtistTopTracks(
       this.collectionData.media_content_id,
       this.activePlayer.entity_id,
+      DefaultImageSizes.MEDIA_ROW,
     );
     this.tracks = topTracks.response.tracks;
     if (topTracks.response.tracks.length > 0) {
@@ -70,6 +72,7 @@ export class MassBrowserArtistView extends BrowserViewBase {
     const tracks = await this.browserActions.actionGetArtistTracks(
       this.collectionData.media_content_id,
       this.activePlayer.entity_id,
+      DefaultImageSizes.MEDIA_ROW,
     );
     this.tracks = tracks.response.tracks;
     this.loading = false;

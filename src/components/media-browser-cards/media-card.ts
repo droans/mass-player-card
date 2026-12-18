@@ -59,6 +59,7 @@ import {
   ImageURLWithFallbacks,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
+import { DefaultImageSizeNumeric } from "../../const/common";
 
 @customElement("mpc-browser-media-card")
 export class MediaCard extends LitElement {
@@ -160,6 +161,7 @@ export class MediaCard extends LitElement {
       configEntryId: entryId,
       token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
+      imageSize: DefaultImageSizeNumeric.MEDIA_CARD,
     });
     this.images = imgs;
   }

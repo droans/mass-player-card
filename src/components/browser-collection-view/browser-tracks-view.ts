@@ -1,5 +1,6 @@
 import { CSSResultOrNative, html, TemplateResult } from "lit";
 import { customElement, query } from "lit/decorators.js";
+import { DefaultImageSizes } from "../../const/common";
 import { mediaCardTracksData } from "../../const/types";
 import { getTranslation } from "../../utils/translations";
 import { delay } from "../../utils/utility";
@@ -39,6 +40,7 @@ export class MassBrowserTracksView extends BrowserViewBase {
     const response = await this.browserActions.actionGetSimilarTracks(
       this.activePlayer.entity_id,
       this.collectionData.media_content_id,
+      DefaultImageSizes.MEDIA_ROW,
     );
     this.tracks = response.response.tracks;
   }
@@ -49,6 +51,7 @@ export class MassBrowserTracksView extends BrowserViewBase {
     const response = await this.browserActions.actionGetDynamicPlaylistTracks(
       this.activePlayer.entity_id,
       this.collectionData.media_content_id,
+      DefaultImageSizes.MEDIA_ROW,
     );
     this.tracks = response.response.tracks;
   }

@@ -1,4 +1,8 @@
-import { DarkModeThumbnails, LightModeThumbnails } from "../const/common";
+import {
+  DarkModeThumbnails,
+  ImageSizeNumeric,
+  LightModeThumbnails,
+} from "../const/common";
 import { Thumbnail } from "../const/enums";
 import { UIServicesHass } from "../const/types";
 import { generateProxiedImageURLForMedia } from "./url";
@@ -10,6 +14,7 @@ interface getImageURLWithFallbackParameters {
   configEntryId: string | undefined;
   token: string | undefined;
   fallbackThumbnail: Thumbnail;
+  imageSize?: ImageSizeNumeric;
 }
 
 export interface ImageURLWithFallbacks {
@@ -31,6 +36,7 @@ export function getImageURLWithFallbacks(
       configEntryId: options.configEntryId,
       token: options.token,
       mediaUri: options.mediaUri,
+      imageSize: options.imageSize,
     });
     result.fallbackUrl = proxyUrl;
   }
