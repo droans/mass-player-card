@@ -12,7 +12,7 @@ import {
 } from "lit";
 import { customElement, query, queryAll, state } from "lit/decorators.js";
 import { Config } from "../../config/config";
-import { VibrationPattern } from "../../const/common";
+import { DefaultImageSizeNumeric, VibrationPattern } from "../../const/common";
 import {
   activeMediaPlayerContext,
   configContext,
@@ -313,6 +313,7 @@ export class MassPlayerArtwork extends LitElement {
       configEntryId: entryId,
       token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
+      imageSize: DefaultImageSizeNumeric.ARTWORK,
     });
     if (imageUrl) {
       element.src = imageUrl;

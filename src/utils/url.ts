@@ -1,3 +1,5 @@
+import { ImageSizeNumeric } from "../const/common";
+
 export enum CheckURLResult {
   ACCESSIBLE = "accessible",
   NOT_ACCESSIBLE = "not_accessible",
@@ -92,6 +94,7 @@ export function getUrlAccessibility(url: any): CheckURLResult {
 interface generateProxiedImageURLForMediaBaseParameters {
   configEntryId: string;
   token: string;
+  imageSize?: ImageSizeNumeric;
 }
 interface generateProxiedImageURLForMediaItemParameters extends generateProxiedImageURLForMediaBaseParameters {
   mediaItem: { uri: string };
@@ -107,5 +110,8 @@ export function generateProxiedImageURLForMedia(
   const mediaUri =
     `mediaUri` in options ? options.mediaUri : options.mediaItem.uri;
   const encodedUri = encodeURIComponent(mediaUri);
-  return `/api/mass_queue_proxy/image/${options.configEntryId}/${encodedUri}?token=${options.token}`;
+  const sizeParameter = options.imageSize
+    ? `&image_size=${options.imageSize.toString()}`
+    : ``;
+  return `/api/mass_queue_proxy/image/${options.configEntryId}/${encodedUri}?token=${options.token}${sizeParameter}`;
 }

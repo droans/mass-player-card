@@ -80,6 +80,7 @@ import {
   playerEntitySupportsFeature,
   playerHasUpdated,
 } from "../utils/utility";
+import { DefaultImageSizeNumeric } from "../const/common";
 
 @customElement("mpc-music-player-card")
 export class MusicPlayerCard extends LitElement {
@@ -194,6 +195,7 @@ export class MusicPlayerCard extends LitElement {
       configEntryId: entryId,
       token: accessToken,
       fallbackThumbnail: Thumbnail.CLEFT,
+      imageSize: DefaultImageSizeNumeric.MEDIA_ROW,
     });
     return {
       name: playlist.name,
@@ -408,6 +410,7 @@ export class MusicPlayerCard extends LitElement {
         configEntryId: entityInfo.entries.mass_queue,
         token: accessToken,
         fallbackThumbnail: Thumbnail.CLEFT,
+        imageSize: DefaultImageSizeNumeric.COLLECTION_IMAGE,
       });
       const fallbacks = [
         images.imageUrl,

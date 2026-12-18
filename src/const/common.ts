@@ -80,6 +80,7 @@ export const PLAYER_CHANGE_COMPARE_ATTRIBUTES: readonly string[] = [
 
 type ImageTypes =
   "ARTWORK" | "MEDIA_CARD" | "MEDIA_ROW" | "COLLECTION_IMAGE" | "QUEUE_ITEM";
+export type ImageSizeNumeric = 0 | 80 | 160 | 256 | 512 | 1024;
 
 export const DefaultImageSizes: Record<ImageTypes, ImageSize> = {
   ARTWORK: `default`,
@@ -88,4 +89,12 @@ export const DefaultImageSizes: Record<ImageTypes, ImageSize> = {
   // Queue items should be 160px but they're also consumed by the player artwork which needs a larger image.
   QUEUE_ITEM: `512px`,
   COLLECTION_IMAGE: `256px`,
+};
+export const DefaultImageSizeNumeric: Record<ImageTypes, ImageSizeNumeric> = {
+  ARTWORK: 0,
+  MEDIA_CARD: 256,
+  MEDIA_ROW: 160,
+  // Queue items should be 160px but they're also consumed by the player artwork which needs a larger image.
+  QUEUE_ITEM: 512,
+  COLLECTION_IMAGE: 256,
 };
