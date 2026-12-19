@@ -186,14 +186,16 @@ export default css`
   }
 
   .plain {
+    /* a plain button has no fill, so its content sits on the card surface: the
+       on-tertiary-container role (meant for a tertiary-container fill) was dark-on-dark */
     --button-background-color: transparent;
-    --button-text-color: var(--md-sys-color-on-tertiary-container);
+    --button-text-color: var(--md-sys-color-on-surface-variant);
 
     --button-selected-background-color: transparent;
-    --button-selected-text-color: var(--md-sys-color-on-tertiary-fixed-variant);
+    --button-selected-text-color: var(--md-sys-color-primary);
 
     --button-unselected-background-color: transparent;
-    --button-unselected-text-color: var(--md-sys-color-on-tertiary-container);
+    --button-unselected-text-color: var(--md-sys-color-on-surface-variant);
 
     --button-disabled-background-color: transparent;
     --button-disabled-text-color: var(--md-sys-color-on-surface-variant);
