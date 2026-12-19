@@ -18,14 +18,16 @@ export default css`
     --lower-controls-button-start-border-radius: 8px;
     --lower-controls-button-end-border-radius: 8px;
 
-    --next-prev-icon-height: 48px;
+    /* one size drives the main control row; the player sets it from its own height */
+    --player-control-size: var(--mass-player-control-size, 4.5rem);
+    --next-prev-icon-height: calc(var(--player-control-size) * 0.4);
     --next-border-radius: 36px 18px 18px 36px !important;
     --next-start-border-radius: 18px;
     --next-end-border-radius: 36px;
     --prev-start-border-radius: 36px;
     --prev-end-border-radius: 18px;
     --prev-border-radius: 18px 36px 36px 18px !important;
-    --play-pause-icon-height: 80px;
+    --play-pause-icon-height: calc(var(--player-control-size) * 0.55);
 
     --play-pause-border-radius: 18px !important;
   }
@@ -148,7 +150,10 @@ export default css`
   .mpc-button.skip {
     /* the skip buttons are square and set the height of the whole row, so cap them:
        on a wide card 10% of the width made the controls taller than the artwork */
-    width: min(10%, 4.5rem);
+    width: min(10%, var(--player-control-size));
+  }
+  #player-controls-upper {
+    --button-button-height: var(--player-control-size);
   }
   .mpc-button.skip::part(button) {
     --button-background-color: var(--md-sys-color-surface-container);

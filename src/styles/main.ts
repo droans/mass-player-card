@@ -159,7 +159,12 @@ export default css`
     max-width: var(--mass-player-card-max-width, 100%);
     border-radius: var(--default-border-radius);
     font-family: "Roboto" sans-serif !important;
-    height: calc(var(--mass-player-card-height) + var(--navbar-height));
+    /* reserve the navbar's bottom inset too, so it never covers the end of a section */
+    --navbar-inset: 0.5rem;
+    height: calc(
+      var(--mass-player-card-height) + var(--navbar-height) +
+        var(--navbar-inset)
+    );
     background-color: var(--md-sys-color-background, var(--ha-card-background));
     font-family: var(--expressive-font-family);
   }
@@ -168,7 +173,7 @@ export default css`
     border-radius: 0px 0px var(--default-border-radius)
       var(--default-border-radius);
     width: 98%;
-    bottom: 1%;
+    bottom: var(--navbar-inset);
     left: 1%;
     position: absolute;
   }

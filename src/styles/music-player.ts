@@ -44,8 +44,15 @@ export default css`
     flex: 0 0 auto;
     display: flex;
     flex-direction: column;
+    padding-top: 0.5rem;
+  }
+  .controls mpc-player-controls-expressive {
+    /* the main control buttons follow the player's height: compact on a short card,
+       never larger than 4.5rem on a tall or wide one */
+    --mass-player-control-size: clamp(2.75rem, 9cqh, 4.5rem);
   }
   #container {
+    container-type: size;
     height: var(--mass-player-card-height);
     border-radius: var(--expressive-border-radius-container);
     display: flex;
