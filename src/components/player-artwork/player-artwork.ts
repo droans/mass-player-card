@@ -322,6 +322,9 @@ export class MassPlayerArtwork extends LitElement {
     element.onerror = handleImageFallback(fallbackImages);
     element.parentElement?.setAttribute("data-queueitem", queueItemId);
     if (playing) {
+      // the colour scheme is built from this image, so it must load even while the
+      // player tab is hidden (a lazy image there never loads and the scheme never applies)
+      element.loading = "eager";
       element.setAttribute("id", "img-playing");
       element.parentElement?.setAttribute("id", "active-slide");
     } else if (element.id) {
@@ -471,7 +474,7 @@ export class MassPlayerArtwork extends LitElement {
             class="artwork"
             id="img-playing"
             src="${usedUrl}"
-            loading="lazy"
+            loading="eager"
             @error=${handleImageFallback(fallbackImages)}
           />
         </div>
