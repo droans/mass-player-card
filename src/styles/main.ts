@@ -117,7 +117,7 @@ export default css`
 
     --player-button-mute-icon-color: var(
       --mass-player-card-player-button-mute-icon-color,
-      var(--player-control-icon-color)
+      var(--player-control-icon-color, currentColor)
     );
 
     --browser-button-enqueue-menu-icon-primary-color: var(

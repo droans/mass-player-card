@@ -77,6 +77,8 @@ export default css`
   .svg-menu {
     border-radius: var(--used-border-radius);
     --icon-primary-color: var(--button-icon-color);
-    color: var(--md-sys-color-on-secondary-container);
+    /* the trigger is drawn with the "variant" role (tertiary-container), so its icon
+       pairs with on-tertiary-container unless a scheme sets its own icon colour */
+    color: var(--button-icon-color, var(--md-sys-color-on-tertiary-container));
   }
 `;

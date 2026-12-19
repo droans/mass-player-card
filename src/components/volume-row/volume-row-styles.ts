@@ -14,19 +14,19 @@ export default css`
     margin-left: 1em;
   }
   #button-favorite .svg {
-    fill: var(--player-button-favorite-icon-color);
+    fill: var(--player-button-favorite-icon-color, currentColor);
   }
   #button-mute {
     margin-left: 1em;
   }
   #button-mute .svg {
-    fill: var(--player-button-mute-icon-color);
+    fill: var(--player-button-mute-icon-color, currentColor);
   }
   #button-power {
     margin-right: 1em;
   }
   #button-power .svg {
-    fill: var(--player-button-power-icon-color);
+    fill: var(--player-button-power-icon-color, currentColor);
   }
 
   #div-slider {

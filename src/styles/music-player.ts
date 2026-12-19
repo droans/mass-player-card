@@ -103,8 +103,8 @@ export default css`
   }
   .player-track-artist {
     line-height: 1em;
-    color: var(--md-sys-color-on-primary-container) !important;
-    text-shadow: 0 0 var(--md-sys-color-on-primary-container);
+    color: var(--md-sys-color-on-surface-variant) !important;
+    text-shadow: 0 0 var(--md-sys-color-on-surface-variant);
     font-family: var(--expressive-font-family);
     font-style: italic;
     font-size: 1.5em;
@@ -115,7 +115,7 @@ export default css`
   .player-track-title {
     white-space: nowrap;
     text-overflow: clip;
-    color: var(--md-sys-color-on-primary-container);
+    color: var(--md-sys-color-primary);
     text-shadow: 0px 0px var(--md-sys-color-primary);
     font-size: 2.5rem;
     font-weight: 500;

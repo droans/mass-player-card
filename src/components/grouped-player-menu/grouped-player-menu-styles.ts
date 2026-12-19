@@ -94,6 +94,11 @@ export default css`
       --md-sys-color-secondary-container
     ) !important;
   }
+  .menu-header {
+    /* the trigger otherwise gets the button's "variant" (tertiary-container) fill,
+       which does not pair with the on-secondary-container icon below */
+    --menu-button-background-color: var(--md-sys-color-secondary-container);
+  }
   .menu-header::part(menu-svg) {
     color: var(--md-sys-color-on-secondary-container);
   }
