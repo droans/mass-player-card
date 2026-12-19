@@ -146,7 +146,9 @@ export default css`
   }
 
   .mpc-button.skip {
-    width: 10%;
+    /* the skip buttons are square and set the height of the whole row, so cap them:
+       on a wide card 10% of the width made the controls taller than the artwork */
+    width: min(10%, 4.5rem);
   }
   .mpc-button.skip::part(button) {
     --button-background-color: var(--md-sys-color-surface-container);

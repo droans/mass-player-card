@@ -24,9 +24,24 @@ export default css`
   }
   .artwork {
     padding-top: 0.5rem;
+    /* the artwork takes whatever height the header, track info and controls leave:
+       it grows to fill a tall card (bounded by the card's width) and shrinks down to
+       3rem on a short one, so the title, progress bar and controls never overlap */
+    flex: 1 1 calc(20rem + 0.5rem);
+    min-height: 3rem;
+    container-type: size;
+    display: flex;
+    justify-content: center;
+  }
+  .artwork mpc-player-artwork {
+    --artwork-height: min(100cqh, 100cqw);
+  }
+  #player-card-header,
+  .active-track {
+    flex-shrink: 0;
   }
   .controls {
-    flex: 1;
+    flex: 0 0 auto;
     display: flex;
     flex-direction: column;
   }
