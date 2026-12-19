@@ -1136,9 +1136,10 @@ export class MediaBrowser extends LitElement {
     if (this.searchActivated && this.activeSubSection != "drill-search") {
       return this.renderSearch();
     }
+    // a collection opened from search sets the section to "search-collection",
+    // so only the search results list itself must keep the cards view
     const isCollectionView =
-      this.activeSubSection == "collection" &&
-      !SEARCH_SECTIONS.includes(this.activeSection);
+      this.activeSubSection == "collection" && this.activeSection != "search";
     if (isCollectionView) {
       return this.renderCollectionView();
     }
