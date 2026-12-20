@@ -619,42 +619,92 @@ export class MediaBrowser extends LitElement {
     );
   };
 
-  private onServiceSelect = (data: mediaCardServiceData) => {
+  // Wait for MA to accept the play request, then confirm (or report) it,
+  // so a tap is never left without feedback
+  private async withPlayFeedback(
+    request: Promise<void>,
+    target?: HTMLElement,
+  ): Promise<boolean> {
+    const title = (target as { config?: { title?: string } } | undefined)
+      ?.config?.title;
+    try {
+      await request;
+      const playing = getTranslation(
+        "browser.toast.playing",
+        this.hassUI,
+      ) as string;
+      this._fireToast(title ? `${playing}: ${title}` : playing);
+      return true;
+    } catch (error_) {
+      const failed = getTranslation(
+        "browser.toast.play_failed",
+        this.hassUI,
+      ) as string;
+      const reason = (error_ as { message?: string } | undefined)?.message;
+      this._fireToast(reason ? `${failed}: ${reason}` : failed);
+      return false;
+    }
+  }
+  private onServiceSelect = (
+    data: mediaCardServiceData,
+    target?: HTMLElement,
+  ): Promise<void> | undefined => {
     if (!this.controller?.Browser?.actions) {
       return;
     }
     if (data.service) {
-      void this.controller.Browser.actions.actionPlayMediaFromService(
-        data.service,
-        this.activeEntityConfig.entity_id,
-      );
-      return;
+      return this.withPlayFeedback(
+        this.controller.Browser.actions.actionPlayMediaFromService(
+          data.service,
+          this.activeEntityConfig.entity_id,
+        ),
+        target,
+      ).then(() => {
+        // resolve to void for CardSelectedService
+      });
     }
     const defaultEnqueueOption =
       this.config?.media_browser.default_enqueue_option ??
       DEFAULT_MEDIA_BROWSER_CONFIG.default_enqueue_option;
     const enqueue = EnqueueConfigMap[defaultEnqueueOption];
     const user = this.controller.massUser;
-    void this.controller.Browser.actions.actionEnqueueMedia(
-      this.activeEntityConfig.entity_id,
-      data.media_content_id,
-      data.media_content_type,
-      enqueue,
-      user,
-    );
-    this.onMediaSelectedAction();
+    // Stay here with the card's spinner until MA has accepted the request
+    // (several seconds for a group), then show the Player; on failure stay
+    // put so the error toast is next to what was tapped.
+    return this.withPlayFeedback(
+      this.controller.Browser.actions.actionEnqueueMedia(
+        this.activeEntityConfig.entity_id,
+        data.media_content_id,
+        data.media_content_type,
+        enqueue,
+        user,
+      ),
+      target,
+    ).then((ok) => {
+      if (ok) {
+        this.onMediaSelectedAction();
+      }
+    });
   };
-  private onItemSelect = (data: mediaCardItemData) => {
+  private onItemSelect = (
+    data: mediaCardItemData,
+    target?: HTMLElement,
+  ): Promise<void> | undefined => {
     if (!this.controller?.Browser?.actions) {
       return;
     }
     const user = this.controller.massUser;
-    void this.controller.Browser.actions.actionPlayMedia(
-      this.activeEntityConfig.entity_id,
-      data.media_content_id,
-      data.media_content_type,
-      user,
-    );
+    return this.withPlayFeedback(
+      this.controller.Browser.actions.actionPlayMedia(
+        this.activeEntityConfig.entity_id,
+        data.media_content_id,
+        data.media_content_type,
+        user,
+      ),
+      target,
+    ).then(() => {
+      // resolve to void for CardSelectedService
+    });
   };
   private onCollectionSelect = (data: mediaCardCollectionType) => {
     this.setPreviousSection();
@@ -666,7 +716,7 @@ export class MediaBrowser extends LitElement {
     this.searchActivated = false;
     this.requestUpdate("collection", "selected");
   };
-  private onSelect = (data: mediaCardData) => {
+  private onSelect = (data: mediaCardData, target?: HTMLElement) => {
     const funcs = {
       item: this.onItemSelect,
       service: this.onServiceSelect,
@@ -677,12 +727,13 @@ export class MediaBrowser extends LitElement {
     };
     const function_ = funcs[data.type as string] as (
       data: mediaCardData,
-    ) => void;
+      target?: HTMLElement,
+    ) => Promise<void> | undefined;
     if (["playlist", "album", "artist"].includes(data.type)) {
       this.onCollectionSelect(data as mediaCardCollectionType);
       return;
     }
-    function_(data);
+    return function_(data, target);
   };
   private onPlaylistEnqueue = (
     data: mediaCardPlaylistData,

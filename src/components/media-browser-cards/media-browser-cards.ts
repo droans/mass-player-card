@@ -100,7 +100,7 @@ export class MediaBrowserCards extends LitElement {
   }
 
   private onItemSelected = (data: mediaCardData, target: HTMLElement) => {
-    this.onSelectAction(data, target);
+    return this.onSelectAction(data, target);
   };
   private onEnqueue = (data: mediaCardData, enqueue: EnqueueOptions) => {
     this.onEnqueueAction(data, enqueue);

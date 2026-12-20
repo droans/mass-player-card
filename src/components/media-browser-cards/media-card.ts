@@ -76,6 +76,7 @@ export class MediaCard extends LitElement {
   public onGoToDynamicPlaylistAction?: GoToDynamicPlaylistService;
 
   @state() renderDropdown = false;
+  @state() private busy = false;
   @state() private _icons!: Icons;
   @state() private _config!: MediaCardItem;
   @state() private images?: ImageURLWithFallbacks;
@@ -354,10 +355,16 @@ export class MediaCard extends LitElement {
     if (event_.button != 0) {
       return;
     }
-    if (this.skeleton) {
+    if (this.skeleton || this.busy) {
       return;
     }
-    this.onSelectAction(this._config.data, this);
+    const result = this.onSelectAction(this._config.data, this);
+    if (result instanceof Promise) {
+      this.busy = true;
+      void result.finally(() => {
+        this.busy = false;
+      });
+    }
   };
   private removePointerEvents() {
     document.body.removeEventListener("pointerup", this.onPointerUp);
@@ -502,11 +509,15 @@ export class MediaCard extends LitElement {
   private generateCard(): TemplateResult {
     return html`
       <wa-card
-        class="media-card"
+        class="media-card ${this.busy ? "busy" : ""}"
         @pointerdown=${this.onPointerDown}
         slot="trigger"
+        aria-busy=${this.busy ? "true" : "false"}
       >
-        <div slot="media" id="media">${this.renderThumbnail()}</div>
+        <div slot="media" id="media">
+          ${this.renderThumbnail()}
+          ${this.busy ? html`<div class="busy-overlay"><div class="busy-spinner"></div></div>` : ""}
+        </div>
         ${this.renderTitle()}
       </wa-card>
       ${this.renderCardMenu()}

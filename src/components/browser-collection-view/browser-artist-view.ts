@@ -106,7 +106,7 @@ export class MassBrowserArtistView extends BrowserViewBase {
     this.animateHeaderEnqueue();
   }
   private onItemSelected = (data: mediaCardData, target: HTMLElement) => {
-    this.onCollectionSelectAction(data, target);
+    return this.onCollectionSelectAction(data, target);
   };
   private onDrill = () => {
     this.onCollectionDrillAction("artist", this.id, this.title);

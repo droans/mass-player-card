@@ -59,6 +59,10 @@ export class MassPlaylistTrackRow extends LitElement {
   private _activeEntityConfig?: EntityConfig;
 
   @state() private images?: ImageURLWithFallbacks;
+  // tap feedback: spinner while MA starts the track, highlight a moment after
+  @state() private busy = false;
+  @state() private justPlayed = false;
+  private _justPlayedTimer?: number;
 
   @consume({ context: configContext, subscribe: true })
   private cardConfig!: Config;
@@ -215,9 +219,34 @@ export class MassPlaylistTrackRow extends LitElement {
     }
     this.onGoToDynamicPlaylistAction(this._createMediaCardServiceData());
   };
-  private onPlaylistItemSelected = (event_: Event) => {
+  private onPlaylistItemSelected = async (event_: Event) => {
     event_.stopPropagation();
-    void this.playTrackEnqueuePlaylist();
+    if (this.busy) {
+      return;
+    }
+    this.busy = true;
+    window.clearTimeout(this._justPlayedTimer);
+    try {
+      await this.playTrackEnqueuePlaylist();
+      const playing = getTranslation(
+        "browser.toast.playing",
+        this.uiHass,
+      ) as string;
+      this.raiseToast(`${playing}: ${this.track.media_title}`);
+      this.justPlayed = true;
+      this._justPlayedTimer = window.setTimeout(() => {
+        this.justPlayed = false;
+      }, 2500);
+    } catch (error_) {
+      const failed = getTranslation(
+        "browser.toast.play_failed",
+        this.uiHass,
+      ) as string;
+      const reason = (error_ as { message?: string } | undefined)?.message;
+      this.raiseToast(reason ? `${failed}: ${reason}` : failed);
+    } finally {
+      this.busy = false;
+    }
   };
   private async playTrackEnqueuePlaylist() {
     if (!this.activeEntityConfig) {
@@ -337,20 +366,31 @@ export class MassPlaylistTrackRow extends LitElement {
     const _imgs = fallbackImages.filter(Boolean) as string[];
     const img = _imgs.length > 0 ? _imgs[0] : thumb;
     return html`
-      <img
-        class="thumbnail"
-        slot="start"
-        src="${img}"
-        @error=${handleImageFallback(fallbackImages)}
-        loading="lazy"
-      />
+      <span class="thumbnail-wrap" slot="start">
+        <img
+          class="thumbnail"
+          src="${img}"
+          @error=${handleImageFallback(fallbackImages)}
+          loading="lazy"
+        />
+        ${
+          this.busy
+            ? html`<span class="busy-overlay"
+                ><span class="busy-spinner"></span
+              ></span>`
+            : ""
+        }
+      </span>
     `;
   }
   protected render(): TemplateResult {
     const vibrantClass = this.useVibrant ? `vibrant` : ``;
     return html`
       <ha-list-item-button
-        class="button ${vibrantClass}"
+        class="button ${vibrantClass} ${
+          this.busy || this.justPlayed ? "selected" : ""
+        }"
+        aria-busy=${this.busy ? "true" : "false"}
         @click=${this.onPlaylistItemSelected}
         type="button"
       >

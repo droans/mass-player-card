@@ -20,6 +20,8 @@ export default {
   "browser.label.library": "Your Library",
   "browser.label.recents": "Recently Played",
   "browser.loading": "Loading...",
+  "browser.toast.playing": "Playing",
+  "browser.toast.play_failed": "Couldn't play",
   "browser.search.placeholder": "Search Music Assistant",
   "browser.sections.album": "Albums",
   "browser.sections.artist": "Artists",
