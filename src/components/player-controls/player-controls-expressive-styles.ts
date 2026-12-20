@@ -151,9 +151,15 @@ export default css`
     /* the skip buttons are square and set the height of the whole row, so cap them:
        on a wide card 10% of the width made the controls taller than the artwork */
     width: min(10%, var(--player-control-size));
+    /* on a phone 10% is ~36 px: keep a 44 px touch target, let the others shrink */
+    min-width: 44px;
+    flex-shrink: 0;
   }
   #player-controls-upper {
     --button-button-height: var(--player-control-size);
+    /* keep the outer skip buttons off the card edge */
+    padding-inline: 0.5rem;
+    box-sizing: border-box;
   }
   .mpc-button.skip::part(button) {
     --button-background-color: var(--md-sys-color-surface-container);
