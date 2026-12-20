@@ -274,9 +274,6 @@ export function formatDuration(dur: number | undefined) {
   return `${mins.toString()} minutes`;
 }
 
-export function isGroupPlayer(entity: ExtendedHassEntity | undefined): boolean {
-  return entity?.attributes.mass_player_type == "group";
-}
 export function playerEntityIsAvailable(
   entity: ExtendedHassEntity | undefined,
 ): boolean {
@@ -287,6 +284,10 @@ export function playerEntityIsAvailable(
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
   const hasQueue = (entity?.attributes?.active_queue ?? null) != "";
   return !["unknown", "unavailable"].includes(state) && hasQueue;
+}
+
+export function isGroupPlayer(entity: ExtendedHassEntity | undefined): boolean {
+  return entity?.attributes.mass_player_type == "group";
 }
 
 export function playerIsAvailable(
