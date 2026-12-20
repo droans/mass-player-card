@@ -7,6 +7,7 @@ import {
 } from "mass-queue-types/packages/mass_queue/ws/get_info";
 import { RepeatMode } from "../const/enums";
 import { ExtendedHass, ExtendedHassEntity } from "../const/types";
+import { isEffectivelyMuted, muteTargets } from "../utils/utility";
 import { WSResponseSchemaFailure } from "mass-queue-types/packages/mass_queue/types/ws";
 
 export default class PlayerActions {
@@ -35,12 +36,13 @@ export default class PlayerActions {
   }
   async actionMuteToggle(entity: HassEntity) {
     // Assume that entity might not be updated
-    const ent = this.hass.states[entity.entity_id] as ExtendedHassEntity;
-    const isMuted = ent.attributes.is_volume_muted;
-    const mute = !isMuted;
+    const states = this.hass.states as Record<string, ExtendedHassEntity>;
+    const ent = states[entity.entity_id];
+    const mute = !isEffectivelyMuted(states, ent);
+    const targets = muteTargets(states, ent).map((target) => target.entity_id);
     try {
       await this.hass.callService("media_player", "volume_mute", {
-        entity_id: entity.entity_id,
+        entity_id: targets.length > 0 ? targets : entity.entity_id,
         is_volume_muted: mute,
       });
     } catch (error) {

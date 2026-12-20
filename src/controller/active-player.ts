@@ -65,6 +65,7 @@ import { generateProxiedImageURLForMedia } from "../utils/url";
 import {
   getMediaURIComponents,
   isActive,
+  isEffectivelyMuted,
   jsonMatch,
   playerHasUpdated,
   playerIsAvailable,
@@ -210,7 +211,10 @@ export class ActivePlayerController {
       newVolEntity?.attributes.volume_level;
     const mutedChanged =
       currentVolEntity?.attributes.is_volume_muted !=
-      newVolEntity?.attributes.is_volume_muted;
+        newVolEntity?.attributes.is_volume_muted ||
+      (this.activePlayerData !== undefined &&
+        this.activePlayerData.muted !=
+          isEffectivelyMuted(hass.states, newVolEntity));
     if (volumeChanged || mutedChanged) {
       this.selectivelyUpdateActivePlayerData();
     }
@@ -535,14 +539,17 @@ export class ActivePlayerController {
       const updatedVolume = Math.floor(
         (updatedVolumePlayer.attributes.volume_level ?? 0) * 100,
       );
-      const updatedMute = updatedVolumePlayer.attributes.is_volume_muted;
+      const updatedMute = isEffectivelyMuted(
+        this.hass.states,
+        updatedVolumePlayer,
+      );
       if (data.volume != updatedVolume) {
         anyChanges = true;
         data.volume = updatedVolume;
       }
       if (data.muted != updatedMute) {
         anyChanges = true;
-        data.muted = updatedMute ?? false;
+        data.muted = updatedMute;
       }
     }
 
@@ -720,7 +727,7 @@ export class ActivePlayerController {
         player?.attributes.entity_picture ??
         "",
       track_title: player?.attributes.media_title ?? "",
-      muted: volumePlayer?.attributes.is_volume_muted ?? true,
+      muted: isEffectivelyMuted(this.hass.states, volumePlayer),
       volume: Math.floor((volumePlayer?.attributes.volume_level ?? 0) * 100),
       player_name: this.activePlayerName,
       favorite,
