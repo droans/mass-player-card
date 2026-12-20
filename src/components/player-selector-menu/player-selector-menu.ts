@@ -19,7 +19,8 @@ import {
   UIServicesHass,
 } from "../../const/types";
 import { computeEntityName } from "../../utils/entity-name";
-import { playerEntityIsAvailable } from "../../utils/utility";
+import { getTranslation } from "../../utils/translations";
+import { isGroupPlayer, playerEntityIsAvailable } from "../../utils/utility";
 import "../menu-button/menu-button";
 import styles from "./player-selector-menu-styles";
 
@@ -63,10 +64,16 @@ export class MassCardPlayerSelector extends LitElement {
         fallback = ent.attributes.entity_picture ?? "";
       }
       const disabled = playerEntityIsAvailable(ent) ? {} : { disabled: true };
+      const isGroup = isGroupPlayer(ent);
+      const memberCount = ent.attributes.group_members?.length ?? 0;
       const r: ListItemData = {
         option: item.entity_id,
-        icon: this.Icons.SPEAKER,
+        icon: isGroup ? this.Icons.SPEAKER_MULTIPLE : this.Icons.SPEAKER,
         title: name,
+        subtitle:
+          isGroup && memberCount
+            ? `${getTranslation("players.label.group_of", this.hassUIServices) as string} ${memberCount.toString()}`
+            : undefined,
         image: {
           url,
           fallback,
@@ -100,11 +107,20 @@ export class MassCardPlayerSelector extends LitElement {
             slot="icon"
           ></ha-svg-icon>
           ${player?.title}
+          ${
+            player?.subtitle
+              ? html`<span class="player-note">· ${player.subtitle}</span>`
+              : ``
+          }
         </ha-dropdown-item>
       `;
     });
   }
   protected renderTriggerButton(): TemplateResult {
+    const ent = this.hassPlayers?.states[this.activeEntityConfig.entity_id];
+    const triggerIcon = isGroupPlayer(ent)
+      ? this.Icons.SPEAKER_MULTIPLE
+      : this.Icons.SPEAKER;
     return html`
       <mpc-button
         slot="trigger"
@@ -119,7 +135,7 @@ export class MassCardPlayerSelector extends LitElement {
         <ha-svg-icon
           slot="start"
           id="trigger-icon-player"
-          .path=${this.Icons.SPEAKER_OUTLINE}
+          .path=${triggerIcon}
         ></ha-svg-icon>
         ${this.playerData?.player_name}
         <ha-svg-icon

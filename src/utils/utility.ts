@@ -274,6 +274,9 @@ export function formatDuration(dur: number | undefined) {
   return `${mins.toString()} minutes`;
 }
 
+export function isGroupPlayer(entity: ExtendedHassEntity | undefined): boolean {
+  return entity?.attributes.mass_player_type == "group";
+}
 export function playerEntityIsAvailable(
   entity: ExtendedHassEntity | undefined,
 ): boolean {

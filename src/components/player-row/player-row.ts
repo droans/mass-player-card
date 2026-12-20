@@ -10,38 +10,36 @@ import { VibrationPattern } from "../../const/common";
 import {
   activeEntityConfigContext,
   EntityConfig,
-  hassPlayersContext,
   hassUIServicesContext,
   hiddenElementsConfigContext,
   IconsContext,
 } from "../../const/context";
 
 import {
-  isActive,
+  isGroupPlayer,
   jsonMatch,
   playerEntityIsAvailable,
 } from "../../utils/utility";
 
 import { HiddenElementsConfig } from "../../config/config";
-import { Thumbnail } from "../../const/enums";
 import { Icons } from "../../const/icons";
 import {
   EntityName,
   ExtendedHassEntity,
-  PlayersHass,
   UIServicesHass,
 } from "../../const/types";
 import { computeEntityName } from "../../utils/entity-name";
-import { getThumbnail, handleImageFallback } from "../../utils/thumbnails";
+import { getTranslation } from "../../utils/translations";
 import styles from "./player-row-styles";
 
 @customElement("mpc-player-row")
 export class PlayerRow extends LitElement {
   @property({ attribute: "selected", type: Boolean }) selected = false;
+  /** Member of the group currently being controlled: no transfer action. */
+  @property({ attribute: false }) member = false;
+  @property({ attribute: false }) subtitle = ``;
 
   @consume({ context: IconsContext }) private Icons!: Icons;
-  @consume({ context: hassPlayersContext, subscribe: true })
-  private hassPlayers?: PlayersHass;
   @consume({ context: hassUIServicesContext, subscribe: true })
   private hassUI?: UIServicesHass;
   @consume({ context: hiddenElementsConfigContext, subscribe: true })
@@ -99,46 +97,39 @@ export class PlayerRow extends LitElement {
   };
 
   private renderThumbnail() {
-    const attributes = this.playerEntity?.attributes;
-    const thumb = getThumbnail(this.hassUI, Thumbnail.HEADPHONES);
-    const entityPictureLocalUrl = attributes?.entity_picture_local;
-    const entityPictureUrl = attributes?.entity_picture;
-    const usedImage = entityPictureLocalUrl ?? entityPictureUrl ?? thumb;
-    const fallbackImages = [entityPictureLocalUrl, entityPictureUrl, thumb];
+    const group = isGroupPlayer(this.playerEntity);
+    const icon = group ? this.Icons.SPEAKER_MULTIPLE : this.Icons.SPEAKER;
     return html`
-      <img
-        class="thumbnail"
-        src="${usedImage}"
-        loading="lazy"
-        @error=${handleImageFallback(fallbackImages)}
+      <div
+        class="avatar ${group ? `avatar-group` : `avatar-speaker`}"
         slot="start"
-      />
+      >
+        <ha-svg-icon .path=${icon}></ha-svg-icon>
+      </div>
     `;
   }
   private renderTitle() {
     const title =
       computeEntityName(this.hassUI, this.playerEntity, this.playerName) ||
       "Media Player";
-    const activeStyle =
-      isActive(this.hassPlayers, this.playerEntity, this._entityConfig) &&
-      this.playerEntity?.state == "playing"
-        ? `audio-bars`
-        : `audio-bars-inactive`;
     return html`
-      <span slot="headline">
-        <div class="title-bars">
-          <div class="title">${title}</div>
-          <div class="${activeStyle}">
-            <div></div>
-            <div></div>
-            <div></div>
-            <div></div>
-          </div>
-        </div>
-      </span>
+      <span slot="headline" class="title">${title}</span>
+      ${
+        this.subtitle
+          ? html`<span slot="supporting-text" class="subtitle"
+              >${this.subtitle}</span
+            >`
+          : ``
+      }
     `;
   }
 
+  private get transferLabel(): string {
+    return getTranslation(
+      "players.label.move_players_label",
+      this.hassUI,
+    ) as string;
+  }
   protected renderTransferButton() {
     if (this.hide.players.transfer_button) {
       return html``;
@@ -150,6 +141,8 @@ export class PlayerRow extends LitElement {
         size="small"
         elevation="-1"
         class="action-button"
+        title=${this.transferLabel}
+        aria-label=${this.transferLabel}
       >
         <ha-svg-icon
           .path=${this.Icons.SWAP}
@@ -159,7 +152,7 @@ export class PlayerRow extends LitElement {
     `;
   }
   protected renderActionButtons() {
-    if (!this.selected && !this.hide.players.action_buttons) {
+    if (!this.selected && !this.member && !this.hide.players.action_buttons) {
       return html`
         <span
           slot="end"
