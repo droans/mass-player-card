@@ -526,6 +526,17 @@ export class MassPlayerArtwork extends LitElement {
     if (this.inactiveCarouselElement && this.carouselItems) {
       this.removeSlidesForInactiveCarousel();
     }
+    // The carousel only gets its "#carousel" id once something is playing.
+    // If the card first rendered while idle, firstUpdated() found nothing,
+    // so register it now: this starts the artwork colour scheme.
+    const active = this.controller.ActivePlayer;
+    if (
+      this.carouselElement &&
+      active &&
+      active.carouselElement !== this.carouselElement
+    ) {
+      active.carouselElement = this.carouselElement;
+    }
   }
   protected firstUpdated(): void {
     if (this.controller.ActivePlayer) {

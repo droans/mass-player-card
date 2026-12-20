@@ -464,9 +464,9 @@ export class ActivePlayerController {
     };
     const observer = new MutationObserver(this.observerCallback);
     observer.observe(this.carouselElement, config);
-    if (!this.expressiveScheme) {
-      this.createAndApplyExpressiveScheme();
-    }
+    // the artwork element is new: (re)build the scheme from it, replacing
+    // the default one an idle player got
+    this.createAndApplyExpressiveScheme();
     this._observer = observer;
   }
   private observerCallback = () => {
@@ -520,6 +520,11 @@ export class ActivePlayerController {
       await this.updateActivePlayerData();
     }
     this.setActiveArtistAndAlbum();
+    // An idle player renders no artwork element, so the observer that builds
+    // the colour scheme never starts: give it the default scheme meanwhile.
+    if (!this.expressiveScheme && !this.carouselElement) {
+      this.createAndApplyExpressiveScheme();
+    }
   }
   public selectivelyUpdateActivePlayerData() {
     const updatedPlayer = this.activeMediaPlayer;
@@ -1162,14 +1167,30 @@ export class ActivePlayerController {
       this._updatingScheme = false;
       return this.expressiveScheme;
     }
-    const scheme = await getOrGenerateExpressiveScheme(
-      activeArtwork,
-      schemeName,
-      darkMode,
-    );
-    this.expressiveScheme = scheme.scheme;
-    this._activeSchemeColor = scheme.color;
-    this._updatingScheme = false;
+    try {
+      const scheme = await Promise.race([
+        getOrGenerateExpressiveScheme(activeArtwork, schemeName, darkMode),
+        new Promise<never>((_resolve, reject) =>
+          window.setTimeout(() => {
+            reject(new Error("artwork scheme timed out"));
+          }, 5000),
+        ),
+      ]);
+      this.expressiveScheme = scheme.scheme;
+      this._activeSchemeColor = scheme.color;
+    } catch {
+      // Artwork that cannot be read (failed load, placeholder, CORS) must not
+      // leave the card without a scheme or stuck "updating" for good.
+      const color = generateDefaultExpressiveSchemeColor();
+      this._activeSchemeColor = color;
+      this.expressiveScheme = generateExpressiveSchemeFromColor(
+        color,
+        schemeName,
+        darkMode,
+      );
+    } finally {
+      this._updatingScheme = false;
+    }
     return this.expressiveScheme;
   }
   public disconnected() {
