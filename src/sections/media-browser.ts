@@ -118,6 +118,9 @@ export class MediaBrowser extends LitElement {
   @state() private customSections: customSectionConfig[] = [];
   @state() private drillCards: MediaCardItem[] = [];
   @state() private drillTitle = "";
+  // which home section the "see all" list came from, so the type chips
+  // can switch it (favorites/recents) or be hidden (recommendations)
+  private drillSectionType?: SectionType;
 
   @consume({
     context: hiddenElementsConfigContext,
@@ -233,6 +236,7 @@ export class MediaBrowser extends LitElement {
       return;
     }
     const mediaType = this.mediaType;
+    this.refreshDrill();
     this.recentsCards = this.cards.recents[mediaType];
     this.recommendations = this.controller.Browser.getRecommendationsForMedia(
       mediaType as MediaTypes,
@@ -241,6 +245,34 @@ export class MediaBrowser extends LitElement {
       mediaType as MediaTypes,
     );
     this.favoriteCards = this.cards.favorites[mediaType];
+  }
+
+  private get drillFollowsChips(): boolean {
+    return (
+      this.activeSubSection == "drill" &&
+      (this.drillSectionType == "favorite" || this.drillSectionType == "recent")
+    );
+  }
+  private refreshDrill() {
+    if (!this.drillFollowsChips || !this.cards || !this.mediaType) {
+      return;
+    }
+    if (this.drillSectionType == "favorite") {
+      this.drillCards = this.cards.favorites[this.mediaType] ?? [];
+      this.drillTitle = this.favoritesTitle();
+      return;
+    }
+    this.drillCards = this.cards.recents[this.mediaType] ?? [];
+    this.drillTitle = this.recentsTitle();
+  }
+  private favoritesTitle(): string {
+    const translationKey = this.getMediaTypeFavoriteConfig().favorites_only
+      ? "browser.label.favorites"
+      : "browser.label.library";
+    return `❤️ ${getTranslation(translationKey, this.hassUI) as string}`;
+  }
+  private recentsTitle(): string {
+    return `🕑 ${getTranslation("browser.label.recents", this.hassUI) as string}`;
   }
 
   private getMediaTypeFavoriteConfig(): FavoriteItemConfig {
@@ -373,6 +405,7 @@ export class MediaBrowser extends LitElement {
       }
       this.drillCards = recommendation.items;
       this.drillTitle = sectionTitle;
+      this.drillSectionType = sectionType;
       this.setPreviousSection();
       this.activeSubSection = "drill";
       return;
@@ -390,6 +423,7 @@ export class MediaBrowser extends LitElement {
     }
     this.drillCards = sectionCards;
     this.drillTitle = sectionTitle;
+    this.drillSectionType = sectionType;
     this.setPreviousSection();
     this.activeSubSection = SEARCH_SECTIONS.includes(this.activeSection)
       ? `drill-search`
@@ -856,6 +890,7 @@ export class MediaBrowser extends LitElement {
       !this.cards ||
       SEARCH_SECTIONS.includes(this.activeSection) ||
       this.activeSubSection == "collection" ||
+      (this.activeSubSection == "drill" && !this.drillFollowsChips) ||
       this.hiddenElements.media_browser.chips ||
       !this.config
     ) {
@@ -1079,11 +1114,10 @@ export class MediaBrowser extends LitElement {
     ) {
       return html``;
     }
-    const translation = getTranslation("browser.label.recents", this.hassUI);
     return html`
       <div class="browser-card-section recents">
         <mpc-browser-cards
-          title="🕑 ${translation}"
+          title="${this.recentsTitle()}"
           id="recents"
           direction="horizontal"
           .onEnqueueAction=${this.onEnqueue}
@@ -1109,14 +1143,10 @@ export class MediaBrowser extends LitElement {
     ) {
       return html``;
     }
-    const translationKey = favoritesMediaTypeConfig.favorites_only
-      ? "browser.label.favorites"
-      : "browser.label.library";
-    const translation = getTranslation(translationKey, this.hassUI);
     return html`
       <div class="browser-card-section favorites">
         <mpc-browser-cards
-          title="❤️ ${translation}"
+          title="${this.favoritesTitle()}"
           id="favorite"
           direction="horizontal"
           .onEnqueueAction=${this.onEnqueue}
