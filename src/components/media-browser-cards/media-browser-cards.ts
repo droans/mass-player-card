@@ -26,6 +26,8 @@ export type SectionType = "favorite" | "recent" | "recommendation" | "search";
 @customElement("mpc-browser-cards")
 export class MediaBrowserCards extends LitElement {
   @property({ attribute: "title" }) title!: string;
+  // optional icon (mdi path) shown before the title, in the accent colour
+  @property({ attribute: false }) titleIcon?: string;
   @property({ attribute: "id" }) id!: string;
   @property({ attribute: "direction", type: String })
   direction: "horizontal" | "vertical" = "horizontal";
@@ -217,7 +219,17 @@ export class MediaBrowserCards extends LitElement {
   protected render(): TemplateResult {
     return html`
       <div id="title-div">
-        <div id="title">${this.title}</div>
+        <div id="title">
+          ${
+            this.titleIcon
+              ? html`<ha-svg-icon
+                  class="title-icon"
+                  .path=${this.titleIcon}
+                ></ha-svg-icon>`
+              : ""
+          }
+          <span class="title-text">${this.title}</span>
+        </div>
         ${this.renderDrillButton()}
       </div>
       <div id="cards">${this.renderCards()}</div>

@@ -102,4 +102,27 @@ export default css`
     align-self: center;
     margin-left: 8px;
   }
+  .queue-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    padding: 5rem 1.5rem;
+    text-align: center;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .queue-empty-icon {
+    --mdc-icon-size: 4rem;
+    opacity: 0.7;
+  }
+  .queue-empty-title {
+    font-size: 1.25rem;
+    font-weight: 600;
+    color: var(--md-sys-color-on-surface);
+  }
+  .queue-empty-body {
+    font-size: 0.95rem;
+    max-width: 26rem;
+  }
 `;

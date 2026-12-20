@@ -70,6 +70,10 @@ export default {
 
   "queue.header": "Now Playing",
   "queue.up_next": "Up Next",
+  "queue.empty.title": "Nothing queued right now",
+  "queue.empty.player": "This player",
+  "queue.empty.body":
+    "{player} isn't playing anything. Choose something from the Library to start.",
   "tab.player.label": "MUSIC",
   "tab.queue.label": "QUEUE",
   "tab.browser.label": "LIBRARY",

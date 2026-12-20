@@ -118,6 +118,7 @@ export class MediaBrowser extends LitElement {
   @state() private customSections: customSectionConfig[] = [];
   @state() private drillCards: MediaCardItem[] = [];
   @state() private drillTitle = "";
+  @state() private drillIcon?: string;
   // which home section the "see all" list came from, so the type chips
   // can switch it (favorites/recents) or be hidden (recommendations)
   private drillSectionType?: SectionType;
@@ -260,19 +261,21 @@ export class MediaBrowser extends LitElement {
     if (this.drillSectionType == "favorite") {
       this.drillCards = this.cards.favorites[this.mediaType] ?? [];
       this.drillTitle = this.favoritesTitle();
+      this.drillIcon = this.Icons.HEART;
       return;
     }
     this.drillCards = this.cards.recents[this.mediaType] ?? [];
     this.drillTitle = this.recentsTitle();
+    this.drillIcon = this.Icons.RECENTS;
   }
   private favoritesTitle(): string {
     const translationKey = this.getMediaTypeFavoriteConfig().favorites_only
       ? "browser.label.favorites"
       : "browser.label.library";
-    return `❤️ ${getTranslation(translationKey, this.hassUI) as string}`;
+    return getTranslation(translationKey, this.hassUI) as string;
   }
   private recentsTitle(): string {
-    return `🕑 ${getTranslation("browser.label.recents", this.hassUI) as string}`;
+    return getTranslation("browser.label.recents", this.hassUI) as string;
   }
 
   private getMediaTypeFavoriteConfig(): FavoriteItemConfig {
@@ -405,6 +408,7 @@ export class MediaBrowser extends LitElement {
       }
       this.drillCards = recommendation.items;
       this.drillTitle = sectionTitle;
+      this.drillIcon = this.Icons.SUGGESTIONS;
       this.drillSectionType = sectionType;
       this.setPreviousSection();
       this.activeSubSection = "drill";
@@ -423,6 +427,12 @@ export class MediaBrowser extends LitElement {
     }
     this.drillCards = sectionCards;
     this.drillTitle = sectionTitle;
+    this.drillIcon =
+      sectionType == "favorite"
+        ? this.Icons.HEART
+        : sectionType == "recent"
+          ? this.Icons.RECENTS
+          : undefined;
     this.drillSectionType = sectionType;
     this.setPreviousSection();
     this.activeSubSection = SEARCH_SECTIONS.includes(this.activeSection)
@@ -1061,7 +1071,8 @@ export class MediaBrowser extends LitElement {
       return html`
         <div class="browser-card-section recommendations">
           <mpc-browser-cards
-            title="✨ ${rec.title}"
+            title="${rec.title}"
+            .titleIcon=${this.Icons.SUGGESTIONS}
             direction="horizontal"
             .onEnqueueAction=${this.onEnqueue}
             .onSelectAction=${this.onSelect}
@@ -1082,6 +1093,7 @@ export class MediaBrowser extends LitElement {
       <div class="browser-card-section drill">
         <mpc-browser-cards
           title=${this.drillTitle}
+          .titleIcon=${this.drillIcon}
           direction="vertical"
           .onEnqueueAction=${this.onEnqueue}
           .onSelectAction=${this.onSelect}
@@ -1169,6 +1181,7 @@ export class MediaBrowser extends LitElement {
       <div class="browser-card-section recents">
         <mpc-browser-cards
           title="${this.recentsTitle()}"
+          .titleIcon=${this.Icons.RECENTS}
           id="recents"
           direction="horizontal"
           .onEnqueueAction=${this.onEnqueue}
@@ -1198,6 +1211,7 @@ export class MediaBrowser extends LitElement {
       <div class="browser-card-section favorites">
         <mpc-browser-cards
           title="${this.favoritesTitle()}"
+          .titleIcon=${this.Icons.HEART}
           id="favorite"
           direction="horizontal"
           .onEnqueueAction=${this.onEnqueue}
