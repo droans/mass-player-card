@@ -155,4 +155,10 @@ export default css`
   .menu-header::part(menu-svg) {
     color: var(--md-sys-color-on-secondary-container);
   }
+  .member-note {
+    display: block;
+    font-size: 0.75rem;
+    font-weight: 400;
+    color: var(--md-sys-color-on-surface-variant);
+  }
 `;

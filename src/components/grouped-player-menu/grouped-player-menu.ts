@@ -5,6 +5,7 @@ import {
   LitElement,
   PropertyValues,
   TemplateResult,
+  nothing,
 } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import PlayerActions from "../../actions/player-actions";
@@ -146,33 +147,56 @@ export class MassCardPlayerSelector extends LitElement {
       "players.label.unjoin",
       this.uiHass,
     ) as string;
+    const leadLabel = getTranslation(
+      "players.label.group_leader",
+      this.uiHass,
+    ) as string;
+    // Music Assistant lists a group's leader first. The other speakers stream
+    // through it, so unjoining it breaks up the whole group and stops playback.
+    const groupEntityId =
+      this.controller.ActivePlayer?.activeEntityConfig.entity_id;
+    const groupMembers: string[] = groupEntityId
+      ? (this.playersHass.states[groupEntityId]?.attributes.group_members ?? [])
+      : [];
+    const leaderId = groupMembers.length > 1 ? groupMembers[0] : undefined;
     const members = this.groupedPlayers.map((item) => {
       const ent = this.playersHass.states[item.entity_id];
       const name = this.controller.hass
         ? computeEntityName(this.controller.hass, ent, item.name)
         : ``;
+      const isLeader = item.entity_id == leaderId;
       return html`
         <div class="member">
           <div class="member-head">
             <div class="avatar avatar-speaker">
               <ha-svg-icon .path=${this.Icons.SPEAKER}></ha-svg-icon>
             </div>
-            <span class="member-title">${name}</span>
-            <mpc-button
-              .onPressService=${this.onUnjoinSelect}
-              role="${role}"
-              size="small"
-              elevation="-1"
-              class="grouped-button-unjoin"
-              title="${unjoinLabel}: ${name}"
-              aria-label="${unjoinLabel}: ${name}"
+            <span class="member-title"
+              >${name}${
+                isLeader
+                  ? html`<span class="member-note">${leadLabel}</span>`
+                  : nothing
+              }</span
             >
-              <ha-svg-icon
-                .path=${this.Icons.LINK_OFF}
-                class="grouped-svg-unjoin"
-                .entity="${item.entity_id}"
-              ></ha-svg-icon>
-            </mpc-button>
+            ${
+              isLeader
+                ? nothing
+                : html`<mpc-button
+                    .onPressService=${this.onUnjoinSelect}
+                    role="${role}"
+                    size="small"
+                    elevation="-1"
+                    class="grouped-button-unjoin"
+                    title="${unjoinLabel}: ${name}"
+                    aria-label="${unjoinLabel}: ${name}"
+                  >
+                    <ha-svg-icon
+                      .path=${this.Icons.LINK_OFF}
+                      class="grouped-svg-unjoin"
+                      .entity="${item.entity_id}"
+                    ></ha-svg-icon>
+                  </mpc-button>`
+            }
           </div>
           <div class="slider-row member-slider-row">
             <mpc-volume-slider

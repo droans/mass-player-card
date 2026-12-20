@@ -69,6 +69,7 @@ export default {
   "players.label.speakers": "speakers",
   "players.label.group_volume": "group volume",
   "players.label.unjoin": "Remove from group",
+  "players.label.group_leader": "Leads the group",
   "players.label.group_of": "group of",
   "players.label.in_group": "In",
   "players.label.speakers_in": "Speakers in",
