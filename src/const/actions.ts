@@ -29,7 +29,7 @@ export type BrowserItemSelectedService = (
 export type CardSelectedService = (
   data: mediaCardData,
   target: HTMLElement,
-) => void;
+) => void | Promise<void>;
 
 export type GoToArtistService = (
   data: mediaCardAlbumData | mediaCardServiceData,

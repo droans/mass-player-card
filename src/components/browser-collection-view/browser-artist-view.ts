@@ -106,7 +106,7 @@ export class MassBrowserArtistView extends BrowserViewBase {
     this.animateHeaderEnqueue();
   }
   private onItemSelected = (data: mediaCardData, target: HTMLElement) => {
-    this.onCollectionSelectAction(data, target);
+    return this.onCollectionSelectAction(data, target);
   };
   private onDrill = () => {
     this.onCollectionDrillAction("artist", this.id, this.title);
@@ -130,9 +130,10 @@ export class MassBrowserArtistView extends BrowserViewBase {
       "browser.loading",
       this.hassUIServices,
     ) as string;
-    const trackString = this.tracks
-      ? `${this.tracks.length.toString()} ${trackLabel}`
-      : loadingLabel;
+    const trackString =
+      !this.loadingTracks && this.tracks
+        ? `${this.tracks.length.toString()} ${trackLabel}`
+        : loadingLabel;
     return html`
       ${this.renderTitle()}
       <div id="collection-info">

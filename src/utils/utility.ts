@@ -326,7 +326,12 @@ export function fireToast(element: HTMLElement, params: ShowToastParameters) {
     composed: true,
   };
   const event_ = new CustomEvent("hass-notification", eventDetails);
-  element.dispatchEvent(event_);
+  // A section that was switched away from is detached, and its events
+  // never reach Home Assistant: send those to the app root instead.
+  const target = element.isConnected
+    ? element
+    : (document.querySelector("home-assistant") ?? element);
+  target.dispatchEvent(event_);
 }
 
 export interface SplitURI {
