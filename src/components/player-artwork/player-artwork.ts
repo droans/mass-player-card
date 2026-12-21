@@ -471,7 +471,7 @@ export class MassPlayerArtwork extends LitElement {
             class="artwork"
             id="img-playing"
             src="${usedUrl}"
-            loading="lazy"
+            loading="eager"
             @error=${handleImageFallback(fallbackImages)}
           />
         </div>
