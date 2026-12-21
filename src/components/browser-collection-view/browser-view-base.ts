@@ -165,6 +165,11 @@ export class BrowserViewBase extends LitElement {
     return this._collectionData;
   }
 
+  // True until the first batch of tracks has arrived
+  protected get loadingTracks(): boolean {
+    return this.loading && !this.tracks?.length;
+  }
+
   protected setHiddenElements() {
     this.updateEnqueueButtons();
   }

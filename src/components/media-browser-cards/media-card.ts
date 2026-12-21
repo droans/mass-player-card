@@ -103,6 +103,10 @@ export class MediaCard extends LitElement {
   public onSelectAction!: CardSelectedService;
   private timeout?: number;
   private holdDelayMs = 500;
+  // A finger always drifts a little; only a real drag (scroll) cancels a tap
+  private tapSlopPx = 10;
+  private startX = 0;
+  private startY = 0;
   private _enqueueButtons?: ListItems;
   private _hasRequestedAllImages = false;
 
@@ -304,14 +308,27 @@ export class MediaCard extends LitElement {
     this.renderDropdown = true;
     this.updateEnqueueButtons();
   };
-  private onPointerMove = () => {
+  private onPointerMove = (event_: PointerEvent) => {
+    const dx = event_.clientX - this.startX;
+    const dy = event_.clientY - this.startY;
+    if (Math.hypot(dx, dy) <= this.tapSlopPx) {
+      return;
+    }
+    clearTimeout(this.timeout);
     this.timeout = undefined;
+  };
+  private onPointerCancel = () => {
+    clearTimeout(this.timeout);
+    this.timeout = undefined;
+    this.removePointerEvents();
   };
   private onPointerDown = (event_: PointerEvent) => {
     event_.stopImmediatePropagation();
     if (event_.button != 0) {
       return;
     }
+    this.startX = event_.clientX;
+    this.startY = event_.clientY;
     this.addPointerEvents();
     this.timeout = window.setTimeout(() => {
       if (!this.timeout) {
@@ -345,10 +362,12 @@ export class MediaCard extends LitElement {
   private removePointerEvents() {
     document.body.removeEventListener("pointerup", this.onPointerUp);
     document.body.removeEventListener("pointermove", this.onPointerMove);
+    document.body.removeEventListener("pointercancel", this.onPointerCancel);
   }
   private addPointerEvents() {
     document.body.addEventListener("pointerup", this.onPointerUp);
     document.body.addEventListener("pointermove", this.onPointerMove);
+    document.body.addEventListener("pointercancel", this.onPointerCancel);
   }
   protected renderEnqueueButton(button: ListItemData): TemplateResult {
     return html`
