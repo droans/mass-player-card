@@ -36,7 +36,7 @@ export default css`
   #container {
     box-shadow: unset;
     overflow: hidden;
-    height: var(--mass-player-card-height);
+    height: calc(var(--mass-player-card-height) - 1rem);
     border-radius: var(--expressive-border-radius-container);
     display: flex;
     flex-direction: column;
