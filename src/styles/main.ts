@@ -3,7 +3,33 @@ export default css`
   :host {
     --mass-player-card-height: var(--mass-player-card-section-height, 50rem);
 
-    --artwork-height: 20rem !important;
+    /* Artwork
+      large: container >= 47rem
+      medium: container >= 42rem
+      small: container >= 38rem
+    */
+    --artwork-height-large: 20rem !important;
+    --artwork-height-medium: 16rem !important;
+    --artwork-height-small: 12rem !important;
+    --artwork-height-xsmall: 8rem !important;
+
+    /* Upper controls
+      large: container >= 48rem
+      medium: container >= 43rem
+      small: container >= 38rem
+    */
+    --play-pause-icon-height-large: 6rem;
+    --next-prev-icon-height-large: 3.5rem;
+
+    --play-pause-icon-height-medium: 5rem;
+    --next-prev-icon-height-medium: 3.5rem;
+
+    --play-pause-icon-height-small: 4rem;
+    --next-prev-icon-height-small: 3.5rem;
+
+    --play-pause-icon-height-xsmall: 3rem;
+    --next-prev-icon-height-xsmall: 3rem;
+
     --expressive-audio-bars-initial-color: var(
       --mass-player-card-audio-bars-initial-color,
       var(--md-sys-color-tertiary)

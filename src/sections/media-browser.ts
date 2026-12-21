@@ -757,6 +757,7 @@ export class MediaBrowser extends LitElement {
           size="medium"
           clearable
           pill
+          autofocus
           @sl-input=${this.onSearchInput}
         >
           <span slot="suffix">

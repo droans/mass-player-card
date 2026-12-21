@@ -18,14 +18,12 @@ export default css`
     --lower-controls-button-start-border-radius: 8px;
     --lower-controls-button-end-border-radius: 8px;
 
-    --next-prev-icon-height: 48px;
     --next-border-radius: 36px 18px 18px 36px !important;
     --next-start-border-radius: 18px;
     --next-end-border-radius: 36px;
     --prev-start-border-radius: 36px;
     --prev-end-border-radius: 18px;
     --prev-border-radius: 18px 36px 36px 18px !important;
-    --play-pause-icon-height: 80px;
 
     --play-pause-border-radius: 18px !important;
   }
@@ -38,11 +36,21 @@ export default css`
     --ha-button-start-border-radius: var(--next-start-border-radius);
     --ha-button-end-border-radius: var(--next-end-border-radius);
     --used-button-border-radius: var(--prev-border-radius);
+    --button-button-height: max(
+      100%,
+      var(--play-pause-icon-height),
+      var(--next-prev-button-height)
+    );
   }
   #button-previous {
     --ha-button-start-border-radius: var(--prev-start-border-radius);
     --ha-button-end-border-radius: var(--prev-end-border-radius);
     --used-button-border-radius: var(--next-border-radius);
+    --button-button-height: max(
+      100%,
+      var(--play-pause-icon-height),
+      var(--next-prev-button-height)
+    );
   }
   #button-skip-backwards,
   #button-skip-forwards {
@@ -129,10 +137,10 @@ export default css`
   }
   .mpc-button.play-pause {
     width: 30%;
+    --button-button-height: max(100%, var(--play-pause-button-height));
   }
   .mpc-button.play-pause::part(button) {
     width: 100%;
-    height: 100%;
   }
   .mpc-button.next,
   .mpc-button.previous {
