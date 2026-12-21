@@ -274,6 +274,41 @@ export function formatDuration(dur: number | undefined) {
   return `${mins.toString()} minutes`;
 }
 
+/**
+ * Entities that actually carry the mute state for `entity`. A Music Assistant
+ * sync group reports no `is_volume_muted` of its own, so its members are used.
+ */
+export function muteTargets(
+  states: Record<string, ExtendedHassEntity | undefined>,
+  entity: ExtendedHassEntity | undefined,
+): ExtendedHassEntity[] {
+  if (!entity) {
+    return [];
+  }
+  if (entity.attributes.is_volume_muted !== undefined) {
+    return [entity];
+  }
+  const members = entity.attributes.group_members ?? [];
+  const targets = members
+    .filter((member) => member != entity.entity_id)
+    .map((member) => states[member])
+    .filter(
+      (member): member is ExtendedHassEntity =>
+        member?.attributes.is_volume_muted !== undefined,
+    );
+  return targets.length > 0 ? targets : [entity];
+}
+/** Muted only when every entity that carries the mute state is muted. */
+export function isEffectivelyMuted(
+  states: Record<string, ExtendedHassEntity | undefined>,
+  entity: ExtendedHassEntity | undefined,
+): boolean {
+  const targets = muteTargets(states, entity);
+  if (targets.length === 0) {
+    return false;
+  }
+  return targets.every((target) => target.attributes.is_volume_muted === true);
+}
 export function playerEntityIsAvailable(
   entity: ExtendedHassEntity | undefined,
 ): boolean {
