@@ -148,11 +148,23 @@ export default css`
   }
 
   .chevron-div {
-    width: 5rem;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-right: 8px;
+  }
+  /* transparent + outline, like the album/playlist row menu button */
+  .chevron-button {
+    --button-border-radius: 6px;
+    --button-outline-color: var(
+      --md-sys-color-outline-variant,
+      var(--outline-color)
+    );
   }
   .chevron-icon {
-    height: 30px;
-    width: 30px;
+    --mdc-icon-size: 20px;
+    height: 20px;
+    width: 20px;
   }
 
   #headline {

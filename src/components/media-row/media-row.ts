@@ -294,9 +294,10 @@ export class MediaRow extends LitElement {
     if (this.actionButtonsHidden() || !this.mediaItem?.show_action_buttons) {
       return html``;
     }
+    // same outlined "more" button as album/playlist rows; X while open
     const icon = this.actionButtonsExpanded
-      ? this.Icons.CARET_UP
-      : this.Icons.CARET_DOWN;
+      ? this.Icons.CLOSE
+      : this.Icons.OVERFLOW;
     return html`
       <div
         class="chevron-div"
@@ -308,8 +309,9 @@ export class MediaRow extends LitElement {
         <mpc-button
           .onPressService=${this.onChevronSelected}
           role="plain"
-          size="medium"
+          size="small"
           elevation="-1"
+          outlined
           class="chevron-button"
         >
           <ha-svg-icon class="chevron-icon" .path=${icon}></ha-svg-icon>

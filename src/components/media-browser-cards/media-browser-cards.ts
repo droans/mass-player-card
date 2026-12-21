@@ -26,6 +26,8 @@ export type SectionType = "favorite" | "recent" | "recommendation" | "search";
 @customElement("mpc-browser-cards")
 export class MediaBrowserCards extends LitElement {
   @property({ attribute: "title" }) title!: string;
+  // optional icon (mdi path) shown before the title, in the accent colour
+  @property({ attribute: false }) titleIcon?: string;
   @property({ attribute: "id" }) id!: string;
   @property({ attribute: "direction", type: String })
   direction: "horizontal" | "vertical" = "horizontal";
@@ -54,6 +56,37 @@ export class MediaBrowserCards extends LitElement {
 
   @state()
   private _cards!: MediaCardItem[];
+  // columns of the vertical ("see all") grid, from the available width
+  @state() private _columns = 2;
+  private _resizeObserver?: ResizeObserver;
+  private static readonly MIN_CARD_WIDTH = 150;
+  private static readonly CARD_GAP = 8;
+
+  connectedCallback(): void {
+    super.connectedCallback();
+    this._resizeObserver = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width ?? 0;
+      const { MIN_CARD_WIDTH, CARD_GAP } = MediaBrowserCards;
+      const columns = Math.max(
+        2,
+        Math.floor((width + CARD_GAP) / (MIN_CARD_WIDTH + CARD_GAP)),
+      );
+      if (columns != this._columns) {
+        this._columns = columns;
+      }
+    });
+    // the host is display:inline (no width of its own): measure #cards
+    void this.updateComplete.then(() => {
+      const cards = this.renderRoot.querySelector("#cards");
+      if (cards) {
+        this._resizeObserver?.observe(cards);
+      }
+    });
+  }
+  disconnectedCallback(): void {
+    this._resizeObserver?.disconnect();
+    super.disconnectedCallback();
+  }
 
   @consume({ context: IconsContext }) public Icons!: Icons;
 
@@ -69,7 +102,7 @@ export class MediaBrowserCards extends LitElement {
   }
 
   private onItemSelected = (data: mediaCardData, target: HTMLElement) => {
-    this.onSelectAction(data, target);
+    return this.onSelectAction(data, target);
   };
   private onEnqueue = (data: mediaCardData, enqueue: EnqueueOptions) => {
     this.onEnqueueAction(data, enqueue);
@@ -119,10 +152,11 @@ export class MediaBrowserCards extends LitElement {
     `;
   }
   protected renderVerticalCards(): TemplateResult {
-    // Virtualize rows of two cards; CSS grid lays out the columns in each row.
+    // Virtualize rows of cards; CSS grid lays out the columns in each row.
+    const columns = this._columns;
     const rows: MediaCardItem[][] = [];
-    for (let i = 0; i < this.cards.length; i += 2) {
-      rows.push(this.cards.slice(i, i + 2));
+    for (let i = 0; i < this.cards.length; i += columns) {
+      rows.push(this.cards.slice(i, i + columns));
     }
     return html`
       <lit-virtualizer
@@ -131,7 +165,7 @@ export class MediaBrowserCards extends LitElement {
         .layout=${flow({ direction: "vertical" })}
         .renderItem=${(row: MediaCardItem[]) => {
           return html`
-            <div class="cards-row">
+            <div class="cards-row" style="--columns: ${columns}">
               ${row.map((card) => this.renderCard(card))}
             </div>
           `;
@@ -185,7 +219,17 @@ export class MediaBrowserCards extends LitElement {
   protected render(): TemplateResult {
     return html`
       <div id="title-div">
-        <div id="title">${this.title}</div>
+        <div id="title">
+          ${
+            this.titleIcon
+              ? html`<ha-svg-icon
+                  class="title-icon"
+                  .path=${this.titleIcon}
+                ></ha-svg-icon>`
+              : ""
+          }
+          <span class="title-text">${this.title}</span>
+        </div>
         ${this.renderDrillButton()}
       </div>
       <div id="cards">${this.renderCards()}</div>

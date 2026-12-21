@@ -118,6 +118,10 @@ export class MediaBrowser extends LitElement {
   @state() private customSections: customSectionConfig[] = [];
   @state() private drillCards: MediaCardItem[] = [];
   @state() private drillTitle = "";
+  @state() private drillIcon?: string;
+  // which home section the "see all" list came from, so the type chips
+  // can switch it (favorites/recents) or be hidden (recommendations)
+  private drillSectionType?: SectionType;
 
   @consume({
     context: hiddenElementsConfigContext,
@@ -233,6 +237,7 @@ export class MediaBrowser extends LitElement {
       return;
     }
     const mediaType = this.mediaType;
+    this.refreshDrill();
     this.recentsCards = this.cards.recents[mediaType];
     this.recommendations = this.controller.Browser.getRecommendationsForMedia(
       mediaType as MediaTypes,
@@ -241,6 +246,36 @@ export class MediaBrowser extends LitElement {
       mediaType as MediaTypes,
     );
     this.favoriteCards = this.cards.favorites[mediaType];
+  }
+
+  private get drillFollowsChips(): boolean {
+    return (
+      this.activeSubSection == "drill" &&
+      (this.drillSectionType == "favorite" || this.drillSectionType == "recent")
+    );
+  }
+  private refreshDrill() {
+    if (!this.drillFollowsChips || !this.cards || !this.mediaType) {
+      return;
+    }
+    if (this.drillSectionType == "favorite") {
+      this.drillCards = this.cards.favorites[this.mediaType] ?? [];
+      this.drillTitle = this.favoritesTitle();
+      this.drillIcon = this.Icons.HEART;
+      return;
+    }
+    this.drillCards = this.cards.recents[this.mediaType] ?? [];
+    this.drillTitle = this.recentsTitle();
+    this.drillIcon = this.Icons.RECENTS;
+  }
+  private favoritesTitle(): string {
+    const translationKey = this.getMediaTypeFavoriteConfig().favorites_only
+      ? "browser.label.favorites"
+      : "browser.label.library";
+    return getTranslation(translationKey, this.hassUI) as string;
+  }
+  private recentsTitle(): string {
+    return getTranslation("browser.label.recents", this.hassUI) as string;
   }
 
   private getMediaTypeFavoriteConfig(): FavoriteItemConfig {
@@ -373,6 +408,8 @@ export class MediaBrowser extends LitElement {
       }
       this.drillCards = recommendation.items;
       this.drillTitle = sectionTitle;
+      this.drillIcon = this.Icons.SUGGESTIONS;
+      this.drillSectionType = sectionType;
       this.setPreviousSection();
       this.activeSubSection = "drill";
       return;
@@ -390,6 +427,13 @@ export class MediaBrowser extends LitElement {
     }
     this.drillCards = sectionCards;
     this.drillTitle = sectionTitle;
+    this.drillIcon =
+      sectionType == "favorite"
+        ? this.Icons.HEART
+        : sectionType == "recent"
+          ? this.Icons.RECENTS
+          : undefined;
+    this.drillSectionType = sectionType;
     this.setPreviousSection();
     this.activeSubSection = SEARCH_SECTIONS.includes(this.activeSection)
       ? `drill-search`
@@ -585,42 +629,92 @@ export class MediaBrowser extends LitElement {
     );
   };
 
-  private onServiceSelect = (data: mediaCardServiceData) => {
+  // Wait for MA to accept the play request, then confirm (or report) it,
+  // so a tap is never left without feedback
+  private async withPlayFeedback(
+    request: Promise<void>,
+    target?: HTMLElement,
+  ): Promise<boolean> {
+    const title = (target as { config?: { title?: string } } | undefined)
+      ?.config?.title;
+    try {
+      await request;
+      const playing = getTranslation(
+        "browser.toast.playing",
+        this.hassUI,
+      ) as string;
+      this._fireToast(title ? `${playing}: ${title}` : playing);
+      return true;
+    } catch (error_) {
+      const failed = getTranslation(
+        "browser.toast.play_failed",
+        this.hassUI,
+      ) as string;
+      const reason = (error_ as { message?: string } | undefined)?.message;
+      this._fireToast(reason ? `${failed}: ${reason}` : failed);
+      return false;
+    }
+  }
+  private onServiceSelect = (
+    data: mediaCardServiceData,
+    target?: HTMLElement,
+  ): Promise<void> | undefined => {
     if (!this.controller?.Browser?.actions) {
       return;
     }
     if (data.service) {
-      void this.controller.Browser.actions.actionPlayMediaFromService(
-        data.service,
-        this.activeEntityConfig.entity_id,
-      );
-      return;
+      return this.withPlayFeedback(
+        this.controller.Browser.actions.actionPlayMediaFromService(
+          data.service,
+          this.activeEntityConfig.entity_id,
+        ),
+        target,
+      ).then(() => {
+        // resolve to void for CardSelectedService
+      });
     }
     const defaultEnqueueOption =
       this.config?.media_browser.default_enqueue_option ??
       DEFAULT_MEDIA_BROWSER_CONFIG.default_enqueue_option;
     const enqueue = EnqueueConfigMap[defaultEnqueueOption];
     const user = this.controller.massUser;
-    void this.controller.Browser.actions.actionEnqueueMedia(
-      this.activeEntityConfig.entity_id,
-      data.media_content_id,
-      data.media_content_type,
-      enqueue,
-      user,
-    );
-    this.onMediaSelectedAction();
+    // Stay here with the card's spinner until MA has accepted the request
+    // (several seconds for a group), then show the Player; on failure stay
+    // put so the error toast is next to what was tapped.
+    return this.withPlayFeedback(
+      this.controller.Browser.actions.actionEnqueueMedia(
+        this.activeEntityConfig.entity_id,
+        data.media_content_id,
+        data.media_content_type,
+        enqueue,
+        user,
+      ),
+      target,
+    ).then((ok) => {
+      if (ok) {
+        this.onMediaSelectedAction();
+      }
+    });
   };
-  private onItemSelect = (data: mediaCardItemData) => {
+  private onItemSelect = (
+    data: mediaCardItemData,
+    target?: HTMLElement,
+  ): Promise<void> | undefined => {
     if (!this.controller?.Browser?.actions) {
       return;
     }
     const user = this.controller.massUser;
-    void this.controller.Browser.actions.actionPlayMedia(
-      this.activeEntityConfig.entity_id,
-      data.media_content_id,
-      data.media_content_type,
-      user,
-    );
+    return this.withPlayFeedback(
+      this.controller.Browser.actions.actionPlayMedia(
+        this.activeEntityConfig.entity_id,
+        data.media_content_id,
+        data.media_content_type,
+        user,
+      ),
+      target,
+    ).then(() => {
+      // resolve to void for CardSelectedService
+    });
   };
   private onCollectionSelect = (data: mediaCardCollectionType) => {
     this.setPreviousSection();
@@ -632,7 +726,7 @@ export class MediaBrowser extends LitElement {
     this.searchActivated = false;
     this.requestUpdate("collection", "selected");
   };
-  private onSelect = (data: mediaCardData) => {
+  private onSelect = (data: mediaCardData, target?: HTMLElement) => {
     const funcs = {
       item: this.onItemSelect,
       service: this.onServiceSelect,
@@ -643,12 +737,13 @@ export class MediaBrowser extends LitElement {
     };
     const function_ = funcs[data.type as string] as (
       data: mediaCardData,
-    ) => void;
+      target?: HTMLElement,
+    ) => Promise<void> | undefined;
     if (["playlist", "album", "artist"].includes(data.type)) {
       this.onCollectionSelect(data as mediaCardCollectionType);
       return;
     }
-    function_(data);
+    return function_(data, target);
   };
   private onPlaylistEnqueue = (
     data: mediaCardPlaylistData,
@@ -856,6 +951,7 @@ export class MediaBrowser extends LitElement {
       !this.cards ||
       SEARCH_SECTIONS.includes(this.activeSection) ||
       this.activeSubSection == "collection" ||
+      (this.activeSubSection == "drill" && !this.drillFollowsChips) ||
       this.hiddenElements.media_browser.chips ||
       !this.config
     ) {
@@ -975,7 +1071,8 @@ export class MediaBrowser extends LitElement {
       return html`
         <div class="browser-card-section recommendations">
           <mpc-browser-cards
-            title="✨ ${rec.title}"
+            title="${rec.title}"
+            .titleIcon=${this.Icons.SUGGESTIONS}
             direction="horizontal"
             .onEnqueueAction=${this.onEnqueue}
             .onSelectAction=${this.onSelect}
@@ -996,6 +1093,7 @@ export class MediaBrowser extends LitElement {
       <div class="browser-card-section drill">
         <mpc-browser-cards
           title=${this.drillTitle}
+          .titleIcon=${this.drillIcon}
           direction="vertical"
           .onEnqueueAction=${this.onEnqueue}
           .onSelectAction=${this.onSelect}
@@ -1079,11 +1177,11 @@ export class MediaBrowser extends LitElement {
     ) {
       return html``;
     }
-    const translation = getTranslation("browser.label.recents", this.hassUI);
     return html`
       <div class="browser-card-section recents">
         <mpc-browser-cards
-          title="🕑 ${translation}"
+          title="${this.recentsTitle()}"
+          .titleIcon=${this.Icons.RECENTS}
           id="recents"
           direction="horizontal"
           .onEnqueueAction=${this.onEnqueue}
@@ -1109,14 +1207,11 @@ export class MediaBrowser extends LitElement {
     ) {
       return html``;
     }
-    const translationKey = favoritesMediaTypeConfig.favorites_only
-      ? "browser.label.favorites"
-      : "browser.label.library";
-    const translation = getTranslation(translationKey, this.hassUI);
     return html`
       <div class="browser-card-section favorites">
         <mpc-browser-cards
-          title="❤️ ${translation}"
+          title="${this.favoritesTitle()}"
+          .titleIcon=${this.Icons.HEART}
           id="favorite"
           direction="horizontal"
           .onEnqueueAction=${this.onEnqueue}

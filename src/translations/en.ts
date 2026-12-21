@@ -20,6 +20,8 @@ export default {
   "browser.label.library": "Your Library",
   "browser.label.recents": "Recently Played",
   "browser.loading": "Loading...",
+  "browser.toast.playing": "Playing",
+  "browser.toast.play_failed": "Couldn't play",
   "browser.search.placeholder": "Search Music Assistant",
   "browser.sections.album": "Albums",
   "browser.sections.artist": "Artists",
@@ -68,6 +70,10 @@ export default {
 
   "queue.header": "Now Playing",
   "queue.up_next": "Up Next",
+  "queue.empty.title": "Nothing queued right now",
+  "queue.empty.player": "This player",
+  "queue.empty.body":
+    "{player} isn't playing anything. Choose something from the Library to start.",
   "tab.player.label": "MUSIC",
   "tab.queue.label": "QUEUE",
   "tab.browser.label": "LIBRARY",

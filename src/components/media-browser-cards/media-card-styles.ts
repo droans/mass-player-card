@@ -26,6 +26,50 @@ export default css`
     --wa-panel-border-width: var(--browser-card-border-width);
     height: fit-content;
     width: 100%;
+    transition: transform 120ms ease-out;
+  }
+  /* immediate touch feedback */
+  wa-card:active {
+    transform: scale(0.96);
+  }
+  #media {
+    position: relative;
+  }
+  .busy-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--browser-card-border-radius);
+    background: color-mix(
+      in srgb,
+      var(--md-sys-color-scrim, #000) 45%,
+      transparent
+    );
+  }
+  .busy-spinner {
+    width: 36%;
+    max-width: 48px;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    border: 4px solid
+      color-mix(in srgb, var(--md-sys-color-primary, #fff) 30%, transparent);
+    border-top-color: var(--md-sys-color-primary, #fff);
+    animation: mpc-spin 0.8s linear infinite;
+  }
+  @keyframes mpc-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    wa-card {
+      transition: none;
+    }
+    .busy-spinner {
+      animation-duration: 2.4s;
+    }
   }
   wa-skeleton,
   wa-skeleton::part(indicator) {

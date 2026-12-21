@@ -17,6 +17,50 @@ export default css`
     padding-inline: 6px;
     border-radius: var(--default-border-radius);
   }
+  .button {
+    transition: background-color 150ms ease-out;
+  }
+  .button.selected {
+    background-color: color-mix(
+      in srgb,
+      var(--md-sys-color-primary) 16%,
+      transparent
+    );
+    outline: 1px solid
+      color-mix(in srgb, var(--md-sys-color-primary) 45%, transparent);
+  }
+  .thumbnail-wrap {
+    position: relative;
+    display: inline-flex;
+  }
+  .busy-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: var(--media-row-thumbnail-border-radius);
+    background: rgba(0, 0, 0, 0.5);
+  }
+  .busy-spinner {
+    width: 55%;
+    aspect-ratio: 1;
+    box-sizing: border-box;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.25);
+    border-top-color: var(--md-sys-color-primary, #fff);
+    animation: mpc-row-spin 0.8s linear infinite;
+  }
+  @keyframes mpc-row-spin {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .busy-spinner {
+      animation-duration: 2.4s;
+    }
+  }
   .divider {
     --divider-color: var(--md-sys-color-surface-variant);
   }

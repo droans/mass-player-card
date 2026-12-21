@@ -20,7 +20,7 @@ export default css`
   }
   .cards-row {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(var(--columns, 2), minmax(0, 1fr));
     column-gap: 8px;
     width: 100%;
     padding-bottom: 8px;
@@ -61,11 +61,25 @@ export default css`
     height: 10em;
   }
   #title {
+    display: flex;
+    align-items: center;
+    gap: 0.4em;
+    min-width: 0;
     font-size: 1.5em;
     font-weight: 600;
     font-variation-settings: "ROND" 100;
     width: 100%;
     line-height: 1.5em;
+  }
+  .title-icon {
+    --mdc-icon-size: 1em;
+    flex: none;
+    color: var(--md-sys-color-primary);
+  }
+  .title-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   #title-div {
     display: flex;

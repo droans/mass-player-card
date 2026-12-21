@@ -236,9 +236,37 @@ export class QueueCard extends LitElement {
       ></lit-virtualizer>
     `;
   }
+  protected renderEmptyQueue(): TemplateResult {
+    const title = getTranslation("queue.empty.title", this.hassUI) as string;
+    const body = getTranslation("queue.empty.body", this.hassUI) as string;
+    const active = this.controller?.ActivePlayer;
+    // first non-empty name: card config, then the entity's own name
+    const player =
+      [
+        typeof this.activeEntityConfig?.name == "string"
+          ? this.activeEntityConfig.name
+          : undefined,
+        active?.activeMediaPlayer?.attributes.friendly_name,
+      ].find(Boolean) ??
+      (getTranslation("queue.empty.player", this.hassUI) as string);
+    return html`
+      <div id="queue-empty" class="queue-empty">
+        <ha-svg-icon
+          class="queue-empty-icon"
+          .path=${this.Icons.PLAYLIST}
+        ></ha-svg-icon>
+        <div class="queue-empty-title">${title}</div>
+        <div class="queue-empty-body">${body.replace("{player}", player)}</div>
+      </div>
+    `;
+  }
   protected renderQueue(): TemplateResult {
-    if (!this.queue || this.queue.length === 0) {
+    if (!this.queue) {
+      // not loaded yet
       return html``;
+    }
+    if (this.queue.length === 0) {
+      return this.renderEmptyQueue();
     }
     const currentIndex = this.getActiveIndex();
     const currentItem = this.queue[currentIndex];
