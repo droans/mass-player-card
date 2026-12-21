@@ -161,7 +161,7 @@ export class PlayerRow extends LitElement {
   protected renderActionButtons() {
     if (!this.selected && !this.hide.players.action_buttons) {
       return html`
-        <span
+        <div
           slot="end"
           class="button-group"
           @click=${(event_: Event) => {
@@ -169,7 +169,7 @@ export class PlayerRow extends LitElement {
           }}
         >
           ${this.renderTransferButton()}
-        </span>
+        </div>
       `;
     }
     return html``;
