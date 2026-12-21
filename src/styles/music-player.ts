@@ -3,6 +3,68 @@ import { css } from "lit";
 // Styles belonging to the card
 // https://lit.dev/docs/components/styles/
 export default css`
+  /* Artwork */
+  /* Large */
+  @container player (height >= 47rem) {
+    .artwork {
+      --artwork-height: var(--artwork-height-large);
+    }
+  }
+  /* Medium */
+  @container player ((height >= 42rem) and (height < 47rem)) {
+    .artwork {
+      --artwork-height: var(--artwork-height-medium);
+    }
+  }
+  /* Small */
+  @container player ((height >= 38rem) and (height < 42rem)) {
+    .artwork {
+      --artwork-height: var(--artwork-height-small);
+    }
+  }
+  /* XSmall */
+  @container player ((height < 38rem)) {
+    .artwork {
+      --artwork-height: var(--artwork-height-xsmall);
+    }
+  }
+
+  /* Controls */
+  /* Large */
+  @container player (height >= 48rem) {
+    .controls {
+      --play-pause-icon-height: var(--play-pause-icon-height-large);
+      --next-prev-icon-height: var(--next-prev-icon-height-large);
+    }
+  }
+  /* Medium */
+  @container player ((height >= 43rem) and (height < 48rem)) {
+    .controls {
+      --play-pause-icon-height: var(--play-pause-icon-height-medium);
+      --next-prev-icon-height: var(--next-prev-icon-height-medium);
+      --play-pause-button-height: var(--play-pause-icon-height-medium);
+      --next-prev-button-height: var(--next-prev-icon-height-medium);
+    }
+  }
+  /* Small */
+  @container player ((height >= 38rem) and (height < 43rem)) {
+    .controls {
+      --play-pause-icon-height: var(--play-pause-icon-height-small);
+      --next-prev-icon-height: var(--next-prev-icon-height-small);
+      --play-pause-button-height: var(--play-pause-icon-height-small);
+      --next-prev-button-height: var(--next-prev-icon-height-small);
+    }
+  }
+  /* XSmall */
+  @container player ((height < 38rem)) {
+    .controls {
+      --play-pause-icon-height: var(--play-pause-icon-height-xsmall);
+      --next-prev-icon-height: var(--next-prev-icon-height-xsmall);
+      --play-pause-button-height: var(--play-pause-icon-height-xsmall);
+      --next-prev-button-height: var(--next-prev-icon-height-xsmall);
+    }
+  }
+
   mpc-player-artwork {
     display: flex;
     justify-content: center;
@@ -35,6 +97,8 @@ export default css`
     border-radius: var(--expressive-border-radius-container);
     display: flex;
     flex-direction: column;
+    container-name: player;
+    container-type: size;
   }
   ha-dialog.dialog.go-to {
     --ha-dialog-width-md: 35rem;
