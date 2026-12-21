@@ -97,8 +97,8 @@ export default class BrowserActions {
     const userParameter = userId ? { username: userId } : {};
     await this.hass.callService("music_assistant", "play_media", {
       entity_id: entityId,
-      content_id: contentId,
-      content_type: contentType,
+      media_id: contentId,
+      media_type: contentType,
       ...userParameter,
     });
   }
