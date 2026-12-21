@@ -502,6 +502,13 @@ export class MassPlayerArtwork extends LitElement {
       this._slidesInserted = true;
       void this.pushQueueArtwork(this.queue);
     }
+    if (
+      this.carouselElement &&
+      this.controller.ActivePlayer &&
+      !this.controller.ActivePlayer.carouselElement
+    ) {
+      this.controller.ActivePlayer.carouselElement = this.carouselElement;
+    }
     if (!this._observer && this.carouselItems?.length && this.carouselElement) {
       this._observer = new MutationObserver(this._observerCB);
       this._observer.observe(this.carouselElement, {
@@ -524,11 +531,11 @@ export class MassPlayerArtwork extends LitElement {
       this.removeSlidesForInactiveCarousel();
     }
   }
-  protected firstUpdated(): void {
-    if (this.controller.ActivePlayer) {
-      this.controller.ActivePlayer.carouselElement = this.carouselElement;
-    }
-  }
+  // protected firstUpdated(): void {
+  //   if (this.controller.ActivePlayer) {
+  //     this.controller.ActivePlayer.carouselElement = this.carouselElement;
+  //   }
+  // }
   protected shouldUpdate(_changedProperties: PropertyValues): boolean {
     return _changedProperties.size > 0;
   }
