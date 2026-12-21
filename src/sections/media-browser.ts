@@ -349,12 +349,7 @@ export class MediaBrowser extends LitElement {
     if (this.previousCollections.length > 0) {
       this.activeCollectionData = this.previousCollections.pop();
     }
-    if (
-      SEARCH_SECTIONS.includes(currentSection) &&
-      !SEARCH_SECTIONS.includes(this.activeSection)
-    ) {
-      this.searchActivated = false;
-    }
+    this.searchActivated = currentSection == "search";
     if (update) {
       this.requestUpdate("collections", "back");
     }
