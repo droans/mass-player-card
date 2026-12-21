@@ -35,7 +35,9 @@ import {
 import { WaAnimation } from "../const/elements";
 import { MassCardController } from "../controller/controller";
 import styles from "../styles/players";
+import { computeEntityName } from "../utils/entity-name";
 import { getTranslation } from "../utils/translations";
+import { isGroupPlayer } from "../utils/utility";
 
 @customElement("mpc-players-card")
 export class PlayersCard extends LitElement {
@@ -132,42 +134,125 @@ export class PlayersCard extends LitElement {
   private hideSectionHeader(): boolean {
     return this.config?.players.hide.header ?? false;
   }
+  private playerDisplayName(entityId: string): string {
+    const cfg = this.config?.entities.find(
+      (entity) => entity.entity_id == entityId,
+    );
+    const ent = this.hassPlayers?.states[entityId];
+    if (!ent) {
+      return typeof cfg?.name == "string" ? cfg.name : entityId;
+    }
+    return computeEntityName(this.hassUIServices, ent, cfg?.name) || entityId;
+  }
+  private stateLabel(item: ExtendedHassEntity): string {
+    if (item.state == "idle") {
+      return getTranslation(
+        "players.label.idle",
+        this.hassUIServices,
+      ) as string;
+    }
+    return item.state.charAt(0).toUpperCase() + item.state.slice(1);
+  }
+  private rowSubtitle(item: ExtendedHassEntity, member: boolean): string {
+    const t = (key: string) =>
+      getTranslation(key, this.hassUIServices) as string;
+    if (member && this.activePlayerEntity) {
+      const groupName = this.playerDisplayName(
+        this.activePlayerEntity.entity_id,
+      );
+      return `${t("players.label.in_group")} ${groupName} · ${item.state}`;
+    }
+    if (isGroupPlayer(item)) {
+      const members: string[] = item.attributes.group_members ?? [];
+      const names = members.map((m) => this.playerDisplayName(m)).join(", ");
+      const n = members.length;
+      const speakers = t(
+        n == 1 ? "players.label.speaker" : "players.label.speakers",
+      );
+      return `${t("players.label.group")} · ${n.toString()} ${speakers}${names ? `: ${names}` : ``}`;
+    }
+    return this.stateLabel(item);
+  }
+  private renderRow(item: ExtendedHassEntity, member: boolean) {
+    // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
+    const player = this.config!.entities.find(
+      (entity) => entity.entity_id == item.entity_id,
+    )!;
+    const attributes = this.activePlayerEntity?.attributes;
+    const groupMembers: string[] = attributes?.group_members ?? [];
+    const allowJoin = attributes?.group_members !== undefined;
+    const canGroupWith = this.controller.ActivePlayer?.canGroupWith ?? [];
+    return keyed(
+      item.entity_id,
+      html`
+        <mpc-player-row
+          class="player-row"
+          .playerEntity=${item}
+          .playerName=${player.name}
+          .selectedService=${this.selectedPlayerService}
+          .joinService=${this.joinPlayers}
+          .unjoinService=${this.unjoinPlayers}
+          .transferService=${this.transferQueue}
+          .joined=${groupMembers.includes(item.entity_id)}
+          .allowJoin=${allowJoin}
+          .member=${member}
+          .subtitle=${this.rowSubtitle(item, member)}
+          ?can-group=${canGroupWith.includes(player.entity_id)}
+        >
+        </mpc-player-row>
+      `,
+    );
+  }
+  private renderSectionTitle(label: string) {
+    return html`
+      <div class="div-players-title">
+        <div class="players-title">${label}</div>
+        <div class="divider"></div>
+      </div>
+    `;
+  }
   protected renderPlayerRows() {
     if (!this.hassPlayers || !this.controller.ActivePlayer) {
       return html``;
     }
-    const attributes = this.activePlayerEntity?.attributes;
-    const groupMembers: string[] = attributes?.group_members ?? [];
-    const canGroupWith = this.controller.ActivePlayer.canGroupWith;
-    return this.entities.map((item) => {
-      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion
-      const player = this.config!.entities.find(
-        (entity) => entity.entity_id == item.entity_id,
-      )!;
-      const allowJoin = attributes?.group_members !== undefined;
-      if (this.activePlayerEntity?.entity_id == item.entity_id) {
-        return html``;
+    const activeId = this.activePlayerEntity?.entity_id;
+    const groupMembers: string[] =
+      this.activePlayerEntity?.attributes.group_members ?? [];
+    const others = this.entities.filter(
+      (entity) => entity.entity_id != activeId,
+    );
+    // Only a group player's members are "in" it; a single speaker lists
+    // itself as its own group member.
+    const isGroup = isGroupPlayer(this.activePlayerEntity);
+    const members = isGroup
+      ? others.filter((entity) => groupMembers.includes(entity.entity_id))
+      : [];
+    const rest = others.filter((entity) => !members.includes(entity));
+    const t = (key: string) =>
+      getTranslation(key, this.hassUIServices) as string;
+    const moveLabel = t("players.label.move_players_label").replace(
+      /:\s*$/,
+      "",
+    );
+    const groupName = activeId ? this.playerDisplayName(activeId) : ``;
+    return html`
+      ${
+        members.length > 0
+          ? html`${this.renderSectionTitle(`${t("players.label.speakers_in")} ${groupName}`)}
+              <div class="list-group">
+                ${members.map((item) => this.renderRow(item, true))}
+              </div>`
+          : ``
       }
-      return keyed(
-        item.entity_id,
-        html`
-          <mpc-player-row
-            class="player-row"
-            .playerEntity=${item}
-            .playerName=${player.name}
-            .selectedService=${this.selectedPlayerService}
-            .joinService=${this.joinPlayers}
-            .unjoinService=${this.unjoinPlayers}
-            .transferService=${this.transferQueue}
-            .joined=${groupMembers.includes(item.entity_id)}
-            .allowJoin=${allowJoin}
-            ?selected=${this.activePlayerEntity?.entity_id == item.entity_id}
-            ?can-group=${canGroupWith.includes(player.entity_id)}
-          >
-          </mpc-player-row>
-        `,
-      );
-    });
+      ${
+        rest.length > 0
+          ? html`${this.renderSectionTitle(moveLabel)}
+              <div class="list-group">
+                ${rest.map((item) => this.renderRow(item, false))}
+              </div>`
+          : ``
+      }
+    `;
   }
   protected renderHeader(): TemplateResult {
     if (this.hideSectionHeader()) {
@@ -186,10 +271,6 @@ export class PlayersCard extends LitElement {
   }
   protected render(): TemplateResult {
     const paddedCls = this.hideSectionHeader() ? `padded` : ``;
-    const label = getTranslation(
-      "players.label.move_players_label",
-      this.hassUIServices,
-    );
     return html`
       <div id="container">
         ${this.renderHeader()}
@@ -207,10 +288,6 @@ export class PlayersCard extends LitElement {
               .unJoinService=${this.unjoinPlayers}
             >
             </mpc-active-player-row>
-          </div>
-          <div class="div-players-title">
-            <div class="players-title">${label}</div>
-            <div class="divider"></div>
           </div>
           <div class="list ${paddedCls}">${this.renderPlayerRows()}</div>
         </wa-animation>

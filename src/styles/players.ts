@@ -37,8 +37,14 @@ export default css`
     padding-inline: 8px;
   }
   .players-title {
-    font-size: 1.2rem;
+    font-size: 1rem;
+    font-weight: 500;
+    line-height: 1.5rem;
     text-wrap: nowrap;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .list .div-players-title {
+    padding: 10px 8px 4px;
   }
   .div-players-title .divider {
     width: 100%;
