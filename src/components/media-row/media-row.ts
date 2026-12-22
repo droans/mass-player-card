@@ -329,7 +329,7 @@ export class MediaRow extends LitElement {
       return html``;
     }
     return html`
-      <span
+      <div
         slot="end"
         class="button-group"
         @click=${(event_: Event) => {
@@ -338,7 +338,7 @@ export class MediaRow extends LitElement {
       >
         ${this.renderMoveNextButton()} ${this.renderMoveUpButton()}
         ${this.renderMoveDownButton()} ${this.renderRemoveButton()}
-      </span>
+      </div>
     `;
   }
   private renderMoveNextButton(): TemplateResult {
