@@ -47,6 +47,7 @@ import {
   HiddenElementsConfig,
 } from "../../config/config";
 import { HIDDEN_BUTTON_VALUE } from "../../config/media-browser";
+import { DefaultImageSizeNumeric } from "../../const/common";
 import { HaDropdownMenuElement } from "../../const/elements";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
 import { HaDropdownEventData } from "../../const/events";
@@ -59,7 +60,6 @@ import {
   ImageURLWithFallbacks,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
-import { DefaultImageSizeNumeric } from "../../const/common";
 
 @customElement("mpc-browser-media-card")
 export class MediaCard extends LitElement {
@@ -191,7 +191,7 @@ export class MediaCard extends LitElement {
   }
 
   private canGoToAlbum(): boolean {
-    if (!this.config || !this.onGoToArtistAction) {
+    if (!this.config || !this.onGoToAlbumAction) {
       return false;
     }
     const isTrack =
@@ -289,10 +289,9 @@ export class MediaCard extends LitElement {
     } else if (value == "go_to_artist") {
       this.goToArtist();
     } else {
-      this.onEnqueueAction(
-        this._config.data,
-        value as unknown as EnqueueOptions,
-      );
+      const shouldShuffle = value.endsWith(`-shuffle`);
+      const option = value.split("-", 1)[0] as EnqueueOptions;
+      this.onEnqueueAction(this._config.data, option, shouldShuffle);
     }
   };
   private onHold = () => {
@@ -352,14 +351,22 @@ export class MediaCard extends LitElement {
   }
   protected renderEnqueueButton(button: ListItemData): TemplateResult {
     return html`
-      <ha-dropdown-item class="enqueue" value=${button.option}>
-        <ha-svg-icon
-          class="icon"
-          slot="icon"
-          .path=${button.icon}
-        ></ha-svg-icon>
-        <div class="label">${button.title}</div>
-      </ha-dropdown-item>
+      <div class="dropdown-multi">
+        <ha-dropdown-item class="enqueue option" value=${button.option}>
+          <ha-svg-icon
+            class="icon"
+            slot="icon"
+            .path=${button.icon}
+          ></ha-svg-icon>
+          <div class="label">${button.title}</div>
+        </ha-dropdown-item>
+        <ha-dropdown-item
+          class="enqueue shuffle"
+          value="${button.option}-shuffle"
+        >
+          <ha-svg-icon class="icon" .path=${this.Icons?.SHUFFLE}></ha-svg-icon>
+        </ha-dropdown-item>
+      </div>
     `;
   }
   protected renderGoToDynamicPlaylistMenuItem(): TemplateResult {
