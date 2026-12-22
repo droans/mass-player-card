@@ -52,12 +52,40 @@ export default css`
     height: var(--container-height, 10em);
     width: var(--container-width, 10em);
   }
-  .enqueue .icon {
-    --mdc-icon-size: 24px !important;
+  .dropdown-multi {
+    display: flex;
+    column-gap: 6px;
+    position: relative;
+    &::before {
+      content: " ";
+      background-color: var(--md-sys-color-outline-variant);
+      display: block;
+      position: absolute;
+      width: 2px;
+      height: 80%;
+      left: calc(80% - 3px);
+      top: 10%;
+    }
   }
   .enqueue {
-    border-radius: 10% / 50%;
     --md-sys-shape-corner-medium: 1.5em;
+    background-color: var(--md-sys-color-container-low);
+
+    &.option {
+      flex: 1 1 80%;
+      border-radius: 10% / 50%;
+      border-top-right-radius: 8px;
+      border-bottom-right-radius: 8px;
+    }
+    &.shuffle {
+      flex: 1 1 20%;
+      border-radius: 40% / 50%;
+      border-top-left-radius: 8px;
+      border-bottom-left-radius: 8px;
+    }
+    .icon {
+      --mdc-icon-size: 24px !important;
+    }
   }
   #media {
     height: var(--image-height, 10em);
