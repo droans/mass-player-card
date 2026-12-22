@@ -464,9 +464,8 @@ export class ActivePlayerController {
     };
     const observer = new MutationObserver(this.observerCallback);
     observer.observe(this.carouselElement, config);
-    if (!this.expressiveScheme) {
-      this.createAndApplyExpressiveScheme();
-    }
+    // Always build from the new artwork: an idle player already has the default scheme
+    this.createAndApplyExpressiveScheme();
     this._observer = observer;
   }
   private observerCallback = () => {
@@ -520,6 +519,10 @@ export class ActivePlayerController {
       await this.updateActivePlayerData();
     }
     this.setActiveArtistAndAlbum();
+    // An idle player renders no artwork carousel, so nothing else would create a scheme
+    if (!this.expressiveScheme && !this.carouselElement) {
+      this.createAndApplyExpressiveScheme();
+    }
   }
   public selectivelyUpdateActivePlayerData() {
     const updatedPlayer = this.activeMediaPlayer;
