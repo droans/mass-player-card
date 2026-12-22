@@ -13,6 +13,7 @@ import {
   hassPlayersContext,
 } from "../../const/context";
 import { PlayerData, PlayersHass } from "../../const/types";
+import { TickSubscriberParameters } from "../../controller/active-player";
 import { MassCardController } from "../../controller/controller";
 import { secondsToTime } from "../../utils/utility";
 import styles from "./media-progress-styles";
@@ -23,25 +24,28 @@ export class MassPlayerProgressBar extends LitElement {
   @state() private _mediaPosition!: number;
   @state() public _playerData?: PlayerData;
 
-  @consume({ context: controllerContext, subscribe: true })
-  private controller?: MassCardController;
+  private _controller?: MassCardController;
   @consume({ context: hassPlayersContext, subscribe: true })
   private hass!: PlayersHass;
 
   @query("#progress-bar") private progressBar?: HTMLElement;
 
-  private entityPosition = 0;
   private _progPct = 0;
-  private _lastUpdate = 0;
-  private _tickListener: number | undefined;
   private _handleBarWidth = 8;
-  private _refreshMilliseconds = 5000;
-  private _tickDurationMs = 250;
-  private _dragging = false;
-  private _requestProgress = true;
-  private _updateTimeout!: number | undefined;
-  private _currentSetPosition = 0;
-  private _newSetPosition = 0;
+  private _updateProgress = false;
+  private _isSubscribed = false;
+  private _handlePosition = 0;
+
+  @consume({ context: controllerContext, subscribe: true })
+  private set controller(controller: MassCardController | undefined) {
+    this._controller = controller;
+    if (!this._isSubscribed && controller?.ActivePlayer) {
+      controller.ActivePlayer.subscribeToProgress(this.tickSubscriber);
+    }
+  }
+  private get controller() {
+    return this._controller;
+  }
 
   private set mediaPosition(pos: number | undefined) {
     pos ??= 0;
@@ -69,72 +73,18 @@ export class MassPlayerProgressBar extends LitElement {
       return;
     }
     this._playerData = playerData;
-    this.requestProgress();
   }
   public get playerData() {
     return this._playerData;
   }
-
-  private requestProgress() {
-    if (!this.controller?.ActivePlayer) {
+  public tickSubscriber = (options: TickSubscriberParameters) => {
+    if (!this._updateProgress) {
       return;
     }
-    void this.controller.ActivePlayer.getPlayerProgress().then((progress) => {
-      const prog = progress as number | undefined;
-      this.entityPosition = prog ?? this.entityPosition;
-      this.mediaPosition = this.entityPosition;
-      this._newSetPosition = prog ?? this.entityPosition;
-    });
-    void this.controller.ActivePlayer.getPlayerActiveItemDuration().then(
-      (duration) => {
-        this.mediaDuration = duration;
-      },
-    );
-    if (this.playerData?.playing) {
-      this.startProgressTick();
-    } else {
-      this.stopProgressTick();
-    }
-  }
-  private tickProgress = () => {
-    const playing = this.playerData?.playing;
-    if (!playing || this._dragging) {
-      return;
-    }
-    const t = Date.now();
-    if (
-      this._requestProgress &&
-      (!this.mediaDuration || t - this._lastUpdate >= this._refreshMilliseconds)
-    ) {
-      this._lastUpdate = t;
-      this.requestProgress();
-      return;
-    }
-    let pos = (this.mediaPosition ?? 0) + this._tickDurationMs / 1000;
-    if (this._currentSetPosition != this._newSetPosition) {
-      this._currentSetPosition = this._newSetPosition;
-      pos = this._currentSetPosition;
-    }
-    this.mediaPosition = Math.min(pos, this.mediaDuration ?? 1);
+    this.mediaDuration = options.duration;
+    this.mediaPosition = options.progress;
   };
 
-  private startProgressTick() {
-    this.stopProgressTick();
-    this._tickListener = window.setInterval(
-      this.tickProgress,
-      this._tickDurationMs,
-    );
-  }
-  private stopProgressTick() {
-    if (this._tickListener) {
-      try {
-        clearInterval(this._tickListener);
-      } catch {
-        // Assume interval already cleared
-      }
-    }
-    this._tickListener = undefined;
-  }
   private onSeek = async (event_: MouseEvent) => {
     if (!this.controller?.Actions) {
       return;
@@ -143,8 +93,7 @@ export class MassPlayerProgressBar extends LitElement {
     const seek = event_.offsetX / progressWidth;
     const pos = Math.floor(seek * (this.mediaDuration ?? 1));
     await this.controller.Actions.actionSeek(pos);
-    this._dragging = false;
-    this._requestProgress = true;
+    this._updateProgress = true;
     window.removeEventListener("pointerup", this.onPointerUp);
     this.removeEventListener("pointermove", this.pointerMoveListener);
   };
@@ -157,12 +106,10 @@ export class MassPlayerProgressBar extends LitElement {
     pos = Math.min(this.mediaDuration ?? 1, pos);
     pos = Math.max(0, pos);
     this.mediaPosition = pos;
-    this._newSetPosition = pos;
-    this.entityPosition = pos;
+    this._handlePosition = pos;
   };
   protected onPointerDown = () => {
-    this._dragging = true;
-    this._requestProgress = false;
+    this._updateProgress = false;
     window.addEventListener("pointerup", this.onPointerUp);
     // eslint-disable-next-line listeners/no-missing-remove-event-listener
     this.addEventListener("pointermove", this.pointerMoveListener);
@@ -172,20 +119,13 @@ export class MassPlayerProgressBar extends LitElement {
       return;
     }
     try {
-      void this.controller.Actions.actionSeek(this._newSetPosition);
+      void this.controller.Actions.actionSeek(this._handlePosition);
     } finally {
       window.removeEventListener("pointerup", this.onPointerUp);
       this.removeEventListener("pointermove", this.pointerMoveListener);
     }
-    this._newSetPosition = this.mediaPosition ?? 0;
-    if (this._updateTimeout) {
-      clearTimeout(this._updateTimeout);
-    }
-    this._dragging = false;
-    this._updateTimeout = window.setTimeout(() => {
-      this._requestProgress = true;
-      this.requestProgress();
-    }, 5000);
+    this._handlePosition = this.mediaPosition ?? 0;
+    this._updateProgress = true;
   };
   protected renderVolumeBar(): TemplateResult {
     if (this.controller?.Config.MusicPlayer.hide.track_progress_bar) {
@@ -248,26 +188,9 @@ export class MassPlayerProgressBar extends LitElement {
     `;
   }
 
-  connectedCallback(): void {
-    this._tickListener ??= window.setInterval(
-      this.tickProgress,
-      this._tickDurationMs,
-    );
-    if (this.controller?.ActivePlayer && this.hasUpdated) {
-      this.requestProgress();
-    }
-    super.connectedCallback();
-  }
   disconnectedCallback(): void {
     this.removeEventListener("pointermove", this.pointerMoveListener);
     window.removeEventListener("pointerup", this.onPointerUp);
-    if (this._tickListener) {
-      try {
-        clearInterval(this._tickListener);
-      } finally {
-        this._tickListener = undefined;
-      }
-    }
     super.disconnectedCallback();
   }
   protected shouldUpdate(_changedProperties: PropertyValues): boolean {

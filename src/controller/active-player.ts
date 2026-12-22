@@ -71,6 +71,13 @@ import {
 } from "../utils/utility";
 import { MassCardConfigController } from "./config";
 
+export interface TickSubscriberParameters {
+  playing: boolean;
+  progress: number;
+  duration: number;
+}
+export type TickSubscriber = (options: TickSubscriberParameters) => void;
+
 export class ActivePlayerController {
   private _activeEntityConfig: ContextProvider<
     typeof activeEntityConfigContext
@@ -114,6 +121,17 @@ export class ActivePlayerController {
   private volumeEntityId!: string;
   private _settingActiveAlbum = false;
   private _settingActiveArtist = false;
+
+  private _requestProgress = false;
+  public mediaDuration = 1;
+  public mediaPosition = 0;
+  private _currentSetPosition = 0;
+  private _newSetPosition = 0;
+  public progressLastUpdated = 0;
+  private _refreshMilliseconds = 5000;
+  private _progressTickMilliseconds = 250;
+  private _tickListener?: number;
+  private tickSubscribers: TickSubscriber[] = [];
 
   constructor(
     hass: ExtendedHass,
@@ -297,6 +315,10 @@ export class ActivePlayerController {
       }
       if (currentMediaUri != updatedMediaUri) {
         this.setActiveArtistAndAlbum();
+      }
+      if (player.state == "playing") {
+        this._requestProgress = true;
+        this.startProgressTick();
       }
     }
   }
@@ -1172,9 +1194,78 @@ export class ActivePlayerController {
     this._updatingScheme = false;
     return this.expressiveScheme;
   }
+
+  private tickProgress = async () => {
+    const playing = this.activePlayerData?.playing;
+    if (!playing) {
+      return;
+    }
+    const t = Date.now();
+    if (
+      this._requestProgress &&
+      (!this.mediaDuration ||
+        t - this.progressLastUpdated >= this._refreshMilliseconds)
+    ) {
+      this.progressLastUpdated = t;
+      await this.requestProgress();
+      return;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    let pos = (this.mediaPosition ?? 0) + this._progressTickMilliseconds / 1000;
+    if (this._currentSetPosition != this._newSetPosition) {
+      this._currentSetPosition = this._newSetPosition;
+      pos = this._currentSetPosition;
+    }
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    this.mediaPosition = Math.min(pos, this.mediaDuration ?? 1);
+    this.updateTickSubscribers();
+  };
+  private async requestProgress() {
+    const progress = await this.getPlayerProgress();
+    this.mediaPosition = progress;
+    this._newSetPosition = progress;
+    this.mediaDuration = await this.getPlayerActiveItemDuration();
+    this.updateTickSubscribers();
+  }
+  public subscribeToProgress(callback: TickSubscriber) {
+    this.tickSubscribers.push(callback);
+  }
+  public unsubscribeToProgess(callback: TickSubscriber) {
+    this.tickSubscribers = this.tickSubscribers.filter((callback_) => {
+      return callback_ != callback;
+    });
+  }
+  private updateTickSubscribers() {
+    const data = {
+      progress: this.mediaPosition,
+      duration: this.mediaDuration,
+      playing: this.activePlayerData?.playing ?? false,
+    };
+    this.tickSubscribers.forEach((subscriber) => {
+      subscriber(data);
+    });
+  }
+  private startProgressTick() {
+    this.stopProgressTick();
+    this._tickListener = window.setInterval(
+      this.tickProgress,
+      this._progressTickMilliseconds,
+    );
+  }
+  private stopProgressTick() {
+    if (this._tickListener) {
+      try {
+        clearInterval(this._tickListener);
+      } catch {
+        // Assume interval cleared.
+      }
+    }
+    this._tickListener = undefined;
+  }
   public disconnected() {
     this._observer?.disconnect();
     this._observer = undefined;
+    this.stopProgressTick();
     if (this._playerDataUpdateInterval) {
       clearInterval(this._playerDataUpdateInterval);
     }
@@ -1182,6 +1273,10 @@ export class ActivePlayerController {
   public reconnected(hass: ExtendedHass) {
     this.hass = hass;
     this.setActivePlayer(this.activeEntityConfig.entity_id);
+    if (this.activeMediaPlayer?.state == "playing") {
+      this._requestProgress = true;
+      this.startProgressTick();
+    }
     this.createObserver();
     this._playerDataUpdateInterval = setInterval(() => {
       void this.actionGetCurrentQueue();
