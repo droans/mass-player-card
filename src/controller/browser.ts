@@ -64,9 +64,11 @@ export class MediaBrowserController {
     config: Config,
     activeEntityId: string,
     host: HTMLElement,
+    massUser?: string | null,
   ) {
     this.hass = hass;
     this.config = config;
+    this._massUser = massUser;
     this._host = host;
     this._items = new ContextProvider(host, {
       context: mediaBrowserCardsContext,
