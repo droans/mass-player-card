@@ -839,6 +839,7 @@ export class MediaBrowser extends LitElement {
     if (!chip.enabled) {
       return html``;
     }
+    const activeClass = this.mediaType == chip.name ? `active` : `inactive`;
     return html`
       <mpc-button
         .onPressService=${() => {
@@ -850,11 +851,11 @@ export class MediaBrowser extends LitElement {
         class="button chip"
       >
         <ha-svg-icon
-          class="chip-icon"
+          class="chip-icon ${activeClass}"
           slot="start"
           .path=${chip.icon}
         ></ha-svg-icon>
-        <div class="chip-title">${chip.title}</div>
+        <div class="chip-title ${activeClass}">${chip.title}</div>
       </mpc-button>
     `;
   }

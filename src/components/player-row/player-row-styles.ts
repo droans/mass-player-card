@@ -6,7 +6,7 @@ export default css`
   :host {
     --me-font-color: var(--md-sys-color-on-primary-container);
     --me-icon-color: var(--md-sys-color-primary-container);
-    --primary-text-color: var(--md-sys-color-on-surface);
+    --primary-text-color: var(--md-sys-color-on-surface-variant);
     --ha-ripple-hover-color: var(--md-sys-color-on-surface);
     --action-button-width: 42px;
     --action-button-height: 42px;

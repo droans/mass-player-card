@@ -122,14 +122,8 @@ export default css`
   }
   .button.active {
     margin: 0.15rem;
-    background-color: var(
-      --media-row-active-background-color,
-      var(--md-sys-color-secondary-container)
-    );
     height: var(--media-row-height);
     padding-inline-start: 0px;
-    color: var(--accent-color);
-    --primary-text-color: var(--expressive-row-active-color-text) !important;
     --font-color: var(--expressive-row-active-color-text) !important;
     background-color: var(--expressive-row-active-color) !important;
     border-radius: var(--default-border-radius);
@@ -153,11 +147,12 @@ export default css`
   .chevron-icon {
     height: 30px;
     width: 30px;
+    --icon-primary-color: var(--md-sys-color-on-surface-variant);
   }
 
   #headline {
     line-height: 1.5em;
-    color: var(--md-sys-color-on-surface);
+    color: var(--md-sys-color-on-surface-variant);
   }
   .hide-covers .title {
     margin-left: 14px;
