@@ -52,11 +52,29 @@ export class MassCardController {
   private _massUser?: string | null;
   private _massUserInfo?: getUserInfoSuccessWSResponseSchema;
 
+  private activePlayerReadyPromise: Promise<void>;
+  private markActivePlayerReady!: () => void;
+
+  private queueReadyPromise: Promise<void>;
+  private markQueueReady!: () => void;
+
+  private browserReadyPromise: Promise<void>;
+  private markBrowserReady!: () => void;
+
   constructor(host: HTMLElement) {
     this.host = host;
     this.configController = new MassCardConfigController(host);
     this._activeSection = new ContextProvider(this.host, {
       context: activeSectionContext,
+    });
+    this.activePlayerReadyPromise = new Promise((resolve) => {
+      this.markActivePlayerReady = resolve;
+    });
+    this.queueReadyPromise = new Promise((resolve) => {
+      this.markQueueReady = resolve;
+    });
+    this.browserReadyPromise = new Promise((resolve) => {
+      this.markBrowserReady = resolve;
     });
   }
   public set host(host: HTMLElement) {
@@ -80,6 +98,7 @@ export class MassCardController {
         this.Config,
         this.host,
       );
+      this.markActivePlayerReady();
     }
   }
   private _setupActionsController() {
@@ -102,6 +121,7 @@ export class MassCardController {
       this.config,
       this.host,
     );
+    this.markQueueReady();
   }
   private _setupBrowserController() {
     if (!this.hass || !this.config || !this.activeEntityId || this.Browser) {
@@ -113,6 +133,7 @@ export class MassCardController {
       this.activeEntityId,
       this.host,
     );
+    this.markBrowserReady();
   }
 
   public set hass(hass: ExtendedHass | undefined) {
@@ -281,6 +302,15 @@ export class MassCardController {
     this.Queue!.reconnected(hass);
     this.Browser!.reconnected(hass);
     /* eslint-emable @typescript-eslint/no-non-null-assertion */
+  }
+  public async asyncActivePlayerReady(): Promise<void> {
+    return this.activePlayerReadyPromise;
+  }
+  public async asyncQueueReady(): Promise<void> {
+    return this.queueReadyPromise;
+  }
+  public async asyncBrowserReady(): Promise<void> {
+    return this.browserReadyPromise;
   }
   public translate(key: string) {
     return getTranslation(key, this.hass);

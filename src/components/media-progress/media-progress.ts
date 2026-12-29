@@ -32,7 +32,7 @@ export class MassPlayerProgressBar extends LitElement {
 
   private _progPct = 0;
   private _handleBarWidth = 8;
-  private _updateProgress = false;
+  private _updateProgress = true;
   private _isSubscribed = false;
   private _handlePosition = 0;
 

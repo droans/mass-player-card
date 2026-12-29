@@ -219,6 +219,7 @@ export default class BrowserActions {
     playerEntityId: string,
     providers: string[] | null,
     imageSize?: ImageSize,
+    username?: string,
   ): Promise<RecommendationResponse> {
     const _providers = providers ? { providers } : {};
     const _imageSize = imageSize ? { image_size: imageSize } : {};
@@ -233,6 +234,9 @@ export default class BrowserActions {
       },
       return_response: true,
     };
+    if (username) {
+      data.service_data.username = username;
+    }
     return await this.hass.callWS<RecommendationResponse>(data);
   }
   async actionGetArtistAlbums(

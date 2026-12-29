@@ -27,7 +27,7 @@ import {
   useVibrantContext,
 } from "../../const/context";
 import { EnqueueOptions, Thumbnail } from "../../const/enums";
-import { MenuButtonEventData } from "../../const/events";
+import { HaDropdownEventData } from "../../const/events";
 import { Icons } from "../../const/icons";
 import { getEnqueueButtons } from "../../const/media-browser";
 import {
@@ -318,13 +318,13 @@ export class BrowserViewBase extends LitElement {
     this.onTracksEnqueueAction(contentIds, enqueue, shuffle);
   }
 
-  protected onEnqueue = (event_: MenuButtonEventData) => {
+  protected onEnqueue = (event_: HaDropdownEventData) => {
     if (!this.collectionData) {
       return;
     }
     event_.stopPropagation();
     const target = event_.detail;
-    const value = target.option;
+    const value = target.item.value;
     const option = value.split("-", 1)[0] as EnqueueOptions;
     const shuffle = value.endsWith("-shuffle");
     if (

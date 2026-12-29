@@ -1,13 +1,13 @@
 /* eslint-disable no-console */
 import { HassEntity } from "home-assistant-js-websocket";
 import { skipServiceSchema } from "mass-queue-types/packages/mass_queue/actions/skip";
+import { WSResponseSchemaFailure } from "mass-queue-types/packages/mass_queue/types/ws";
 import {
   getInfoWSResponseSchema,
   getInfoWSServiceSchema,
 } from "mass-queue-types/packages/mass_queue/ws/get_info";
 import { RepeatMode } from "../const/enums";
 import { ExtendedHass, ExtendedHassEntity } from "../const/types";
-import { WSResponseSchemaFailure } from "mass-queue-types/packages/mass_queue/types/ws";
 
 export default class PlayerActions {
   private _hass!: ExtendedHass;
