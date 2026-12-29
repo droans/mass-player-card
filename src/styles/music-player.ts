@@ -202,6 +202,9 @@ export default css`
     --button-button-width: 3rem;
     display: block;
   }
+  .player-menu-trigger-icon {
+    --mdc-icon-size: 2rem;
+  }
   .player-track-artist {
     line-height: 1em;
     color: var(--md-sys-color-on-primary-container) !important;
