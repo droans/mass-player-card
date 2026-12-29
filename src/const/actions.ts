@@ -47,10 +47,12 @@ export type GoToDynamicPlaylistService = (
 export type CardEnqueueService = (
   data: mediaCardData,
   enqueue: EnqueueOptions,
+  shuffle: boolean,
 ) => void;
 export type SimilarTracksEnqueueService = (
   contentIds: string | string[],
   enqueue: EnqueueOptions,
+  shuffle: boolean,
 ) => void;
 
 export interface skipServiceData {

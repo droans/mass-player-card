@@ -20,36 +20,46 @@ export default css`
   :host {
     display: block;
   }
-  mpc-menu-button {
-    --menu-button-border-radius: 50%;
-    border-radius: var(--menu-button-border-radius);
-    --menu-button-background-color: var(
-      --browser-button-enqueue-menu-icon-secondary-color
-    );
-    --button-icon-color: var(--browser-button-enqueue-menu-icon-primary-color);
+  button.hidden {
+    height: 0px;
+    background: unset;
+    border: unset;
+    padding: unset;
   }
-  mpc-menu-button::part(menu-button) {
-    --ha-ripple-color: rgba(0, 0, 0, 0);
+  .dropdown-multi {
+    display: flex;
+    column-gap: 6px;
+    position: relative;
+    &::before {
+      content: " ";
+      background-color: var(--md-sys-color-outline-variant);
+      display: block;
+      position: absolute;
+      width: 2px;
+      height: 80%;
+      left: calc(80% - 3px);
+      top: 10%;
+    }
   }
-  mpc-menu-button::part(menu-list-item-svg) {
-    height: 2em;
-    width: 2em;
-  }
-  mpc-menu-button::part(base) {
-    --ha-button-border-radius: unset;
-    height: 72px;
-  }
-  mpc-menu-button::part(menu-button) {
-    --button-button-height: var(--mdc-icon-size);
-    --button-button-width: var(--mdc-icon-size);
-  }
-  mpc-menu-button::part(menu-select-menu) {
-    --control-select-menu-height: unset;
-    --control-select-menu-background-color: unset;
-    --control-select-menu-padding: unset;
-  }
-  mpc-menu-button::part(menu-svg) {
-    --mdc-icon-size: var(--header-expanded-menu-icon-size);
+  .enqueue {
+    --md-sys-shape-corner-medium: 1.5em;
+    background-color: var(--md-sys-color-container-low);
+
+    &.option {
+      flex: 1 1 80%;
+      border-radius: 10% / 50%;
+      border-top-right-radius: 8px;
+      border-bottom-right-radius: 8px;
+    }
+    &.shuffle {
+      flex: 1 1 20%;
+      border-radius: 40% / 50%;
+      border-top-left-radius: 8px;
+      border-bottom-left-radius: 8px;
+    }
+    .icon {
+      --mdc-icon-size: 24px !important;
+    }
   }
   mpc-collection-track-row {
     width: 100%;
@@ -140,6 +150,18 @@ export default css`
     height: 100%;
     flex: 1 1 100%;
     padding-top: 1em;
+  }
+  .svg-menu {
+    border-radius: var(--used-border-radius);
+    --icon-primary-color: var(--button-icon-color);
+    color: var(--md-sys-color-on-secondary-container);
+    --mdc-icon-size: 5rem;
+  }
+  .enqueue-trigger::part(button) {
+    --used-button-background-color: var(
+      --browser-button-enqueue-menu-icon-secondary-color
+    );
+    --button-icon-color: var(--browser-button-enqueue-menu-icon-primary-color);
   }
   #title {
     display: block;

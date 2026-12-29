@@ -573,6 +573,7 @@ Multiple elements on the Music Player tab can be hidden. By default, all element
 | go_to_album_button            | bool  | No       | false       | Hides the skip backwards button              |
 | go_to_similar_tracks_button   | bool  | No       | false       | Hides the skip backwards button              |
 | go_to_dynamic_playlist_button | bool  | No       | false       | Hides the skip backwards button              |
+| lyrics                        | bool  | No       | false       | Hides the lyrics section and lyrics button   |
 
 </detail>
 

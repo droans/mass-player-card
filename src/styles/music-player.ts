@@ -74,6 +74,50 @@ export default css`
     box-shadow: var(--md-sys-elevation-level4);
     border-radius: var(--artwork-border-radius);
   }
+  .flipper {
+    position: relative;
+    height: var(--artwork-height);
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    &.flipped {
+      transform: rotateY(180deg);
+    }
+    flex: 1;
+  }
+  .face {
+    inset: 0;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    &.front {
+      transform: rotateY(0deg);
+      position: relative;
+    }
+    &.lyrics {
+      transform: rotateY(180deg);
+      position: absolute;
+      padding-bottom: 0.5rem;
+    }
+  }
+  .artwork-button {
+    --button-button-height: 3rem;
+    --button-button-width: 3rem;
+  }
+  .icon-artwork-button {
+    height: 2rem;
+    width: 2rem;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .flipper {
+      transition: none;
+    }
+  }
+  .buttons-start {
+    display: flex;
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    column-gap: 0.5rem;
+  }
   button.hidden {
     background: unset;
     border: unset;
@@ -84,11 +128,10 @@ export default css`
     overflow: hidden;
     padding-top: 1rem;
   }
-  .artwork {
-    padding-top: 0.5rem;
+  .lyrics {
+    height: calc(100% - 1rem);
   }
   .controls {
-    flex: 1;
     display: flex;
     flex-direction: column;
   }
@@ -99,6 +142,7 @@ export default css`
     flex-direction: column;
     container-name: player;
     container-type: size;
+    row-gap: 0.5rem;
   }
   ha-dialog.dialog.go-to {
     --ha-dialog-width-md: 35rem;
@@ -147,12 +191,14 @@ export default css`
     --md-sys-shape-corner-medium: 1.5em;
   }
   .menu-item .player-menu-icon {
-    height: 24px;
-    width: 24px;
+    height: 2rem;
+    width: 2rem;
+  }
+  .player-menu-trigger {
+    --button-button-height: 3rem;
+    --button-button-width: 3rem;
   }
   .menu-player {
-    position: absolute;
-    left: 1rem;
   }
   .menu-player-selector {
     justify-content: center;

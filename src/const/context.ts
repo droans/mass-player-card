@@ -93,3 +93,6 @@ export const activeEntityInfoContext =
 
 export const activeUserInfoContext =
   createContext<getUserInfoSuccessWSResponseSchema>(uuid4());
+export const trackLyricsContext = createContext<
+  Record<number, string> | null | undefined
+>(uuid4());

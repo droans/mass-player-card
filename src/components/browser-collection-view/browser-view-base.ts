@@ -293,7 +293,7 @@ export class BrowserViewBase extends LitElement {
     this.addScrollAnimation(imgDivKf, this.imageDivElement as HTMLElement);
   }
 
-  protected enqueueTracks(enqueue: EnqueueOptions) {
+  protected enqueueTracks(enqueue: EnqueueOptions, shuffle: boolean) {
     if (
       !this.tracks ||
       !this.onTracksEnqueueAction ||
@@ -308,10 +308,14 @@ export class BrowserViewBase extends LitElement {
       if (!this.dynamicPlaylistMetadata?.uri) {
         throw new Error(`No dynamic playlist data found!`);
       }
-      this.onTracksEnqueueAction(this.dynamicPlaylistMetadata.uri, enqueue);
+      this.onTracksEnqueueAction(
+        this.dynamicPlaylistMetadata.uri,
+        enqueue,
+        shuffle,
+      );
       return;
     }
-    this.onTracksEnqueueAction(contentIds, enqueue);
+    this.onTracksEnqueueAction(contentIds, enqueue, shuffle);
   }
 
   protected onEnqueue = (event_: MenuButtonEventData) => {
@@ -320,12 +324,17 @@ export class BrowserViewBase extends LitElement {
     }
     event_.stopPropagation();
     const target = event_.detail;
-    const value = target.option as EnqueueOptions;
-    if (this.collectionData.type == "tracks" && value != EnqueueOptions.RADIO) {
-      this.enqueueTracks(value);
+    const value = target.option;
+    const option = value.split("-", 1)[0] as EnqueueOptions;
+    const shuffle = value.endsWith("-shuffle");
+    if (
+      this.collectionData.type == "tracks" &&
+      option != EnqueueOptions.RADIO
+    ) {
+      this.enqueueTracks(option, shuffle);
       return;
     }
-    this.onEnqueueAction(this.collectionData, value);
+    this.onEnqueueAction(this.collectionData, option, shuffle);
   };
 
   protected getGoToButtons(): ListItemData[] {
@@ -377,8 +386,7 @@ export class BrowserViewBase extends LitElement {
       //eslint-disable-next-line @typescript-eslint/no-unsafe-member-access
       return !this.hide.media_browser[hideValue];
     });
-    const goToButtons = this.getGoToButtons();
-    this._enqueue_buttons = [...options, ...goToButtons];
+    this._enqueue_buttons = options;
   }
 
   protected renderImage(): TemplateResult {
@@ -413,17 +421,70 @@ export class BrowserViewBase extends LitElement {
     return html``;
   }
 
-  protected renderEnqueue(): TemplateResult {
+  protected renderGoToAlbum(): TemplateResult {
+    if (!this.Icons || !this.onGoToAlbumAction) {
+      return html``;
+    }
+    return html``;
+  }
+
+  protected renderEnqueueButton(
+    button: ListItemData,
+    shuffle: boolean,
+  ): TemplateResult {
+    const dropdownHtml = html` <ha-dropdown-item
+      class="enqueue option"
+      value=${button.option}
+    >
+      <ha-svg-icon class="icon" slot="icon" .path=${button.icon}></ha-svg-icon>
+      <div class="label">${button.title}</div>
+    </ha-dropdown-item>`;
+    if (!shuffle) {
+      return dropdownHtml;
+    }
     return html`
-      <mpc-menu-button
-        id="enqueue-button"
-        .iconPath=${this.Icons?.PLAY_CIRCLE}
-        .items=${this._enqueue_buttons}
-        @menu-item-selected=${this.onEnqueue}
-        naturalMenuWidth
-        elevation="1"
-        scheme="plain"
-      ></mpc-menu-button>
+      <div class="dropdown-multi">
+        ${dropdownHtml}
+        <ha-dropdown-item
+          class="enqueue shuffle"
+          value="${button.option}-shuffle"
+        >
+          <ha-svg-icon class="icon" .path=${this.Icons?.SHUFFLE}></ha-svg-icon>
+        </ha-dropdown-item>
+      </div>
+    `;
+  }
+
+  protected renderEnqueue(): TemplateResult {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (!this?._enqueue_buttons?.length || !this.onEnqueueAction) {
+      return html``;
+    }
+    const enqueueHtml = this._enqueue_buttons.map((button) => {
+      return this.renderEnqueueButton(button, true);
+    });
+    const goToHtml = this.getGoToButtons().map((button) => {
+      return this.renderEnqueueButton(button, false);
+    });
+    return html`
+      <ha-dropdown
+        id="enqueue-buttons"
+        @wa-select=${this.onEnqueue}
+        placement="bottom"
+      >
+        <mpc-button
+          slot="trigger"
+          class="enqueue-trigger"
+          role="filled"
+          elevation="1"
+        >
+          <ha-svg-icon
+            class="svg-menu"
+            .path=${this.Icons?.PLAY_CIRCLE}
+          ></ha-svg-icon>
+        </mpc-button>
+        ${enqueueHtml} ${goToHtml}
+      </ha-dropdown>
     `;
   }
   protected renderTrack(track: Track, divider: boolean) {

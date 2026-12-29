@@ -44,6 +44,7 @@ import {
 } from "mass-queue-types/packages/mass_queue/actions/get_similar_artists";
 import { getSimilarTracksServiceSchema } from "mass-queue-types/packages/mass_queue/actions/get_similar_tracks";
 import { removePlaylistTracksServiceSchema } from "mass-queue-types/packages/mass_queue/actions/remove_playlist_tracks";
+import { ImageSize } from "mass-queue-types/packages/mass_queue/types/enums";
 import { getTracksServiceResponse } from "mass-queue-types/packages/mass_queue/utils";
 import {
   getInfoWSResponseSchema,
@@ -71,7 +72,6 @@ import {
   MediaLibraryItem,
   RecommendationResponse,
 } from "../const/types";
-import { ImageSize } from "mass-queue-types/packages/mass_queue/types/enums";
 export default class BrowserActions {
   private _hass!: ExtendedHass;
 
@@ -108,24 +108,26 @@ export default class BrowserActions {
       entity_id: playerEntityId,
     });
   }
-  async actionEnqueueMedia(
-    entityId: string,
-    contentId: string | string[],
-    contentType: string,
-    enqueue: EnqueueOptions,
-    userId: string | null = null,
-  ) {
-    const userParameter = userId ? { username: userId } : {};
+  async actionEnqueueMedia(options: {
+    entityId: string;
+    contentId: string | string[];
+    contentType: string;
+    enqueue: EnqueueOptions;
+    shuffle?: boolean;
+    userId?: string | null;
+  }) {
+    const userParameter = options.userId ? { username: options.userId } : {};
     const baseArguments_ = {
-      entity_id: entityId,
-      media_id: contentId,
-      media_type: contentType,
+      entity_id: options.entityId,
+      media_id: options.contentId,
+      media_type: options.contentType,
+      shuffle: options.shuffle,
       ...userParameter,
     };
     const arguments_ =
-      enqueue == EnqueueOptions.RADIO
+      options.enqueue == EnqueueOptions.RADIO
         ? { ...baseArguments_, radio_mode: true }
-        : { ...baseArguments_, enqueue };
+        : { ...baseArguments_, enqueue: options.enqueue };
     await this.hass.callService("music_assistant", "play_media", arguments_);
   }
   async actionGetLibraryRecents(

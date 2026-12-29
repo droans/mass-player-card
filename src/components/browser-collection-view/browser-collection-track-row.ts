@@ -174,20 +174,21 @@ export class MassPlaylistTrackRow extends LitElement {
       this._hasRequestedAllImages = true;
     }
   }
-  private enqueueTrack = (enqueue: EnqueueOptions) => {
+  private enqueueTrack = (enqueue: EnqueueOptions, shuffle: boolean) => {
     if (!this.activeEntityConfig) {
       this.raiseToast(`Cannot enqueue track - no active player found!`);
       return;
     }
     const ent = this.activeEntityConfig.entity_id;
     const user = this.controller?.massUser;
-    void this.browserActions?.actionEnqueueMedia(
-      ent,
-      this.track.media_content_id,
-      "music",
+    void this.browserActions?.actionEnqueueMedia({
+      entityId: ent,
+      contentId: this.track.media_content_id,
+      contentType: "music",
       enqueue,
-      user,
-    );
+      userId: user,
+      shuffle,
+    });
   };
 
   private _createMediaCardServiceData(): mediaCardServiceData {
@@ -230,20 +231,21 @@ export class MassPlaylistTrackRow extends LitElement {
     const enqueue =
       EnqueueConfigMap[this.cardConfig.media_browser.default_enqueue_option];
     const user = this.controller?.massUser;
-    await actions?.actionEnqueueMedia(
-      ent,
-      uri,
-      "music",
-      enqueue == EnqueueOptions.RADIO ? EnqueueOptions.PLAY_NOW : enqueue,
-      user,
-    );
-    await actions?.actionEnqueueMedia(
-      ent,
-      this.collectionURI,
-      "playlist",
-      EnqueueOptions.PLAY_NEXT,
-      user,
-    );
+    await actions?.actionEnqueueMedia({
+      entityId: ent,
+      contentId: uri,
+      contentType: "music",
+      enqueue:
+        enqueue == EnqueueOptions.RADIO ? EnqueueOptions.PLAY_NOW : enqueue,
+      userId: user,
+    });
+    await actions?.actionEnqueueMedia({
+      entityId: ent,
+      contentId: this.collectionURI,
+      contentType: "playlist",
+      enqueue: EnqueueOptions.PLAY_NEXT,
+      userId: user,
+    });
   }
   private removeTrackFromPlaylist() {
     if (!this.activeEntityConfig) {
@@ -270,17 +272,19 @@ export class MassPlaylistTrackRow extends LitElement {
   }
   private onMenuItemSelected = (event_: MenuButtonEventData) => {
     event_.stopPropagation();
-    const option = event_.detail.option;
-    if (option == "remove") {
+    const value = event_.detail.option;
+    if (value == "remove") {
       this.removeTrackFromPlaylist();
-    } else if (option == "go_to_album") {
+    } else if (value == "go_to_album") {
       this.onGoToAlbum();
-    } else if (option == "go_to_artist") {
+    } else if (value == "go_to_artist") {
       this.onGoToArtist();
-    } else if (option == "go_to_dynamic_playlist") {
+    } else if (value == "go_to_dynamic_playlist") {
       this.onGoToDynamicPlaylist();
     } else {
-      this.enqueueTrack(option as EnqueueOptions);
+      const option = value.split("-", 1)[0] as EnqueueOptions;
+      const shuffle = value.endsWith("-shuffle");
+      this.enqueueTrack(option, shuffle);
     }
   };
 

@@ -11,6 +11,8 @@ import { customElement, property, query, state } from "lit/decorators.js";
 import { html } from "lit/static-html.js";
 
 import "../components/grouped-player-menu/grouped-player-menu";
+// eslint-disable-next-line import/no-duplicates
+import "../components/lyrics/lyrics";
 import "../components/marquee-text/marquee-text";
 import "../components/media-progress/media-progress";
 import "../components/player-artwork/player-artwork";
@@ -18,7 +20,6 @@ import "../components/player-controls/player-controls-expressive";
 import "../components/player-selector-menu/player-selector-menu";
 import "../components/section-header/section-header";
 import "../components/volume-row/volume-row";
-
 import {
   activeEntityConfigContext,
   activeMediaPlayerContext,
@@ -34,6 +35,7 @@ import {
   hassUIServicesContext,
   hiddenElementsConfigContext,
   IconsContext,
+  trackLyricsContext,
 } from "../const/context";
 import {
   MediaTypes,
@@ -81,6 +83,8 @@ import {
   playerEntitySupportsFeature,
   playerHasUpdated,
 } from "../utils/utility";
+// eslint-disable-next-line import/no-duplicates
+import { MassPlayerCardLyrics } from "../components/lyrics/lyrics";
 
 @customElement("mpc-music-player-card")
 export class MusicPlayerCard extends LitElement {
@@ -90,6 +94,7 @@ export class MusicPlayerCard extends LitElement {
   @state() private _groupedPlayers?: EntityConfig[];
   @state() private displayGoToAlbums = false;
   @state() private displayGoToArtists = false;
+  @state() private _showLyrics = false;
 
   @consume({ context: configContext, subscribe: true })
   private cardConfig?: Config;
@@ -120,9 +125,11 @@ export class MusicPlayerCard extends LitElement {
   @query("#dialog-favorites") favoritesDialog?: DialogElement;
   @query("#dialog-go-to-albums") albumDialog?: DialogElement;
   @query("#dialog-go-to-artists") artistDialog?: DialogElement;
+  @query("mpc-lyrics") lyricsElement?: MassPlayerCardLyrics;
 
   private _activeEntityConfig!: EntityConfig;
   private _activeEntity!: ExtendedHassEntity;
+  @state() private _trackLyrics?: Record<number, string>;
 
   public selectedPlayerService!: PlayerSelectedService;
 
@@ -160,6 +167,28 @@ export class MusicPlayerCard extends LitElement {
 
   private get groupedPlayers() {
     return this._groupedPlayers;
+  }
+
+  @consume({ context: trackLyricsContext, subscribe: true })
+  private set trackLyrics(lyrics: Record<number, string> | undefined) {
+    this._trackLyrics = lyrics;
+    if (!lyrics || Object.entries(lyrics).length === 0) {
+      this.showLyrics = false;
+      this._trackLyrics = undefined;
+    }
+  }
+  private get trackLyrics() {
+    return this._trackLyrics;
+  }
+
+  public set showLyrics(show: boolean) {
+    if (show == this._showLyrics) {
+      return;
+    }
+    this._showLyrics = show;
+  }
+  public get showLyrics() {
+    return this._showLyrics;
   }
 
   private raiseToast(message: string) {
@@ -382,6 +411,12 @@ export class MusicPlayerCard extends LitElement {
       return;
     }
   };
+  protected onSwapArtworkLyricsClick = () => {
+    this.showLyrics = !this.showLyrics;
+    if (this.showLyrics && this.lyricsElement?.resetPosition) {
+      this.lyricsElement.resetPosition = true;
+    }
+  };
 
   protected hideSectionHeader(): boolean {
     return this.hiddenElements.player.header;
@@ -539,8 +574,10 @@ export class MusicPlayerCard extends LitElement {
     }
     return html`
       <div id="header">
-        ${this.renderPlayerMenu()} ${this.renderPlayerSelector()}
-        ${this.renderGrouped()}
+        <div class="buttons-start">
+          ${this.renderPlayerMenu()} ${this.renderSwapArtworkLyricsButton()}
+        </div>
+        ${this.renderPlayerSelector()} ${this.renderGrouped()}
       </div>
     `;
   }
@@ -738,9 +775,38 @@ export class MusicPlayerCard extends LitElement {
     Render Artwork
   */
   protected renderArtwork(): TemplateResult {
-    return html` <mpc-player-artwork></mpc-player-artwork>`;
+    return html`
+      <div class="artwork">
+        <mpc-player-artwork></mpc-player-artwork>
+      </div>
+    `;
   }
-
+  protected renderLyrics(): TemplateResult {
+    if (this.hiddenElements.player.lyrics) {
+      return html``;
+    }
+    return html`
+      <div class="lyrics">
+        <mpc-lyrics></mpc-lyrics>
+      </div>
+    `;
+  }
+  protected renderSwapArtworkLyricsButton(): TemplateResult {
+    if (!this.trackLyrics || this.hiddenElements.player.lyrics) {
+      return html``;
+    }
+    const icon = this.showLyrics ? this.Icons.ARTWORK : this.Icons.LYRICS;
+    return html`
+      <mpc-button
+        class="artwork-button"
+        role="tonal"
+        elevation="-1"
+        .onPressService=${this.onSwapArtworkLyricsClick}
+      >
+        <ha-svg-icon class="icon-artwork-button" .path=${icon}></ha-svg-icon>
+      </mpc-button>
+    `;
+  }
   /*
     Render Active Track section
   */
@@ -864,19 +930,27 @@ export class MusicPlayerCard extends LitElement {
     if (!this.cardConfig) {
       return html``;
     }
-    return html` <div id="container">
-      ${this.artworkOnly ? html`` : this.renderHeader()}
-      <div class="artwork">${this.renderArtwork()}</div>
-      ${
-        this.artworkOnly
-          ? html``
-          : html`<div class="active-track">${this.renderActiveTrack()}</div>
+    if (this.artworkOnly) {
+      return html` <div id="container">${this.renderArtwork()}</div> `;
+    }
+    return html`
+      <div id="container">
+        ${this.renderHeader()}
+        <div class="flipper-container">
+          <div class="flipper ${this.showLyrics ? `flipped` : ``}">
+            <div class="face front" ?inert=${this.showLyrics}>
+              ${this.renderArtwork()}
+              <div class="active-track">${this.renderActiveTrack()}</div>
+            </div>
+            <div class="face lyrics" ?inert=${!this.showLyrics}>
+              ${this.renderLyrics()}
+            </div>
+          </div>
+        </div>
         <div class="controls">${this.renderControls()}</div>
+        ${this.renderGoToAlbumsDialog()} ${this.renderGoToArtistsDialog()}
       </div>
-    `
-      }
-      ${this.renderGoToAlbumsDialog()} ${this.renderGoToArtistsDialog()}
-    </div>`;
+    `;
   }
   private delayedUpdatePlayerData = () => {
     setTimeout(() => {
@@ -905,18 +979,19 @@ export class MusicPlayerCard extends LitElement {
   }
   protected updated(): void {
     const favoritesDialog = this.favoritesDialog;
-    if (!favoritesDialog) {
-      return;
-    }
-    const actionsDiv = favoritesDialog.shadowRoot?.querySelector("#actions") as
-      HTMLElement | undefined;
-    if (actionsDiv && actionsDiv.style.display != "none") {
-      actionsDiv.style.display = "none";
-    }
-    const contentDiv = favoritesDialog.shadowRoot?.querySelector("#content") as
-      HTMLElement | undefined;
-    if (contentDiv && contentDiv.style.scrollbarWidth != "none") {
-      contentDiv.style.scrollbarWidth = "none";
+    if (favoritesDialog) {
+      const actionsDiv = favoritesDialog.shadowRoot?.querySelector(
+        "#actions",
+      ) as HTMLElement | undefined;
+      if (actionsDiv && actionsDiv.style.display != "none") {
+        actionsDiv.style.display = "none";
+      }
+      const contentDiv = favoritesDialog.shadowRoot?.querySelector(
+        "#content",
+      ) as HTMLElement | undefined;
+      if (contentDiv && contentDiv.style.scrollbarWidth != "none") {
+        contentDiv.style.scrollbarWidth = "none";
+      }
     }
   }
   protected shouldUpdate(_changedProperties: PropertyValues): boolean {

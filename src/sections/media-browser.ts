@@ -548,6 +548,7 @@ export class MediaBrowser extends LitElement {
   private onEnqueue = (
     data: mediaCardPlaylistData,
     enqueue: EnqueueOptions,
+    shuffle: boolean,
   ) => {
     if (!this.controller?.Browser?.actions) {
       return;
@@ -555,29 +556,32 @@ export class MediaBrowser extends LitElement {
     const contentId: string = data.media_content_id;
     const contentType = data.type;
     const user = this.controller.massUser;
-    void this.controller.Browser.actions.actionEnqueueMedia(
-      this.activeEntityConfig.entity_id,
+    void this.controller.Browser.actions.actionEnqueueMedia({
+      entityId: this.activeEntityConfig.entity_id,
       contentId,
       contentType,
       enqueue,
-      user,
-    );
+      userId: user,
+      shuffle,
+    });
   };
   private onSimilarTracksEnqueue = (
     contentIds: string[],
     enqueue: EnqueueOptions,
+    shuffle?: boolean,
   ) => {
     if (!this.controller?.Browser?.actions) {
       return;
     }
     const user = this.controller.massUser;
-    void this.controller.Browser.actions.actionEnqueueMedia(
-      this.activeEntityConfig.entity_id,
-      contentIds,
-      "track",
+    void this.controller.Browser.actions.actionEnqueueMedia({
+      entityId: this.activeEntityConfig.entity_id,
+      contentId: contentIds,
+      contentType: "track",
       enqueue,
-      user,
-    );
+      userId: user,
+      shuffle,
+    });
   };
 
   private onServiceSelect = (data: mediaCardServiceData) => {
@@ -596,13 +600,13 @@ export class MediaBrowser extends LitElement {
       DEFAULT_MEDIA_BROWSER_CONFIG.default_enqueue_option;
     const enqueue = EnqueueConfigMap[defaultEnqueueOption];
     const user = this.controller.massUser;
-    void this.controller.Browser.actions.actionEnqueueMedia(
-      this.activeEntityConfig.entity_id,
-      data.media_content_id,
-      data.media_content_type,
+    void this.controller.Browser.actions.actionEnqueueMedia({
+      entityId: this.activeEntityConfig.entity_id,
+      contentId: data.media_content_id,
+      contentType: data.media_content_type,
       enqueue,
-      user,
-    );
+      userId: user,
+    });
     this.onMediaSelectedAction();
   };
   private onItemSelect = (data: mediaCardItemData) => {
@@ -648,6 +652,7 @@ export class MediaBrowser extends LitElement {
   private onPlaylistEnqueue = (
     data: mediaCardPlaylistData,
     enqueue: EnqueueOptions,
+    shuffle?: boolean,
   ) => {
     if (!this.controller?.Browser?.actions) {
       return;
@@ -655,13 +660,14 @@ export class MediaBrowser extends LitElement {
     const contentId: string = data.media_content_id;
     const contentType = "playlist";
     const user = this.controller.massUser;
-    void this.controller.Browser.actions.actionEnqueueMedia(
-      this.activeEntityConfig.entity_id,
+    void this.controller.Browser.actions.actionEnqueueMedia({
+      entityId: this.activeEntityConfig.entity_id,
       contentId,
       contentType,
       enqueue,
-      user,
-    );
+      userId: user,
+      shuffle,
+    });
   };
   private onSearchLibrarySelect = async () => {
     this.searchLibrary = !this.searchLibrary;
