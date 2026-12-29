@@ -13,7 +13,6 @@ export default css`
     margin-inline: 1rem;
     border-radius: 2rem;
     padding-inline: 0.5rem;
-    box-shadow: var(--md-sys-elevation-level2);
     justify-self: center;
     width: calc(100% - 3rem);
   }
