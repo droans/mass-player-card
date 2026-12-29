@@ -187,13 +187,13 @@ export default css`
 
   .plain {
     --button-background-color: transparent;
-    --button-text-color: var(--md-sys-color-on-tertiary-container);
+    --button-text-color: var(--md-sys-color-on-background);
 
     --button-selected-background-color: transparent;
-    --button-selected-text-color: var(--md-sys-color-on-tertiary-fixed-variant);
+    --button-selected-text-color: var(--md-sys-color-on-background);
 
     --button-unselected-background-color: transparent;
-    --button-unselected-text-color: var(--md-sys-color-on-tertiary-container);
+    --button-unselected-text-color: var(--md-sys-color-on-background);
 
     --button-disabled-background-color: transparent;
     --button-disabled-text-color: var(--md-sys-color-on-surface-variant);

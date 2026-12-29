@@ -94,6 +94,7 @@ export default css`
     padding-bottom: 8px;
     width: max-content;
     text-wrap: nowrap;
+    color: var(--md-sys-color-on-background);
   }
   .media-row.up-next .divider {
     width: 100%;

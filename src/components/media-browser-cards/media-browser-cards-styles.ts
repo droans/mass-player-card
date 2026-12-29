@@ -70,5 +70,6 @@ export default css`
   #title-div {
     display: flex;
     width: 100%;
+    color: var(--md-sys-color-on-background);
   }
 `;

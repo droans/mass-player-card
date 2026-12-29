@@ -35,6 +35,7 @@ export default css`
   .div-players-title {
     display: flex;
     padding-inline: 8px;
+    color: var(--md-sys-color-on-background);
   }
   .players-title {
     font-size: 1.2rem;

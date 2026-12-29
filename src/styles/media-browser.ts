@@ -26,9 +26,15 @@ export default css`
   }
   .chip-icon {
     padding-left: 8px;
+    &.inactive {
+      fill: var(--md-sys-color-on-background);
+    }
   }
   .chip-title {
     padding-right: 8px;
+    &.inactive {
+      color: var(--md-sys-color-on-background);
+    }
   }
   .collection-view {
     height: 100%;
