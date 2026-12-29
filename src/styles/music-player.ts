@@ -64,85 +64,15 @@ export default css`
       --next-prev-button-height: var(--next-prev-icon-height-xsmall);
     }
   }
-
-  mpc-player-artwork {
-    display: flex;
-    justify-content: center;
-    justify-self: center;
-    height: var(--artwork-height);
-    aspect-ratio: 1;
-    box-shadow: var(--md-sys-elevation-level4);
-    border-radius: var(--artwork-border-radius);
-  }
-  .flipper {
-    position: relative;
-    height: var(--artwork-height);
-    transform-style: preserve-3d;
-    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
-    &.flipped {
-      transform: rotateY(180deg);
-    }
-    flex: 1;
-  }
-  .face {
-    inset: 0;
-    -webkit-backface-visibility: hidden;
-    backface-visibility: hidden;
-    &.front {
-      transform: rotateY(0deg);
-      position: relative;
-    }
-    &.lyrics {
-      transform: rotateY(180deg);
-      position: absolute;
-      padding-bottom: 0.5rem;
-    }
-  }
-  .artwork-button {
-    --button-button-height: 3rem;
-    --button-button-width: 3rem;
-  }
-  .icon-artwork-button {
-    height: 2rem;
-    width: 2rem;
-  }
   @media (prefers-reduced-motion: reduce) {
     .flipper {
       transition: none;
     }
   }
-  .buttons-start {
-    display: flex;
-    position: absolute;
-    top: 0.5rem;
-    left: 0.5rem;
-    column-gap: 0.5rem;
-  }
+
   button.hidden {
     background: unset;
     border: unset;
-  }
-  .active-track {
-    margin-inline: 1.75rem;
-    text-align: center;
-    overflow: hidden;
-    padding-top: 1rem;
-  }
-  .lyrics {
-    height: calc(100% - 1rem);
-  }
-  .controls {
-    display: flex;
-    flex-direction: column;
-  }
-  #container {
-    height: var(--mass-player-card-height);
-    border-radius: var(--expressive-border-radius-container);
-    display: flex;
-    flex-direction: column;
-    container-name: player;
-    container-type: size;
-    row-gap: 0.5rem;
   }
   ha-dialog.dialog.go-to {
     --ha-dialog-width-md: 35rem;
@@ -165,22 +95,82 @@ export default css`
         var(--default-border-radius);
     }
   }
-  .thumbnail {
-    height: 3rem;
-    width: 3rem;
-    border-radius: 0.75rem;
+  mpc-player-artwork {
+    display: flex;
+    justify-content: center;
+    justify-self: center;
+    height: var(--artwork-height);
+    aspect-ratio: 1;
+    box-shadow: var(--md-sys-elevation-level4);
+    border-radius: var(--artwork-border-radius);
   }
-  .title {
-    font-size: 1.5rem;
-    font-weight: 500;
-    font-variation-settings: "ROND" 100;
-    font-stretch: 75%;
+
+  .active-track {
+    margin-inline: 1.75rem;
+    text-align: center;
+    overflow: hidden;
+    padding-top: 1rem;
+  }
+  .artwork-button {
+    --button-button-height: 3rem;
+    --button-button-width: 3rem;
+  }
+  .buttons-start {
+    display: flex;
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    column-gap: 0.5rem;
+  }
+  #container {
+    height: var(--mass-player-card-height);
+    border-radius: var(--expressive-border-radius-container);
+    display: flex;
+    flex-direction: column;
+    container-name: player;
+    container-type: size;
+    row-gap: 0.5rem;
+  }
+  .controls {
+    display: flex;
+    flex-direction: column;
+  }
+  .face {
+    inset: 0;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    &.front {
+      transform: rotateY(0deg);
+      position: relative;
+    }
+    &.lyrics {
+      transform: rotateY(180deg);
+      position: absolute;
+      padding-bottom: 0.5rem;
+    }
+  }
+  .flipper {
+    position: relative;
+    height: var(--artwork-height);
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    &.flipped {
+      transform: rotateY(180deg);
+    }
+    flex: 1;
   }
   #header {
     justify-self: center;
     padding-block: 8px;
     display: flex;
     width: 100%;
+  }
+  .icon-artwork-button {
+    height: 2rem;
+    width: 2rem;
+  }
+  .lyrics {
+    height: calc(100% - 1rem);
   }
   .menu-grouped {
     position: absolute;
@@ -194,10 +184,6 @@ export default css`
     height: 2rem;
     width: 2rem;
   }
-  .player-menu-trigger {
-    --button-button-height: 3rem;
-    --button-button-width: 3rem;
-  }
   .menu-player {
   }
   .menu-player-selector {
@@ -210,6 +196,11 @@ export default css`
     z-index: 3;
     border-radius: var(--default-border-radius) var(--default-border-radius) 0px
       0px;
+  }
+  .player-menu-trigger {
+    --button-button-height: 3rem;
+    --button-button-width: 3rem;
+    display: block;
   }
   .player-track-artist {
     line-height: 1em;
@@ -235,6 +226,17 @@ export default css`
     line-height: 1.3em;
     font-family: var(--expressive-font-family);
     margin-top: -0.2em;
+  }
+  .thumbnail {
+    height: 3rem;
+    width: 3rem;
+    border-radius: 0.75rem;
+  }
+  .title {
+    font-size: 1.5rem;
+    font-weight: 500;
+    font-variation-settings: "ROND" 100;
+    font-stretch: 75%;
   }
   #volume {
     flex: 1;
