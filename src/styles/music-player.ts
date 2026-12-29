@@ -179,10 +179,10 @@ export default css`
   .menu-item {
     border-radius: 10% / 50%;
     --md-sys-shape-corner-medium: 1.5em;
-  }
-  .menu-item .player-menu-icon {
-    height: 2rem;
-    width: 2rem;
+    .player-menu-icon {
+      height: 2rem;
+      width: 2rem;
+    }
   }
   .menu-player {
   }
