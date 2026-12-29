@@ -529,6 +529,7 @@ export class MediaBrowserController {
       this.activeEntityId,
       providers,
       DefaultImageSizes.MEDIA_CARD,
+      this.massUser ?? undefined,
     );
     const resp = data.response.response;
 
