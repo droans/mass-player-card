@@ -5,6 +5,10 @@ import {
   getGroupVolumeServiceResponse,
   getGroupVolumeServiceSchema,
 } from "mass-queue-types/packages/mass_queue/actions/get_group_volume";
+import {
+  getTrackLyricsServiceResponse,
+  getTrackLyricsServiceSchema,
+} from "mass-queue-types/packages/mass_queue/actions/get_track_lyrics";
 import { setGroupVolumeServiceSchema } from "mass-queue-types/packages/mass_queue/actions/set_group_volume";
 import { PlayerFeature } from "mass-queue-types/packages/mass_queue/types/enums";
 import { Album } from "mass-queue-types/packages/mass_queue/types/media-items";
@@ -37,6 +41,7 @@ import {
   canGroupWithContext,
   groupedPlayersContext,
   groupVolumeContext,
+  trackLyricsContext,
   useVibrantContext,
   volumeMediaPlayerContext,
 } from "../const/context";
@@ -106,6 +111,7 @@ export class ActivePlayerController {
   public _supportedFeatures: ContextProvider<
     typeof activePlayerFeaturesContext
   >;
+  private _trackLyrics: ContextProvider<typeof trackLyricsContext>;
 
   private _hass!: ExtendedHass;
   private _config!: Config;
@@ -183,6 +189,9 @@ export class ActivePlayerController {
     this._artistsCollectionData = new ContextProvider(host, {
       context: artistsCollectionContext,
       initialValue: [],
+    });
+    this._trackLyrics = new ContextProvider(host, {
+      context: trackLyricsContext,
     });
     this._hass = hass;
     this._browserActions = new BrowserActions(hass);
@@ -315,7 +324,11 @@ export class ActivePlayerController {
       }
       if (currentMediaUri != updatedMediaUri) {
         this.setActiveArtistAndAlbum();
+        if (updatedMediaUri) {
+          void this.getTrackLyrics();
+        }
       }
+      void this.requestProgress();
       if (player.state == "playing") {
         this._requestProgress = true;
         this.startProgressTick();
@@ -339,6 +352,14 @@ export class ActivePlayerController {
   public get activePlayerName(): string {
     return this._activePlayerName.value;
   }
+
+  private set trackLyrics(lyrics: Record<number, string> | null | undefined) {
+    this._trackLyrics.setValue(lyrics);
+  }
+  public get trackLyrics() {
+    return this._trackLyrics.value;
+  }
+
   private set groupMembers(members: string[] | undefined) {
     if (jsonMatch(this._groupMembers.value, members) || !members) {
       return;
@@ -404,12 +425,13 @@ export class ActivePlayerController {
   public get canGroupWith() {
     return this._canGroupWith.value;
   }
-  private set entityInfo(info: getInfoWSResponseSchema) {
-    if (!info.status) {
+  private set entityInfo(info: getInfoWSResponseSchema | undefined) {
+    if (!info?.status) {
       return;
     }
     this._entityInfo.setValue(info);
     this.setActiveArtistAndAlbum();
+    void this.getTrackLyrics();
   }
   public get entityInfo() {
     return this._entityInfo.value;
@@ -475,21 +497,20 @@ export class ActivePlayerController {
         // pass
       }
     }
-    if (!this.carouselElement) {
-      return;
+    if (this.carouselElement) {
+      const config = {
+        subtree: true,
+        childList: true,
+        attributes: true,
+        attributeFilter: ["src", "data-playing"],
+      };
+      const observer = new MutationObserver(this.observerCallback);
+      observer.observe(this.carouselElement, config);
+      this._observer = observer;
     }
-    const config = {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["src", "data-playing"],
-    };
-    const observer = new MutationObserver(this.observerCallback);
-    observer.observe(this.carouselElement, config);
     if (!this.expressiveScheme) {
       this.createAndApplyExpressiveScheme();
     }
-    this._observer = observer;
   }
   private observerCallback = () => {
     if (this._timeout) {
@@ -837,7 +858,7 @@ export class ActivePlayerController {
     return vol;
   }
   public async toggleAutoplay() {
-    if (!this.entityInfo.status) {
+    if (!this.entityInfo?.status) {
       throw new Error(`Cannot toggle autoplay - missing player info!`);
     }
     const autoplayEntity = this.entityInfo.control_entities.autoplay;
@@ -855,7 +876,7 @@ export class ActivePlayerController {
     await this.setQueueInfo();
   }
   public async toggleCrossfade() {
-    if (!this.entityInfo.status) {
+    if (!this.entityInfo?.status) {
       throw new Error(`Cannot toggle crossfade - missing player info!`);
     }
     const crossfadeEntity = this.entityInfo.control_entities.crossfade;
@@ -1053,6 +1074,34 @@ export class ActivePlayerController {
     });
     this.albumsCollectionData = result;
   }
+  private async getTrackLyrics() {
+    if (
+      !this.entityInfo?.status ||
+      !isActive(this.hass, this.activeMediaPlayer, this.activeEntityConfig) ||
+      !this.activeMediaPlayer?.attributes.media_content_id
+    ) {
+      return;
+    }
+    try {
+      const configEntryId = this.entityInfo.entries.mass_queue;
+      const mediaUri = this.activeMediaPlayer.attributes.media_content_id;
+      const data: getTrackLyricsServiceSchema = {
+        type: `call_service`,
+        domain: `mass_queue`,
+        service: `get_track_lyrics`,
+        return_response: true,
+        service_data: {
+          config_entry_id: configEntryId,
+          uri: mediaUri,
+          lyrics_type: `lrc_lyrics`,
+        },
+      };
+      const resp = await this.hass.callWS<getTrackLyricsServiceResponse>(data);
+      this.trackLyrics = resp.response.parsed_lrc_lyrics;
+    } catch {
+      this.trackLyrics = undefined;
+    }
+  }
   private setActiveArtistAndAlbum() {
     const mediaItem = this.playerData?.current_item?.media_item;
     if (!mediaItem) {
@@ -1063,7 +1112,7 @@ export class ActivePlayerController {
     }
     this._collectionMediaItem = mediaItem;
 
-    if (this.entityInfo.status && this.accessToken) {
+    if (this.entityInfo?.status && this.accessToken) {
       void this.setActiveAlbums(
         mediaItem.uri,
         this.entityInfo.entries.mass_queue,
@@ -1229,11 +1278,20 @@ export class ActivePlayerController {
   }
   public subscribeToProgress(callback: TickSubscriber) {
     this.tickSubscribers.push(callback);
+    this.updateTickSubscriber(callback);
   }
   public unsubscribeToProgess(callback: TickSubscriber) {
     this.tickSubscribers = this.tickSubscribers.filter((callback_) => {
       return callback_ != callback;
     });
+  }
+  private updateTickSubscriber(subscriber: TickSubscriber) {
+    const data = {
+      progress: this.mediaPosition,
+      duration: this.mediaDuration,
+      playing: this.activePlayerData?.playing ?? false,
+    };
+    subscriber(data);
   }
   private updateTickSubscribers() {
     const data = {
@@ -1275,6 +1333,7 @@ export class ActivePlayerController {
     this.setActivePlayer(this.activeEntityConfig.entity_id);
     if (this.activeMediaPlayer?.state == "playing") {
       this._requestProgress = true;
+      void this.requestProgress();
       this.startProgressTick();
     }
     this.createObserver();
