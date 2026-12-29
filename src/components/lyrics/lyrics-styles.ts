@@ -27,17 +27,18 @@ export default css`
       font-size: 2rem;
       font-weight: 800;
       color: var(--md-sys-color-on-surface);
-      line-height: 3rem;
-      min-height: 3rem;
+      line-height: 2rem;
+      min-height: 2rem;
+      padding-block: 1.25rem;
     }
     &.before,
     &.after {
       font-size: 1.6rem;
       font-weight: 500;
       color: var(--md-sys-color-on-surface-variant);
-      line-height: 2.2rem;
-      padding-block: 0.2rem;
-      min-height: 2.2rem;
+      line-height: 1.6rem;
+      padding-block: 0.75rem;
+      min-height: 1.6rem;
     }
     &.before {
     }
