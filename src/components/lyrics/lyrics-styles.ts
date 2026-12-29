@@ -39,6 +39,7 @@ export default css`
       line-height: 1.6rem;
       padding-block: 0.75rem;
       min-height: 1.6rem;
+      opacity: 0.75;
     }
     &.before {
     }
