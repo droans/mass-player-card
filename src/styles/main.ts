@@ -179,6 +179,10 @@ export default css`
     --expressive-font-family:
       "Google Sans Flex", "Roboto Flex", var(--ha-font-family-body), "Roboto",
       sans-serif !important;
+    --transition-duration-lyrics-icon: var(
+      --mass-player-card-transition-duration-lyrics-icon,
+      350ms
+    );
   }
 
   ha-card {

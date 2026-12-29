@@ -141,9 +141,14 @@ export class MassPlayerCardLyrics extends LitElement {
     ) {
       return;
     }
-    this.activeLyric.scrollIntoView({ behavior: `smooth`, block: `center` });
+    const scrollOptions = {
+      behavior: `smooth`,
+      block: `center`,
+      container: "nearest",
+    } as ScrollIntoViewOptions;
+    this.activeLyric.scrollIntoView(scrollOptions);
     await delay(100);
-    this.activeLyric.scrollIntoView({ behavior: `smooth`, block: `center` });
+    this.activeLyric.scrollIntoView(scrollOptions);
   }
 
   protected onLyricClick = async (event_: PointerEvent) => {

@@ -137,10 +137,12 @@ export class QueueCard extends LitElement {
     return activeIdx == -1 ? 0 : activeIdx;
   }
   public scrollToActive() {
-    this.currentItemElement?.scrollIntoView({
+    const scrollOptions = {
       block: "start",
       behavior: "auto",
-    });
+      container: "nearest",
+    } as ScrollIntoViewOptions;
+    this.currentItemElement?.scrollIntoView(scrollOptions);
   }
   private onQueueItemSelected = async (queueItemId: string) => {
     if (!this.controller?.Queue) {
