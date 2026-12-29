@@ -795,7 +795,7 @@ export class MusicPlayerCard extends LitElement {
     if (!this.trackLyrics || this.hiddenElements.player.lyrics) {
       return html``;
     }
-    const icon = this.showLyrics ? this.Icons.LYRICS_FILLED : this.Icons.LYRICS_OUTLINE;
+    const iconsClass = this.showLyrics ? `show-lyrics` : `hide-lyrics`;
     return html`
       <mpc-button
         class="artwork-button"
@@ -803,7 +803,18 @@ export class MusicPlayerCard extends LitElement {
         elevation="-1"
         .onPressService=${this.onSwapArtworkLyricsClick}
       >
-        <ha-svg-icon class="icon-artwork-button" .path=${icon}></ha-svg-icon>
+        <div class="icons">
+          <div class="icons-scroller ${iconsClass}">
+            <ha-svg-icon
+              class="icon-artwork-button ${this.showLyrics ? `visible` : `hidden`}"
+              .path=${this.Icons.LYRICS_FILLED}
+            ></ha-svg-icon>
+            <ha-svg-icon
+              class="icon-artwork-button ${this.showLyrics ? `hidden` : `visible`}"
+              .path=${this.Icons.LYRICS_OUTLINE}
+            ></ha-svg-icon>
+          </div>
+        </div>
       </mpc-button>
     `;
   }

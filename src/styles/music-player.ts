@@ -114,6 +114,35 @@ export default css`
   .artwork-button {
     --button-button-height: 3rem;
     --button-button-width: 3rem;
+    --button-icon-size: 2rem;
+    --icons-div-height: calc(var(--button-icon-size) * 2 + 0.5rem);
+    .icons {
+      display: block;
+      position: absolute;
+      height: var(--button-icon-size);
+      width: var(--button-icon-size);
+      top: calc(50% - (var(--button-icon-size) / 2));
+      left: calc(50% - (var(--button-icon-size) / 2));
+      overflow: hidden;
+      .icons-scroller {
+        transition-duration: var(--transition-duration-lyrics-icon, 500ms);
+        transition-property: top;
+        display: flex;
+        row-gap: 0.5rem;
+        position: absolute;
+        left: 0%;
+        &.show-lyrics {
+          top: 0;
+        }
+        &.hide-lyrics {
+          top: calc(-100% - 0.5rem);
+        }
+        .icon-artwork-button {
+          height: var(--button-icon-size);
+          width: var(--button-icon-size);
+        }
+      }
+    }
   }
   .buttons-start {
     display: flex;
@@ -164,10 +193,6 @@ export default css`
     padding-block: 8px;
     display: flex;
     width: 100%;
-  }
-  .icon-artwork-button {
-    height: 2rem;
-    width: 2rem;
   }
   .lyrics {
     height: calc(100% - 1rem);
