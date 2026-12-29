@@ -128,6 +128,7 @@ export default css`
         transition-duration: var(--transition-duration-lyrics-icon, 500ms);
         transition-property: top;
         display: flex;
+        flex-direction: column;
         row-gap: 0.5rem;
         position: absolute;
         left: 0%;
