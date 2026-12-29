@@ -47,7 +47,7 @@ export class MassPlayerArtwork extends LitElement {
   @queryAll("wa-carousel-item") private carouselItems?: WaCarouselItem[];
 
   @consume({ context: controllerContext, subscribe: true })
-  private controller!: MassCardController;
+  private controller?: MassCardController;
   @consume({ context: IconsContext, subscribe: true })
   private Icons!: Icons;
   @consume({ context: configContext, subscribe: true })
@@ -138,7 +138,7 @@ export class MassPlayerArtwork extends LitElement {
     if (navigator.vibrate) {
       navigator.vibrate(VibrationPattern.Player.ACTION_SWIPE);
     }
-    if (!this.controller.Queue) {
+    if (!this.controller?.Queue) {
       return;
     }
     void this.controller.Queue.playQueueItem(item.queue_item_id);
@@ -231,6 +231,7 @@ export class MassPlayerArtwork extends LitElement {
   }
 
   protected async pushQueueArtwork(queue: QueueItems | null) {
+    await this.controller?.asyncActivePlayerReady();
     if (this._pushingArtwork) {
       return;
     }
@@ -286,6 +287,9 @@ export class MassPlayerArtwork extends LitElement {
     playing = false,
     imageUrl?: string,
   ) {
+    if (!this.controller) {
+      return;
+    }
     const element = this.carouselElement?.querySelectorAll("img")[index];
     if (!element) {
       return;
@@ -308,7 +312,8 @@ export class MassPlayerArtwork extends LitElement {
       element.src = imageUrl;
     } else {
       const urlImg =
-        imgs.imageUrl.length > 0 ? imgs.imageUrl : (imgs.fallbackUrl ?? ``);
+        // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+        imgs.imageUrl?.length > 0 ? imgs.imageUrl : (imgs.fallbackUrl ?? ``);
       const imgOrFallback = urlImg.length > 0 ? urlImg : imgs.fallbackThumbnail;
       element.src = imgOrFallback;
     }
@@ -504,8 +509,9 @@ export class MassPlayerArtwork extends LitElement {
     }
     if (
       this.carouselElement &&
-      this.controller.ActivePlayer &&
-      !this.controller.ActivePlayer.carouselElement
+      this.controller?.ActivePlayer &&
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      !this.controller.ActivePlayer?.carouselElement
     ) {
       this.controller.ActivePlayer.carouselElement = this.carouselElement;
     }
