@@ -988,7 +988,7 @@ export class MusicPlayerCard extends LitElement {
       this.openPlaylistDialogOnEvent,
     );
   }
-  protected updated(): void {
+  protected updated(_changedProperties: PropertyValues): void {
     const favoritesDialog = this.favoritesDialog;
     if (favoritesDialog) {
       const actionsDiv = favoritesDialog.shadowRoot?.querySelector(
@@ -1003,6 +1003,9 @@ export class MusicPlayerCard extends LitElement {
       if (contentDiv && contentDiv.style.scrollbarWidth != "none") {
         contentDiv.style.scrollbarWidth = "none";
       }
+    }
+    if (_changedProperties.has("artworkOnly")) {
+      this.showLyrics = false;
     }
   }
   protected shouldUpdate(_changedProperties: PropertyValues): boolean {
@@ -1043,6 +1046,9 @@ export class MusicPlayerCard extends LitElement {
         "open-add-to-playlist-dialog",
         this.openPlaylistDialogOnEvent,
       );
+    }
+    if (this.lyricsElement) {
+      this.showLyrics = false;
     }
   }
   static get styles(): CSSResultGroup {
