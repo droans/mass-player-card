@@ -15,6 +15,7 @@ export default css`
     padding-inline: 0.5rem;
     justify-self: center;
     width: calc(100% - 3rem);
+    mask: linear-gradient(transparent, black 4%, black 96%, transparent);
   }
   .lyrics {
     font-variation-settings: "ROND" 100;
