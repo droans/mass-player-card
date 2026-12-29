@@ -1,6 +1,10 @@
-import WaCarousel from "@droans/webawesome/dist/components/carousel/carousel.js";
 import { DynamicScheme } from "@ktibow/material-color-utilities-nightly";
 import { ContextProvider } from "@lit/context";
+import {
+  getImagePaletteWSServiceResponse,
+  getImagePaletteWSServiceSchema,
+} from "mass-queue-types/packages/mass_queue/ws/get_image_palette";
+
 import {
   getGroupVolumeServiceResponse,
   getGroupVolumeServiceSchema,
@@ -63,7 +67,8 @@ import {
   applyExpressiveScheme,
   generateDefaultExpressiveSchemeColor,
   generateExpressiveSchemeFromColor,
-  getOrGenerateExpressiveScheme,
+  // getOrGenerateExpressiveScheme,
+  getSchemeColorFromRGB,
 } from "../utils/expressive";
 import { getThumbnail } from "../utils/thumbnails";
 import { generateProxiedImageURLForMedia } from "../utils/url";
@@ -118,8 +123,6 @@ export class ActivePlayerController {
   private configController!: MassCardConfigController;
   private _host: HTMLElement;
   private _updatingScheme = false;
-  private _carouselElement?: WaCarousel;
-  private _observer?: MutationObserver;
   private _activeSchemeColor!: number;
   private _timeout?: number;
   private _observerDelay = 300;
@@ -202,12 +205,16 @@ export class ActivePlayerController {
     this._playerDataUpdateInterval = setInterval(() => {
       void this.actionGetCurrentQueue();
     }, this._maxPlayerDataUpdateTimestampDelta);
+    void this.createAndApplyExpressiveScheme();
   }
 
   /*
     Setters/Getters: Generic
   */
   public set hass(hass: ExtendedHass) {
+    const darkThemeChanged =
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      hass?.themes?.darkMode != this._hass?.themes?.darkMode;
     this._hass = hass;
     const currentEntity = this.activeMediaPlayer;
     const newEntity = hass.states[this.activeEntityConfig.entity_id];
@@ -241,14 +248,23 @@ export class ActivePlayerController {
     if (volumeChanged || mutedChanged) {
       this.selectivelyUpdateActivePlayerData();
     }
+    if (darkThemeChanged) {
+      void this.createAndApplyExpressiveScheme();
+    }
   }
   public get hass() {
     return this._hass;
   }
 
   public set config(config: Config) {
+    const updateScheme =
+      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+      config.expressive_scheme != this._config?.expressive_scheme;
     this._config = config;
     this.useVibrant = config.expressive_scheme == "vibrant";
+    if (updateScheme) {
+      void this.createAndApplyExpressiveScheme();
+    }
   }
   public get config() {
     return this._config;
@@ -298,6 +314,7 @@ export class ActivePlayerController {
     this.configController.activeEntityConfig = config;
     if (updatedEntityId != currentEntityId) {
       void this.setupPlayer(config);
+      void this.createAndApplyExpressiveScheme();
     }
   }
   public get activeEntityConfig() {
@@ -324,6 +341,7 @@ export class ActivePlayerController {
       }
       if (currentMediaUri != updatedMediaUri) {
         this.setActiveArtistAndAlbum();
+        void this.createAndApplyExpressiveScheme();
         if (updatedMediaUri) {
           void this.getTrackLyrics();
         }
@@ -474,59 +492,6 @@ export class ActivePlayerController {
   }
 
   /*
-    Setters/Getters: Others
-  */
-  public set carouselElement(element: WaCarousel | undefined) {
-    if (element) {
-      this._carouselElement = element;
-      this.createObserver();
-    }
-  }
-  public get carouselElement() {
-    return this._carouselElement;
-  }
-
-  /*
-    Methods: Generic
-  */
-  private createObserver() {
-    if (this._observer) {
-      try {
-        this._observer.disconnect();
-      } catch {
-        // pass
-      }
-    }
-    if (this.carouselElement) {
-      const config = {
-        subtree: true,
-        childList: true,
-        attributes: true,
-        attributeFilter: ["src", "data-playing"],
-      };
-      const observer = new MutationObserver(this.observerCallback);
-      observer.observe(this.carouselElement, config);
-      this._observer = observer;
-    }
-    if (!this.expressiveScheme) {
-      this.createAndApplyExpressiveScheme();
-    }
-  }
-  private observerCallback = () => {
-    if (this._timeout) {
-      try {
-        clearTimeout(this._timeout);
-      } catch {
-        // assume already canceled
-      }
-    }
-    this._timeout = window.setTimeout(() => {
-      this._timeout = undefined;
-      this.createAndApplyExpressiveScheme();
-    }, this._observerDelay);
-  };
-
-  /*
     Methods: Active player
   */
   private async setupPlayer(entityConfig: EntityConfig) {
@@ -610,7 +575,8 @@ export class ActivePlayerController {
       const updatedArtist = newAttributes.media_artist ?? ``;
       const updatedTitle = newAttributes.media_title ?? ``;
       const updatedArtwork =
-        newAttributes.entity_picture_local ?? newAttributes.entity_picture;
+        newAttributes.entity_picture_local ??
+        newAttributes.entity_picture_local;
 
       if (data.track_album != updatedAlbum) {
         anyChanges = true;
@@ -1186,19 +1152,29 @@ export class ActivePlayerController {
   /*
     Methods: Others
   */
-  public getActiveArtwork(): HTMLElement | undefined {
-    if (!this.carouselElement) {
+  public async createAndApplyExpressiveScheme() {
+    const [scheme, schemeColor] = await this.createExpressiveScheme();
+    if (
+      schemeColor == this._activeSchemeColor &&
+      scheme.variant == this.expressiveScheme?.variant
+    ) {
       return;
     }
-    return this.carouselElement.querySelector("#img-playing") as HTMLElement;
+    this._activeSchemeColor = schemeColor;
+    this.expressiveScheme = scheme;
+    this.applyExpressiveScheme();
   }
-  public createAndApplyExpressiveScheme() {
-    void this.createExpressiveSchemeFromArtwork().then((result) => {
-      if (!result) {
-        return;
-      }
-      this.applyExpressiveScheme();
-    });
+  public async createExpressiveScheme(): Promise<[DynamicScheme, number]> {
+    const schemeColor = await this.getImageSchemeColor();
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    const schemeName = this.config.expressive_scheme ?? `expressive`;
+    const darkMode = this.hass.themes.darkMode;
+    const scheme = generateExpressiveSchemeFromColor(
+      schemeColor,
+      schemeName,
+      darkMode,
+    );
+    return [scheme, schemeColor];
   }
   public applyExpressiveScheme() {
     const scheme = this.expressiveScheme;
@@ -1206,42 +1182,6 @@ export class ActivePlayerController {
       return;
     }
     applyExpressiveScheme(scheme, this._host);
-  }
-
-  public async createExpressiveSchemeFromArtwork(): Promise<
-    DynamicScheme | undefined
-  > {
-    if (this._updatingScheme) {
-      return;
-    }
-    this._updatingScheme = true;
-    const activeArtwork = this.getActiveArtwork();
-    const schemeName = this.config.expressive_scheme;
-    const darkMode = this.hass.themes.darkMode;
-    if (
-      !this.activeMediaPlayer?.attributes.media_content_id ||
-      !activeArtwork
-    ) {
-      const color = generateDefaultExpressiveSchemeColor();
-      const scheme = generateExpressiveSchemeFromColor(
-        color,
-        schemeName,
-        darkMode,
-      );
-      this._activeSchemeColor = color;
-      this.expressiveScheme = scheme;
-      this._updatingScheme = false;
-      return this.expressiveScheme;
-    }
-    const scheme = await getOrGenerateExpressiveScheme(
-      activeArtwork,
-      schemeName,
-      darkMode,
-    );
-    this.expressiveScheme = scheme.scheme;
-    this._activeSchemeColor = scheme.color;
-    this._updatingScheme = false;
-    return this.expressiveScheme;
   }
 
   private tickProgress = async () => {
@@ -1321,8 +1261,6 @@ export class ActivePlayerController {
     this._tickListener = undefined;
   }
   public disconnected() {
-    this._observer?.disconnect();
-    this._observer = undefined;
     this.stopProgressTick();
     if (this._playerDataUpdateInterval) {
       clearInterval(this._playerDataUpdateInterval);
@@ -1336,9 +1274,32 @@ export class ActivePlayerController {
       void this.requestProgress();
       this.startProgressTick();
     }
-    this.createObserver();
     this._playerDataUpdateInterval = setInterval(() => {
       void this.actionGetCurrentQueue();
     }, this._maxPlayerDataUpdateTimestampDelta);
+  }
+
+  private async getImageSchemeColor(): Promise<number> {
+    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
+    if (!this.activeEntityConfig?.entity_id || !this.hass) {
+      return generateDefaultExpressiveSchemeColor();
+    }
+    if (
+      !isActive(this.hass, this.activeMediaPlayer, this.activeEntityConfig) ||
+      !this.activeMediaPlayer?.attributes.media_content_id
+    ) {
+      return generateDefaultExpressiveSchemeColor();
+    }
+    const data: getImagePaletteWSServiceSchema = {
+      type: "mass_queue/get_image_palette",
+      entity_id: this.activeEntityConfig.entity_id,
+      media_uri: this.activeMediaPlayer.attributes.media_content_id,
+    };
+    const resp = await this.hass.callWS<getImagePaletteWSServiceResponse>(data);
+    if (!resp.status && (!("palette" in resp) || !resp.palette.primary)) {
+      return generateDefaultExpressiveSchemeColor();
+    }
+    const [red, green, blue] = resp.palette.primary as [number, number, number];
+    return getSchemeColorFromRGB(red, blue, green);
   }
 }

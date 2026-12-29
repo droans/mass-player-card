@@ -12,13 +12,8 @@ import {
   SchemeRainbow,
   SchemeTonalSpot,
   SchemeVibrant,
-  sourceColorFromImage,
 } from "@ktibow/material-color-utilities-nightly";
 import { ExpressiveScheme } from "../config/config";
-import { UIServicesHass } from "../const/types";
-import { tryPrefetchImageWithFallbacks } from "./utility";
-import { CheckURLResult, getUrlAccessibility } from "./url";
-import localForage from "localforage";
 
 type dynamicSchemeType = new (
   sourceColorHct: Hct,
@@ -107,38 +102,6 @@ export function generateDefaultExpressiveSchemeColor(): number {
   return argb;
 }
 
-export async function generateImageElement(
-  img: string,
-  hass: UIServicesHass,
-  fallbacks: string[] = [],
-): Promise<HTMLImageElement | false> {
-  return (await tryPrefetchImageWithFallbacks(img, fallbacks, hass, true)) as
-    HTMLImageElement | false;
-}
-
-export async function generateExpressiveSourceColorFromImage(
-  img: string,
-  hass: UIServicesHass,
-  fallbacks: string[] = [],
-): Promise<number> {
-  try {
-    const element = await generateImageElement(img, hass, fallbacks);
-    if (!element) {
-      return generateDefaultExpressiveSchemeColor();
-    }
-    return await sourceColorFromImage(element);
-  } catch {
-    return generateDefaultExpressiveSchemeColor();
-  }
-}
-
-export async function generateExpressiveSourceColorFromImageElement(
-  element: HTMLImageElement,
-): Promise<number> {
-  element.crossOrigin = "Anonymous";
-  return await sourceColorFromImage(element);
-}
-
 export function generateExpressiveSchemeFromColor(
   color: number,
   scheme: ExpressiveScheme,
@@ -178,67 +141,16 @@ function _parseColorRgb(color: string) {
   return argbFromRgb(ints[0], ints[1], ints[2]);
 }
 
-export async function getOrGenerateExpressiveScheme(
-  imageElement: HTMLElement,
-  schemeName: ExpressiveScheme,
-  darkMode: boolean,
-): Promise<{ scheme: DynamicScheme; color: number }> {
-  const imgSource = (imageElement as HTMLImageElement | undefined)?.src ?? ``;
-  const isAccessible =
-    getUrlAccessibility(imgSource) === CheckURLResult.ACCESSIBLE;
-  if (!isAccessible) {
-    const color = generateDefaultExpressiveSchemeColor();
-    const scheme = generateExpressiveSchemeFromColor(
-      color,
-      schemeName,
-      darkMode,
-    );
-    return { scheme, color };
-  }
-  const cachedScheme = await getCachedExpressiveScheme(
-    imgSource,
-    schemeName,
-    darkMode,
+export function getSchemeColorFromRGB(
+  red: number,
+  blue: number,
+  green: number,
+): number {
+  return (
+    ((255 << 24) |
+      ((red & 255) << 16) |
+      ((green & 255) << 8) |
+      (blue & 255)) >>>
+    0
   );
-  if (cachedScheme) {
-    return { scheme: cachedScheme, color: cachedScheme.sourceColorArgb };
-  }
-  const color = await generateExpressiveSourceColorFromImageElement(
-    imageElement as HTMLImageElement,
-  );
-  const scheme = generateExpressiveSchemeFromColor(color, schemeName, darkMode);
-  if (imageElement.tagName.toLowerCase() == "img") {
-    await setCachedExpressiveScheme(imgSource, schemeName, darkMode, scheme);
-  }
-  return { scheme, color };
-}
-async function getCachedExpressiveScheme(
-  imageURL: string,
-  schemeName: ExpressiveScheme,
-  darkMode: boolean,
-): Promise<DynamicScheme | undefined> {
-  const key = _createExpressiveKey(imageURL, schemeName, darkMode);
-  const color = await localForage.getItem(key);
-  if (typeof color == "number") {
-    return generateExpressiveSchemeFromColor(color, schemeName, darkMode);
-  }
-  return;
-}
-
-async function setCachedExpressiveScheme(
-  imageURL: string,
-  schemeName: ExpressiveScheme,
-  darkMode: boolean,
-  scheme: DynamicScheme,
-) {
-  const key = _createExpressiveKey(imageURL, schemeName, darkMode);
-  await localForage.setItem(key, scheme.sourceColorArgb);
-}
-
-function _createExpressiveKey(
-  imageURL: string,
-  schemeName: ExpressiveScheme,
-  darkMode: boolean,
-): string {
-  return `${imageURL}-${schemeName}-${darkMode ? `dark` : `light`}`;
 }
