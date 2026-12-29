@@ -541,8 +541,8 @@ export class ActivePlayerController {
     // Set volume player if it has changed
     const currentVolumeEntityId = this.volumeMediaPlayer?.entity_id;
     const volumeState = this.hass.states[entityConfig.volume_entity_id];
-    if (state != volumeState) {
-      this.volumeMediaPlayer = state;
+    if (volumeState != this.volumeMediaPlayer) {
+      this.volumeMediaPlayer = volumeState;
     }
 
     // Set entity info

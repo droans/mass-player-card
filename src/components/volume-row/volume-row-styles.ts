@@ -19,9 +19,6 @@ export default css`
   #button-mute {
     margin-left: 1em;
   }
-  #button-mute .svg {
-    fill: var(--player-button-mute-icon-color);
-  }
   #button-power {
     margin-right: 1em;
   }
@@ -38,7 +35,6 @@ export default css`
   }
 
   .svg.plain {
-    color: var(--md-sys-color-primary);
     height: 3em;
     width: 3em;
   }
