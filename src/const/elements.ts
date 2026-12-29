@@ -2,9 +2,11 @@ import { LitElement } from "lit";
 
 export interface WaAnimation extends LitElement {
   play: boolean;
+  name: string;
   keyframes?: Keyframe[];
   duration?: number;
   iterations?: number;
+  direction: `normal` | `reverse` | `alternate` | `alternate-reverse`;
   cancel?: () => void;
 }
 
