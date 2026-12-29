@@ -26,13 +26,20 @@ export class MassBrowserPlaylistView extends BrowserViewBase {
       return;
     }
     this.loading = true;
-    const tracks = await this.browserActions.actionGetPlaylistTracks(
-      this.collectionData.media_content_id,
-      this.activePlayer.entity_id,
-      DefaultImageSizes.MEDIA_ROW,
-    );
-    this.tracks = tracks.response.tracks;
-    this.loading = false;
+    try {
+      const tracks = await this.browserActions.actionGetPlaylistTracks(
+        this.collectionData.media_content_id,
+        this.activePlayer.entity_id,
+        DefaultImageSizes.MEDIA_ROW,
+      );
+      this.tracks = tracks.response.tracks;
+    } catch {
+      // show "no tracks" instead of an endless spinner
+      this.tracks = [];
+      return;
+    } finally {
+      this.loading = false;
+    }
     let dur = 0;
     this.tracks.forEach((track) => {
       dur += track.duration ?? 0;
@@ -105,18 +112,19 @@ export class MassBrowserPlaylistView extends BrowserViewBase {
       "browser.collections.playlist.unknown_owner",
       this.hassUIServices,
     ) as string;
-    const trackString = this.tracks
-      ? `${this.tracks.length.toString()} ${trackLabel}`
-      : loadingLabel;
+    const trackString =
+      !this.loadingTracks && this.tracks
+        ? `${this.tracks.length.toString()} ${trackLabel}`
+        : loadingLabel;
     const owner = this.playlistMetadata?.response.owner ?? unknwonOwnerLabel;
     return html`
       ${this.renderTitle()}
       <div id="collection-info">
         <div id="tracks-length">${trackString}</div>
         <div id="playlist-duration">
-          ${formatDuration(this.playlistDuration)}
+          ${this.loadingTracks ? "" : formatDuration(this.playlistDuration)}
         </div>
-        <div id="playlist-owner">${owner}</div>
+        <div id="playlist-owner">${this.playlistMetadata ? owner : ""}</div>
       </div>
     `;
   }

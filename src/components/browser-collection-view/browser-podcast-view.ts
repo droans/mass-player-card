@@ -83,9 +83,10 @@ export class MassBrowserPodcastView extends BrowserViewBase {
       "browser.loading",
       this.hassUIServices,
     ) as string;
-    const trackString = this.tracks
-      ? `${this.tracks.length.toString()} ${episodeLabel}`
-      : loadingLabel;
+    const trackString =
+      !this.loadingTracks && this.tracks
+        ? `${this.tracks.length.toString()} ${episodeLabel}`
+        : loadingLabel;
     const desc = this.podcastMetadata?.response.metadata.description ?? ``;
     return html`
       ${this.renderTitle()}

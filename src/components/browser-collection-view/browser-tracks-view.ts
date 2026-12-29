@@ -111,9 +111,10 @@ export class MassBrowserTracksView extends BrowserViewBase {
       "browser.loading",
       this.hassUIServices,
     ) as string;
-    const trackString = this.tracks
-      ? `${this.tracks.length.toString()} ${trackLabel}`
-      : loadingLabel;
+    const trackString =
+      !this.loadingTracks && this.tracks
+        ? `${this.tracks.length.toString()} ${trackLabel}`
+        : loadingLabel;
     const similarTracksLabel = getTranslation(
       "browser.collections.header.similar_tracks",
       this.hassUIServices,

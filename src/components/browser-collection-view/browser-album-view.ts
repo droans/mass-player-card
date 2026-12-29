@@ -21,13 +21,20 @@ export class MassBrowserAlbumView extends BrowserViewBase {
       return;
     }
     this.loading = true;
-    const tracks = await this.browserActions.actionGetAlbumTracks(
-      this.collectionData.media_content_id,
-      this.activePlayer.entity_id,
-      DefaultImageSizes.MEDIA_ROW,
-    );
-    this.tracks = tracks.response.tracks;
-    this.loading = false;
+    try {
+      const tracks = await this.browserActions.actionGetAlbumTracks(
+        this.collectionData.media_content_id,
+        this.activePlayer.entity_id,
+        DefaultImageSizes.MEDIA_ROW,
+      );
+      this.tracks = tracks.response.tracks;
+    } catch {
+      // show "no tracks" instead of an endless spinner
+      this.tracks = [];
+      return;
+    } finally {
+      this.loading = false;
+    }
     this.setHiddenElements();
     await this.getMetadata();
   }
@@ -74,9 +81,10 @@ export class MassBrowserAlbumView extends BrowserViewBase {
       "browser.loading",
       this.hassUIServices,
     ) as string;
-    const trackString = this.tracks
-      ? `${this.tracks.length.toString()} ${trackLabel}`
-      : loadingLabel;
+    const trackString =
+      !this.loadingTracks && this.tracks
+        ? `${this.tracks.length.toString()} ${trackLabel}`
+        : loadingLabel;
     const metadata = this.albumMetadata?.response;
     const artists = metadata?.artists ?? [];
     const artistLs = artists.map((artist) => {
