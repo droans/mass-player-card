@@ -107,6 +107,8 @@ export default css`
   }
   #media img {
     border-radius: var(--browser-card-border-radius) !important;
+    touch-action: none;
+    pointer-events: none;
   }
   .thumbnail-section {
     -webkit-user-select: none;

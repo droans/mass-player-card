@@ -61,6 +61,8 @@ import {
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
 
+const MAX_POINTER_CLICK_HOLD_MOVEMENT_PX = 30;
+
 @customElement("mpc-browser-media-card")
 export class MediaCard extends LitElement {
   @property({ attribute: "direction", type: String })
@@ -81,6 +83,9 @@ export class MediaCard extends LitElement {
   @state() private images?: ImageURLWithFallbacks;
 
   public _hassUI?: UIServicesHass;
+
+  private pointerDownX = 0;
+  private pointerDownY = 0;
 
   @consume({ context: controllerContext, subscribe: true })
   private controller?: MassCardController;
@@ -105,6 +110,7 @@ export class MediaCard extends LitElement {
   private holdDelayMs = 500;
   private _enqueueButtons?: ListItems;
   private _hasRequestedAllImages = false;
+  private _pointerMoveEvent?: PointerEvent;
 
   @consume({ context: hassUIServicesContext, subscribe: true })
   public set hassUI(hass: UIServicesHass | undefined) {
@@ -294,17 +300,35 @@ export class MediaCard extends LitElement {
       this.onEnqueueAction(this._config.data, option, shouldShuffle);
     }
   };
+  private wasPointerMoved(endX: number, endY: number): boolean {
+    const movementX = Math.abs(endX - this.pointerDownX);
+    const movementY = Math.abs(endY - this.pointerDownY);
+    const totalMovement = Math.hypot(movementX, movementY);
+    return totalMovement > MAX_POINTER_CLICK_HOLD_MOVEMENT_PX;
+  }
   private onHold = () => {
     if (this.dropdownElement) {
       this.dropdownElement.open = true;
       return;
     }
     this.removePointerEvents();
+    if (
+      !this._pointerMoveEvent ||
+      this.wasPointerMoved(
+        this._pointerMoveEvent.clientX,
+        this._pointerMoveEvent.clientY,
+      )
+    ) {
+      return;
+    }
+    this._pointerMoveEvent = undefined;
+    this.pointerDownX = 0;
+    this.pointerDownY = 0;
     this.renderDropdown = true;
     this.updateEnqueueButtons();
   };
-  private onPointerMove = () => {
-    this.timeout = undefined;
+  private onPointerMove = (event_: PointerEvent) => {
+    this._pointerMoveEvent = event_;
   };
   private onPointerDown = (event_: PointerEvent) => {
     event_.stopImmediatePropagation();
@@ -312,6 +336,8 @@ export class MediaCard extends LitElement {
       return;
     }
     this.addPointerEvents();
+    this.pointerDownX = event_.clientX;
+    this.pointerDownY = event_.clientY;
     this.timeout = window.setTimeout(() => {
       if (!this.timeout) {
         return;
@@ -326,10 +352,16 @@ export class MediaCard extends LitElement {
     if (event_.button != 0) {
       return;
     }
-    if (this.timeout) {
-      clearTimeout(this.timeout);
+    if (!this.timeout) {
+      return;
+    }
+    clearTimeout(this.timeout);
+    this.timeout = undefined;
+    if (
+      this._pointerMoveEvent &&
+      !this.wasPointerMoved(event_.clientX, event_.clientY)
+    ) {
       this.onSelect(event_);
-      this.timeout = undefined;
     }
   };
   private onSelect = (event_: PointerEvent) => {
