@@ -795,7 +795,7 @@ export class MusicPlayerCard extends LitElement {
     if (!this.trackLyrics || this.hiddenElements.player.lyrics) {
       return html``;
     }
-    const icon = this.showLyrics ? this.Icons.ARTWORK : this.Icons.LYRICS;
+    const icon = this.showLyrics ? this.Icons.LYRICS_FILLED : this.Icons.LYRICS_OUTLINE;
     return html`
       <mpc-button
         class="artwork-button"
