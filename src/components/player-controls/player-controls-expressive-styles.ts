@@ -79,15 +79,28 @@ export default css`
     &:hover {
       transform: scale(1.2);
     }
-    /* &.backwards, &.forwards {
-      height: 100%;
+  }
+  .face {
+    inset: 0;
+    -webkit-backface-visibility: hidden;
+    backface-visibility: hidden;
+    position: relative;
+    &.playing {
+      transform: rotateY(180deg);
     }
-    &.play-pause {
-      height: var(--play-pause-icon-height);
+    &.paused {
+      transform: rotateY(0deg);
+      position: absolute;
     }
-    &.previous, &.next {
-      height: var(--play-pause-icon-height);
-    } */
+  }
+  .flipper {
+    position: relative;
+    transform-style: preserve-3d;
+    transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+    &.flipped {
+      transform: rotateY(180deg);
+    }
+    flex: 1;
   }
   .icons {
     &.favorite.lower.active {

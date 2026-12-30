@@ -75,11 +75,24 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
         class="mpc-button play-pause"
       >
         <div class="icon-wrapper play-pause">
-          <ha-svg-icon
-            .path=${playing ? this.Icons.PAUSE : this.Icons.PLAY}
-            id="${playing ? `icon-play` : `icon-pause`}"
-            class="icons play-pause"
-          ></ha-svg-icon>
+          <div class="flipper-container">
+            <div class="flipper ${playing ? `flipped` : ``}">
+              <div class="face playing" ?inert=${!playing}>
+                <ha-svg-icon
+                  .path=${this.Icons.PAUSE}
+                  id="icon-play"
+                  class="icons play-pause"
+                ></ha-svg-icon>
+              </div>
+              <div class="face paused" ?inert=${!playing}>
+                <ha-svg-icon
+                  .path=${this.Icons.PLAY}
+                  id="icon-pause"
+                  class="icons play-pause"
+                ></ha-svg-icon>
+              </div>
+            </div>
+          </div>
         </div>
       </mpc-button>
     `;
