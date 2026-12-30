@@ -118,88 +118,88 @@ export default css`
     }
   }
 
-  .mpc-button.lower {
-    --ha-button-start-border-radius: var(
-      --lower-controls-button-start-border-radius
-    );
-    --ha-button-end-border-radius: var(
-      --lower-controls-button-end-border-radius
-    );
-    --used-button-border-radius: var(--lower-button-border-radius);
-  }
-  .mpc-button.lower::part(button) {
-    --button-padding-left: 8px;
-    --button-padding-right: 12px;
-    border-radius: var(--button-border-radius);
-  }
-  .mpc-button.lower:hover {
-    --button-border-radius: 40px !important;
-  }
+  .mpc-button {
+    &.lower {
+      --ha-button-start-border-radius: var(
+        --lower-controls-button-start-border-radius
+      );
+      --ha-button-end-border-radius: var(
+        --lower-controls-button-end-border-radius
+      );
+      --used-button-border-radius: var(--lower-button-border-radius);
 
-  .mpc-button.lower:first-of-type {
-    --ha-button-start-border-radius: var(
-      --lower-controls-first-button-start-border-radius
-    );
-    --ha-button-end-border-radius: var(
-      --lower-controls-first-button-end-border-radius
-    );
-    --used-button-border-radius: var(--lower-button-start-border-radius);
-  }
-  .mpc-button.lower:last-of-type {
-    --ha-button-start-border-radius: var(
-      --lower-controls-last-button-start-border-radius
-    );
-    --ha-button-end-border-radius: var(
-      --lower-controls-last-button-end-border-radius
-    );
-    --used-button-border-radius: var(--lower-button-end-border-radius);
-  }
-  .mpc-button.lower:only-of-type {
-    --ha-button-start-border-radius: var(
-      --lower-controls-only-button-start-border-radius
-    );
-    --ha-button-end-border-radius: var(
-      --lower-controls-only-button-end-border-radius
-    );
-    --used-button-border-radius: var(
-      --lower-button-only-border-radius
-    ) !important;
-  }
+      &::part(button) {
+        --button-padding-left: 8px;
+        --button-padding-right: 12px;
+        border-radius: var(--button-border-radius);
+      }
+      &:hover {
+        --button-border-radius: 40px !important;
+      }
+      &:first-of-type {
+        --ha-button-start-border-radius: var(
+          --lower-controls-first-button-start-border-radius
+        );
+        --ha-button-end-border-radius: var(
+          --lower-controls-first-button-end-border-radius
+        );
+        --used-button-border-radius: var(--lower-button-start-border-radius);
+      }
+      &:last-of-type {
+        --ha-button-start-border-radius: var(
+          --lower-controls-last-button-start-border-radius
+        );
+        --ha-button-end-border-radius: var(
+          --lower-controls-last-button-end-border-radius
+        );
+        --used-button-border-radius: var(--lower-button-end-border-radius);
+      }
+      &:only-of-type {
+        --ha-button-start-border-radius: var(
+          --lower-controls-only-button-start-border-radius
+        );
+        --ha-button-end-border-radius: var(
+          --lower-controls-only-button-end-border-radius
+        );
+        --used-button-border-radius: var(
+          --lower-button-only-border-radius
+        ) !important;
+      }
+      &.active {
+        --button-border-radius: 20px;
+      }
+    }
+    &.play-pause {
+      width: 30%;
+      --button-button-height: max(100%, var(--play-pause-button-height));
+      --button-border-radius: var(--play-pause-border-radius);
+      --button-padding: 0px;
+      --button-elevation: var(--md-sys-elevation-level2);
 
-  .mpc-button.lower.active {
-    --button-border-radius: 20px;
-  }
-  .mpc-button.play-pause {
-    width: 30%;
-    --button-button-height: max(100%, var(--play-pause-button-height));
-  }
-  .mpc-button.play-pause::part(button) {
-    width: 100%;
-    height: var(--play-pause-icon-height);
-  }
-  .mpc-button.next,
-  .mpc-button.previous {
-    width: 20%;
-  }
-  :is(.mpc-button.next, .mpc-button.previous)::part(button) {
-    width: 100%;
-    height: 100%;
-    --button-elevation: var(--md-sys-elevation-level1);
-    --button-padding: 0px;
-  }
+      &::part(button) {
+        width: 100%;
+        height: var(--play-pause-icon-height);
+      }
+    }
+    &.next,
+    &.previous {
+      width: 20%;
 
-  .mpc-button.skip {
-    width: 10%;
-  }
-  .mpc-button.skip::part(button) {
-    --button-background-color: var(--md-sys-color-surface-container);
-    width: 100%;
-    aspect-ratio: 1;
-  }
-  .mpc-button.play-pause {
-    --button-border-radius: var(--play-pause-border-radius);
-    --button-padding: 0px;
-    --button-elevation: var(--md-sys-elevation-level2);
+      &::part(button) {
+        width: 100%;
+        height: 100%;
+        --button-elevation: var(--md-sys-elevation-level1);
+        --button-padding: 0px;
+      }
+    }
+    &.skip {
+      width: 10%;
+      &::part(button) {
+        --button-background-color: var(--md-sys-color-surface-container);
+        width: 100%;
+        aspect-ratio: 1;
+      }
+    }
   }
 
   .no-label::part(button) {
