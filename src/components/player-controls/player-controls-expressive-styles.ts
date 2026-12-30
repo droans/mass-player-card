@@ -98,7 +98,7 @@ export default css`
     transform-style: preserve-3d;
     transition: transform 0.6s cubic-bezier(0.4, 0, 0.2, 1);
     &.flipped {
-      transform: rotateY(180deg);
+      transform: rotateY(-180deg);
     }
     flex: 1;
   }
