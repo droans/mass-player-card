@@ -1,12 +1,12 @@
 import { CSSResultOrNative, html, TemplateResult } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { getPodcastServiceResponse } from "mass-queue-types/packages/mass_queue/actions/get_podcast";
+import { DefaultImageSizes } from "../../const/common";
 import { getTranslation } from "../../utils/translations";
 import { delay } from "../../utils/utility";
 import styles from "./browser-podcast-view-styles";
 import { BrowserViewBase } from "./browser-view-base";
 import sharedStyles from "./browser-view-shared-styles";
-import { DefaultImageSizes } from "../../const/common";
 
 @customElement("mpc-collection-podcast-view")
 export class MassBrowserPodcastView extends BrowserViewBase {
@@ -21,24 +21,30 @@ export class MassBrowserPodcastView extends BrowserViewBase {
       return;
     }
     this.loading = true;
-    const resp = await this.browserActions.actionGetPodcastEpisodes(
-      this.collectionData.media_content_id,
-      this.activePlayer.entity_id,
-      DefaultImageSizes.MEDIA_ROW,
-    );
-    if (!this.podcastMetadata) {
-      this.tracks = resp.response.episodes;
+    try {
+      const resp = await this.browserActions.actionGetPodcastEpisodes(
+        this.collectionData.media_content_id,
+        this.activePlayer.entity_id,
+        DefaultImageSizes.MEDIA_ROW,
+      );
+      if (!this.podcastMetadata) {
+        this.tracks = resp.response.episodes;
+      }
+      const img = this.collectionData.media_image;
+      const tracks = resp.response.episodes.map((track) => {
+        track.media_image =
+          track.media_image.length > 0 ? track.media_image : img;
+        return track;
+      });
+      this.tracks = tracks;
+      await this.getPodcastMetadata();
+    } catch {
+      this.raiseToast(`Failed to get episodes for podcast.`);
+      this.tracks = undefined;
+    } finally {
+      this.loading = false;
     }
-    const img = this.collectionData.media_image;
-    const tracks = resp.response.episodes.map((track) => {
-      track.media_image =
-        track.media_image.length > 0 ? track.media_image : img;
-      return track;
-    });
-    this.tracks = tracks;
-    this.loading = false;
     this.setHiddenElements();
-    await this.getPodcastMetadata();
   }
   public async getPodcastMetadata() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
@@ -83,9 +89,15 @@ export class MassBrowserPodcastView extends BrowserViewBase {
       "browser.loading",
       this.hassUIServices,
     ) as string;
+    const noTracksFoundLabel = getTranslation(
+      "browser.collections.label.no_tracks",
+      this.hassUIServices,
+    ) as string;
     const trackString = this.tracks
       ? `${this.tracks.length.toString()} ${episodeLabel}`
-      : loadingLabel;
+      : this.loading
+        ? loadingLabel
+        : noTracksFoundLabel;
     const desc = this.podcastMetadata?.response.metadata.description ?? ``;
     return html`
       ${this.renderTitle()}

@@ -2,13 +2,13 @@ import { CSSResultOrNative, html, TemplateResult } from "lit";
 import { customElement, query, state } from "lit/decorators.js";
 import { getPlaylistServiceResponse } from "mass-queue-types/packages/mass_queue/actions/get_playlist";
 import { PlaylistTrack } from "mass-queue-types/packages/mass_queue/actions/get_playlist_tracks";
+import { DefaultImageSizes } from "../../const/common";
 import { TrackRemovedEventData } from "../../const/events";
 import { getTranslation } from "../../utils/translations";
 import { delay, formatDuration } from "../../utils/utility";
 import { BrowserViewBase } from "../browser-collection-view/browser-view-base";
 import styles from "./browser-playlist-view-styles";
 import sharedStyles from "./browser-view-shared-styles";
-import { DefaultImageSizes } from "../../const/common";
 
 @customElement("mpc-collection-playlist-view")
 export class MassBrowserPlaylistView extends BrowserViewBase {
@@ -26,20 +26,27 @@ export class MassBrowserPlaylistView extends BrowserViewBase {
       return;
     }
     this.loading = true;
-    const tracks = await this.browserActions.actionGetPlaylistTracks(
-      this.collectionData.media_content_id,
-      this.activePlayer.entity_id,
-      DefaultImageSizes.MEDIA_ROW,
-    );
-    this.tracks = tracks.response.tracks;
-    this.loading = false;
-    let dur = 0;
-    this.tracks.forEach((track) => {
-      dur += track.duration ?? 0;
-    });
-    this.playlistDuration = dur;
-    this.setHiddenElements();
-    await this.getPlaylistMetadata();
+    try {
+      const tracks = await this.browserActions.actionGetPlaylistTracks(
+        this.collectionData.media_content_id,
+        this.activePlayer.entity_id,
+        DefaultImageSizes.MEDIA_ROW,
+      );
+      this.tracks = tracks.response.tracks;
+      this.loading = false;
+      let dur = 0;
+      this.tracks.forEach((track) => {
+        dur += track.duration ?? 0;
+      });
+      this.playlistDuration = dur;
+      this.setHiddenElements();
+      await this.getPlaylistMetadata();
+    } catch {
+      this.raiseToast(`Failed to get tracks for playlist!`);
+      this.tracks = undefined;
+    } finally {
+      this.loading = false;
+    }
   }
   public async getPlaylistMetadata() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
@@ -105,9 +112,15 @@ export class MassBrowserPlaylistView extends BrowserViewBase {
       "browser.collections.playlist.unknown_owner",
       this.hassUIServices,
     ) as string;
+    const noTracksFoundLabel = getTranslation(
+      "browser.collections.label.no_tracks",
+      this.hassUIServices,
+    ) as string;
     const trackString = this.tracks
       ? `${this.tracks.length.toString()} ${trackLabel}`
-      : loadingLabel;
+      : this.loading
+        ? loadingLabel
+        : noTracksFoundLabel;
     const owner = this.playlistMetadata?.response.owner ?? unknwonOwnerLabel;
     return html`
       ${this.renderTitle()}

@@ -21,15 +21,21 @@ export class MassBrowserAlbumView extends BrowserViewBase {
       return;
     }
     this.loading = true;
-    const tracks = await this.browserActions.actionGetAlbumTracks(
-      this.collectionData.media_content_id,
-      this.activePlayer.entity_id,
-      DefaultImageSizes.MEDIA_ROW,
-    );
-    this.tracks = tracks.response.tracks;
-    this.loading = false;
-    this.setHiddenElements();
-    await this.getMetadata();
+    try {
+      const tracks = await this.browserActions.actionGetAlbumTracks(
+        this.collectionData.media_content_id,
+        this.activePlayer.entity_id,
+        DefaultImageSizes.MEDIA_ROW,
+      );
+      this.tracks = tracks.response.tracks;
+      this.setHiddenElements();
+      await this.getMetadata();
+    } catch {
+      this.tracks = undefined;
+      this.raiseToast(`Failed to get tracks for album.`);
+    } finally {
+      this.loading = false;
+    }
   }
   public async getMetadata() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
@@ -74,16 +80,31 @@ export class MassBrowserAlbumView extends BrowserViewBase {
       "browser.loading",
       this.hassUIServices,
     ) as string;
+    const noTracksFoundLabel = getTranslation(
+      "browser.collections.label.no_tracks",
+      this.hassUIServices,
+    ) as string;
+    const unknownLabel = getTranslation(
+      "browser.collections.label.unknown",
+      this.hassUIServices,
+    ) as string;
+
     const trackString = this.tracks
       ? `${this.tracks.length.toString()} ${trackLabel}`
-      : loadingLabel;
+      : this.loading
+        ? loadingLabel
+        : noTracksFoundLabel;
     const metadata = this.albumMetadata?.response;
     const artists = metadata?.artists ?? [];
     const artistLs = artists.map((artist) => {
       return artist.name;
     });
     const artistString =
-      artistLs.length > 0 ? artistLs.join(", ") : loadingLabel;
+      artistLs.length > 0
+        ? artistLs.join(", ")
+        : this.loading
+          ? loadingLabel
+          : unknownLabel;
     return html`
       ${this.renderTitle()}
       <div id="collection-info">

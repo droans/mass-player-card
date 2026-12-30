@@ -358,7 +358,7 @@ export class MediaCard extends LitElement {
     clearTimeout(this.timeout);
     this.timeout = undefined;
     if (
-      this._pointerMoveEvent &&
+      !this._pointerMoveEvent ||
       !this.wasPointerMoved(event_.clientX, event_.clientY)
     ) {
       this.onSelect(event_);

@@ -227,7 +227,7 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
         role="filled-variant"
         size="medium"
         id="button-power"
-        class="mpc-button lower ${noLabelClass}"
+        class="mpc-button lower unselected ${noLabelClass}"
         elevation="1"
       >
         ${icon} ${label}
