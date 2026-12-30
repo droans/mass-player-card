@@ -859,6 +859,7 @@ export class MediaBrowser extends LitElement {
       !this.cards ||
       SEARCH_SECTIONS.includes(this.activeSection) ||
       this.activeSubSection == "collection" ||
+      this.activeSubSection == "drill" ||
       this.hiddenElements.media_browser.chips ||
       !this.config
     ) {
