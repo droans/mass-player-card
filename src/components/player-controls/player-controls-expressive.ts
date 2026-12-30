@@ -32,11 +32,13 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
         elevation="-1"
         class="mpc-button skip backwards"
       >
-        <ha-svg-icon
-          .path=${this.Icons.SKIP_BACKWARD}
-          class="icons backwards"
-          id="icon-backwards"
-        ></ha-svg-icon>
+        <div class="icon-wrapper skip backwards">
+          <ha-svg-icon
+            .path=${this.Icons.SKIP_BACKWARD}
+            class="icons backwards"
+            id="icon-backwards"
+          ></ha-svg-icon>
+        </div>
       </mpc-button>
     `;
   }
@@ -50,11 +52,13 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
         elevation="-1"
         class="mpc-button previous"
       >
-        <ha-svg-icon
-          .path=${this.Icons.SKIP_PREVIOUS}
-          class="icons previous"
-          id="icon-previous"
-        ></ha-svg-icon>
+        <div class="icon-wrapper previous">
+          <ha-svg-icon
+            .path=${this.Icons.SKIP_PREVIOUS}
+            class="icons previous"
+            id="icon-previous"
+          ></ha-svg-icon>
+        </div>
       </mpc-button>
     `;
   }
@@ -70,11 +74,13 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
         id="${playing ? `button-play` : `button-pause`}"
         class="mpc-button play-pause"
       >
-        <ha-svg-icon
-          .path=${playing ? this.Icons.PAUSE : this.Icons.PLAY}
-          id="${playing ? `icon-play` : `icon-pause`}"
-          class="icons play-pause"
-        ></ha-svg-icon>
+        <div class="icon-wrapper play-pause">
+          <ha-svg-icon
+            .path=${playing ? this.Icons.PAUSE : this.Icons.PLAY}
+            id="${playing ? `icon-play` : `icon-pause`}"
+            class="icons play-pause"
+          ></ha-svg-icon>
+        </div>
       </mpc-button>
     `;
   }
@@ -88,11 +94,13 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
         class="mpc-button next"
         elevation="-1"
       >
-        <ha-svg-icon
-          .path=${this.Icons.SKIP_NEXT}
-          class="icons next"
-          id="icon-previous"
-        ></ha-svg-icon>
+        <div class="icon-wrapper skip next">
+          <ha-svg-icon
+            .path=${this.Icons.SKIP_NEXT}
+            class="icons next"
+            id="icon-previous"
+          ></ha-svg-icon>
+        </div>
       </mpc-button>
     `;
   }
@@ -109,11 +117,13 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
         elevation="-1"
         class="mpc-button skip forwards"
       >
-        <ha-svg-icon
-          .path=${this.Icons.SKIP_FORWARD}
-          class="icons forwards"
-          id="icon-forwards"
-        ></ha-svg-icon>
+        <div class="icon-wrapper skip forwards">
+          <ha-svg-icon
+            .path=${this.Icons.SKIP_FORWARD}
+            class="icons forwards"
+            id="icon-forwards"
+          ></ha-svg-icon>
+        </div>
       </mpc-button>
     `;
   }

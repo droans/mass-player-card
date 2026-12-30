@@ -26,6 +26,7 @@ export default css`
     --prev-border-radius: 18px 36px 36px 18px !important;
 
     --play-pause-border-radius: 18px !important;
+    --icon-transition-duration: 350ms;
   }
 
   .button-label {
@@ -65,25 +66,48 @@ export default css`
     margin-bottom: 6px;
   }
 
-  .icons.favorite.lower.active {
-    color: var(--md-sys-color-tertiary);
+  .icon-wrapper {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    transition-duration: var(--icon-transition-duration);
+    transition-property: transform;
+    transform: scale(1);
+    height: 100%;
+    place-content: center;
+    &:hover {
+      transform: scale(1.2);
+    }
+    /* &.backwards, &.forwards {
+      height: 100%;
+    }
+    &.play-pause {
+      height: var(--play-pause-icon-height);
+    }
+    &.previous, &.next {
+      height: var(--play-pause-icon-height);
+    } */
+  }
+  .icons {
+    &.favorite.lower.active {
+      color: var(--md-sys-color-tertiary);
+    }
+    &.lower {
+      height: var(--icon-height);
+      width: var(--icon-height);
+    }
+    &.next,
+    &.previous {
+      height: var(--next-prev-icon-height);
+      width: var(--next-prev-icon-height);
+    }
+    &.play-pause {
+      height: var(--play-pause-icon-height);
+      width: var(--play-pause-icon-height);
+    }
   }
 
-  .icons.lower,
-  .icons.lower.active {
-    height: var(--icon-height);
-    width: var(--icon-height);
-  }
-
-  .icons.next,
-  .icons.previous {
-    height: var(--next-prev-icon-height);
-    width: var(--next-prev-icon-height);
-  }
-  .icons.play-pause {
-    height: var(--play-pause-icon-height);
-    width: var(--play-pause-icon-height);
-  }
   .mpc-button.lower {
     --ha-button-start-border-radius: var(
       --lower-controls-button-start-border-radius
@@ -141,6 +165,7 @@ export default css`
   }
   .mpc-button.play-pause::part(button) {
     width: 100%;
+    height: var(--play-pause-icon-height);
   }
   .mpc-button.next,
   .mpc-button.previous {
