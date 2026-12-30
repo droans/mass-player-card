@@ -16,15 +16,23 @@ export class MassBrowserTracksView extends BrowserViewBase {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
       return;
     }
-    this.loading = true;
     const collectionData = this.collectionData as mediaCardTracksData;
-    if (collectionData.dynamic) {
-      await this.getDynamicPlaylistTracks();
-      await this.getDynamicPlaylistMetadata();
-    } else {
-      await this.getSimilarTracks();
+    this.loading = true;
+    try {
+      if (collectionData.dynamic) {
+        await this.getDynamicPlaylistTracks();
+        await this.getDynamicPlaylistMetadata();
+      } else {
+        await this.getSimilarTracks();
+      }
+    } catch {
+      this.tracks = undefined;
+      this.raiseToast(
+        `Failed to get ${collectionData.dynamic ? `dynamic playlist` : `similar tracks`}.`,
+      );
+    } finally {
+      this.loading = false;
     }
-    this.loading = false;
     this.setHiddenElements();
     if (collectionData.dynamic) {
       this._enqueue_buttons = this._enqueue_buttons.filter((button) => {
@@ -111,9 +119,15 @@ export class MassBrowserTracksView extends BrowserViewBase {
       "browser.loading",
       this.hassUIServices,
     ) as string;
+    const noTracksFoundLabel = getTranslation(
+      "browser.collections.label.no_tracks",
+      this.hassUIServices,
+    ) as string;
     const trackString = this.tracks
       ? `${this.tracks.length.toString()} ${trackLabel}`
-      : loadingLabel;
+      : this.loading
+        ? loadingLabel
+        : noTracksFoundLabel;
     const similarTracksLabel = getTranslation(
       "browser.collections.header.similar_tracks",
       this.hassUIServices,

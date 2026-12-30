@@ -35,6 +35,7 @@ import {
   ListItemData,
   ListItems,
   mediaCardCollectionType,
+  ShowToastParameters,
   UIServicesHass,
 } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
@@ -45,7 +46,7 @@ import {
   ImageURLWithFallbacks,
 } from "../../utils/thumbnails";
 import { getTranslation } from "../../utils/translations";
-import { jsonMatch } from "../../utils/utility";
+import { fireToast, jsonMatch } from "../../utils/utility";
 import "../lit-virtualizer/lit-virtualizer";
 import "../marquee-text/marquee-text";
 import "./browser-collection-track-row";
@@ -155,7 +156,7 @@ export class BrowserViewBase extends LitElement {
       return;
     }
     this._collectionData = data;
-    this.tracks = [];
+    this.tracks = undefined;
     this.collectionImages = undefined;
     this._hasRequestedAllImages = false;
     void this.getTracks();
@@ -163,6 +164,13 @@ export class BrowserViewBase extends LitElement {
   }
   public get collectionData() {
     return this._collectionData;
+  }
+
+  protected raiseToast(message: string) {
+    const details: ShowToastParameters = {
+      message,
+    };
+    fireToast(this, details);
   }
 
   protected setHiddenElements() {
@@ -409,9 +417,14 @@ export class BrowserViewBase extends LitElement {
     `;
   }
   protected renderTitle(): TemplateResult {
+    const unknownLabel = getTranslation(
+      "browser.collections.label.unknown",
+      this.hassUIServices,
+    ) as string;
+    const label = this.collectionData?.media_title ?? unknownLabel;
     return html`
       <mpc-marquee-text id="title">
-        <div id="title-text">${this.collectionData?.media_title}</div>
+        <div id="title-text">${label}</div>
       </mpc-marquee-text>
     `;
   }
@@ -533,7 +546,7 @@ export class BrowserViewBase extends LitElement {
         </div>
       `;
     }
-    if (this.tracks?.length === 0) {
+    if (!this.tracks?.length) {
       return this.renderNoTracks();
     }
     return html`

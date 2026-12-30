@@ -2,13 +2,13 @@ import { CSSResultOrNative, html, TemplateResult } from "lit";
 import { customElement, property, query, state } from "lit/decorators.js";
 import { getArtistServiceResponse } from "mass-queue-types/packages/mass_queue/actions/get_artist";
 import { CardSelectedService } from "../../const/actions";
+import { DefaultImageSizes } from "../../const/common";
 import { mediaCardData, MediaCardItem } from "../../const/types";
 import { getTranslation } from "../../utils/translations";
 import { delay } from "../../utils/utility";
 import styles from "./browser-artist-view-styles";
 import { BrowserViewBase } from "./browser-view-base";
 import sharedStyles from "./browser-view-shared-styles";
-import { DefaultImageSizes } from "../../const/common";
 
 @customElement("mpc-collection-artist-view")
 export class MassBrowserArtistView extends BrowserViewBase {
@@ -59,27 +59,33 @@ export class MassBrowserArtistView extends BrowserViewBase {
       return;
     }
     this.loading = true;
-    const topTracks = await this.browserActions.actionGetArtistTopTracks(
-      this.collectionData.media_content_id,
-      this.activePlayer.entity_id,
-      DefaultImageSizes.MEDIA_ROW,
-    );
-    this.tracks = topTracks.response.tracks;
-    if (topTracks.response.tracks.length > 0) {
-      this.tracks = topTracks.response.tracks;
-    } else {
-      const tracks = await this.browserActions.actionGetArtistTracks(
+    try {
+      const topTracks = await this.browserActions.actionGetArtistTopTracks(
         this.collectionData.media_content_id,
         this.activePlayer.entity_id,
         DefaultImageSizes.MEDIA_ROW,
       );
-      this.tracks = tracks.response.tracks;
+      this.tracks = topTracks.response.tracks;
+      if (topTracks.response.tracks.length > 0) {
+        this.tracks = topTracks.response.tracks;
+      } else {
+        const tracks = await this.browserActions.actionGetArtistTracks(
+          this.collectionData.media_content_id,
+          this.activePlayer.entity_id,
+          DefaultImageSizes.MEDIA_ROW,
+        );
+        this.tracks = tracks.response.tracks;
+      }
+      this.setHiddenElements();
+      await this.getMetadata();
+    } catch {
+      this.tracks = undefined;
+      this.raiseToast(`Failed to get tracks for artist.`);
+    } finally {
+      this.getArtistAlbums();
+      this.getSimilarArtists();
+      this.loading = false;
     }
-    this.setHiddenElements();
-    await this.getMetadata();
-    this.getArtistAlbums();
-    this.getSimilarArtists();
-    this.loading = false;
   }
   public async getMetadata() {
     if (!this.browserActions || !this.collectionData || !this.activePlayer) {
@@ -130,9 +136,15 @@ export class MassBrowserArtistView extends BrowserViewBase {
       "browser.loading",
       this.hassUIServices,
     ) as string;
+    const noTracksFoundLabel = getTranslation(
+      "browser.collections.label.no_tracks",
+      this.hassUIServices,
+    ) as string;
     const trackString = this.tracks
       ? `${this.tracks.length.toString()} ${trackLabel}`
-      : loadingLabel;
+      : this.loading
+        ? loadingLabel
+        : noTracksFoundLabel;
     return html`
       ${this.renderTitle()}
       <div id="collection-info">
