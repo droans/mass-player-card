@@ -5,11 +5,13 @@ import {
   LitElement,
   PropertyValues,
   TemplateResult,
+  nothing,
 } from "lit";
 import { customElement, state } from "lit/decorators.js";
 import PlayerActions from "../../actions/player-actions";
 import { Config, EntityConfig } from "../../config/config";
 import {
+  activePlayerDataContext,
   configContext,
   controllerContext,
   groupedPlayersContext,
@@ -19,17 +21,12 @@ import {
   IconsContext,
   useVibrantContext,
 } from "../../const/context";
-import { Thumbnail } from "../../const/enums";
-import {
-  DetailValueEventData,
-  HTMLImageElementEvent,
-  JoinUnjoinEventData,
-} from "../../const/events";
+import { DetailValueEventData, JoinUnjoinEventData } from "../../const/events";
 import { Icons } from "../../const/icons";
-import { PlayersHass, UIServicesHass } from "../../const/types";
+import { PlayerData, PlayersHass, UIServicesHass } from "../../const/types";
 import { MassCardController } from "../../controller/controller";
 import { computeEntityName } from "../../utils/entity-name";
-import { getThumbnail } from "../../utils/thumbnails";
+import { getTranslation } from "../../utils/translations";
 import { jsonMatch } from "../../utils/utility";
 import "../menu-button/menu-button";
 import "../volume-slider/volume-slider";
@@ -49,6 +46,10 @@ export class MassCardPlayerSelector extends LitElement {
   @state()
   @consume({ context: configContext, subscribe: true })
   private config?: Config;
+
+  @state()
+  @consume({ context: activePlayerDataContext, subscribe: true })
+  private playerData?: PlayerData;
 
   @consume({ context: IconsContext, subscribe: true })
   private Icons!: Icons;
@@ -86,112 +87,128 @@ export class MassCardPlayerSelector extends LitElement {
     void this.controller.ActivePlayer?.setActiveGroupVolume(vol);
   };
 
+  private get groupName(): string {
+    const name = this.playerData?.player_name;
+    if (name) {
+      return name;
+    }
+    const entityId = this.controller.ActivePlayer?.activeEntityConfig.entity_id;
+    if (!entityId) {
+      return ``;
+    }
+    return this.playersHass.states[entityId]?.attributes.friendly_name ?? ``;
+  }
+
   protected renderGroupedVolume(): TemplateResult {
     const volumeLevel = this.groupVolumeLevel;
+    const count = this.groupedPlayers.length;
+    const groupLabel = getTranslation(
+      "players.label.group",
+      this.uiHass,
+    ) as string;
+    const speakersLabel = getTranslation(
+      count == 1 ? "players.label.speaker" : "players.label.speakers",
+      this.uiHass,
+    ) as string;
+    const volumeLabel = getTranslation(
+      "players.label.group_volume",
+      this.uiHass,
+    ) as string;
     return html`
-      <div class="grouped-players-item grouped-volume">
-        <div class="player-name-icon">
-          <ha-list-item-base
-            class="grouped-players-select-item"
-            .graphic=${this.Icons.SPEAKER_MULTIPLE}
-            noninteractive
-            hide-label
-          >
-            <ha-svg-icon
-              class="grouped-players-select-item-icon"
-              slot="start"
-              .path=${this.Icons.SPEAKER_MULTIPLE}
-            ></ha-svg-icon>
-            <ha-control-slider
-              part="slider"
-              style="--control-slider-color: var(--md-sys-color-primary) !important"
-              id="grouped-volume"
-              .unit="%"
-              .min="0"
-              .max="100"
-              slot="content"
-              .value=${volumeLevel}
-              @value-changed=${this.onGroupVolumeChange}
-            ></ha-control-slider>
-          </ha-list-item-base>
+      <div class="group-header">
+        <div class="avatar avatar-group">
+          <ha-svg-icon .path=${this.Icons.SPEAKER_MULTIPLE}></ha-svg-icon>
         </div>
-        <div class="divider"></div>
+        <div class="group-text">
+          <div class="group-title">${this.groupName}</div>
+          <div class="group-subtitle">
+            ${groupLabel} · ${count} ${speakersLabel} · ${volumeLabel}
+          </div>
+        </div>
+      </div>
+      <div class="slider-row group-slider-row">
+        <ha-control-slider
+          part="slider"
+          id="grouped-volume"
+          .unit="%"
+          .min="0"
+          .max="100"
+          .value=${volumeLevel}
+          .label=${volumeLabel}
+          @value-changed=${this.onGroupVolumeChange}
+        ></ha-control-slider>
       </div>
     `;
   }
-  private onImgErr = (
-    event_: HTMLImageElementEvent,
-    entityConfig: EntityConfig,
-  ) => {
-    const attributes =
-      this.playersHass.states[entityConfig.entity_id]?.attributes;
-    const locImg = attributes?.entity_picture_local;
-    const nonLocImg = attributes?.entity_picture;
-    const fallback = getThumbnail(this.uiHass, Thumbnail.HEADPHONES);
-    const currentSource = event_.target.src;
-    event_.target.src =
-      currentSource == locImg ? (nonLocImg ?? fallback) : fallback;
-  };
 
-  protected renderGroupedPlayers(): TemplateResult[] {
-    const players = this.groupedPlayers;
-    const ct = players.length;
+  protected renderGroupedPlayers(): TemplateResult {
     const role = this.useVibrant ? `tonal` : `filled-variant`;
-    return this.groupedPlayers.map((item, idx) => {
+    const unjoinLabel = getTranslation(
+      "players.label.unjoin",
+      this.uiHass,
+    ) as string;
+    const leadLabel = getTranslation(
+      "players.label.group_leader",
+      this.uiHass,
+    ) as string;
+    // Music Assistant lists a group's leader first. The other speakers stream
+    // through it, so unjoining it breaks up the whole group and stops playback.
+    const groupEntityId =
+      this.controller.ActivePlayer?.activeEntityConfig.entity_id;
+    const groupMembers: string[] = groupEntityId
+      ? (this.playersHass.states[groupEntityId]?.attributes.group_members ?? [])
+      : [];
+    const leaderId = groupMembers.length > 1 ? groupMembers[0] : undefined;
+    const members = this.groupedPlayers.map((item) => {
       const ent = this.playersHass.states[item.entity_id];
       const name = this.controller.hass
         ? computeEntityName(this.controller.hass, ent, item.name)
         : ``;
-      const img =
-        ent?.attributes.entity_picture_local ?? ent?.attributes.entity_picture;
+      const isLeader = item.entity_id == leaderId;
       return html`
-        <div class="grouped-players-item">
-          <div class="player-name-icon">
-            <ha-list-item-base
-              class="grouped-players-select-item"
-              .graphic=${this.Icons.SPEAKER}
-              noninteractive
-              hide-label
+        <div class="member">
+          <div class="member-head">
+            <div class="avatar avatar-speaker">
+              <ha-svg-icon .path=${this.Icons.SPEAKER}></ha-svg-icon>
+            </div>
+            <span class="member-title"
+              >${name}${
+                isLeader
+                  ? html`<span class="member-note">${leadLabel}</span>`
+                  : nothing
+              }</span
             >
-              <img
-                class="grouped-players-select-item-image"
-                slot="start"
-                src="${img}"
-                loading="lazy"
-                @error=${(event: HTMLImageElementEvent) => {
-                  this.onImgErr(event, item);
-                }}
-              />
-              <span slot="headline" class="grouped-title"> ${name} </span>
-              <span slot="end">
-                <mpc-button
-                  .onPressService=${this.onUnjoinSelect}
-                  role="${role}"
-                  size="small"
-                  elevation="1"
-                  class="grouped-button-unjoin"
-                >
-                  <ha-svg-icon
-                    .path=${this.Icons.LINK_OFF}
-                    class="grouped-svg-unjoin"
-                    .entity="${item.entity_id}"
-                  ></ha-svg-icon>
-                </mpc-button>
-              </span>
-            </ha-list-item-base>
+            ${
+              isLeader
+                ? nothing
+                : html`<mpc-button
+                    .onPressService=${this.onUnjoinSelect}
+                    role="${role}"
+                    size="small"
+                    elevation="-1"
+                    class="grouped-button-unjoin"
+                    title="${unjoinLabel}: ${name}"
+                    aria-label="${unjoinLabel}: ${name}"
+                  >
+                    <ha-svg-icon
+                      .path=${this.Icons.LINK_OFF}
+                      class="grouped-svg-unjoin"
+                      .entity="${item.entity_id}"
+                    ></ha-svg-icon>
+                  </mpc-button>`
+            }
           </div>
-          <ha-list-item-base class="grouped-players-volume-item">
+          <div class="slider-row member-slider-row">
             <mpc-volume-slider
               class="grouped-players-volume-slider"
               maxVolume=${item.max_volume}
               .entityId=${item.volume_entity_id}
-              slot="content"
             ></mpc-volume-slider>
-          </ha-list-item-base>
-          ${idx < ct - 1 ? html`<div class="divider"></div>` : ``}
+          </div>
         </div>
       `;
     });
+    return html`<div class="members">${members}</div>`;
   }
 
   protected render(): TemplateResult {
@@ -206,7 +223,9 @@ export class MassCardPlayerSelector extends LitElement {
         elevation="-1"
         placement="bottom-end"
       >
-        ${this.renderGroupedVolume()} ${this.renderGroupedPlayers()}
+        <div class="group-panel">
+          ${this.renderGroupedVolume()} ${this.renderGroupedPlayers()}
+        </div>
       </mpc-menu-button>
     `;
   }

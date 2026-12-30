@@ -286,6 +286,10 @@ export function playerEntityIsAvailable(
   return !["unknown", "unavailable"].includes(state) && hasQueue;
 }
 
+export function isGroupPlayer(entity: ExtendedHassEntity | undefined): boolean {
+  return entity?.attributes.mass_player_type == "group";
+}
+
 export function playerIsAvailable(
   hass: PlayersHass | undefined,
   entityId: string,

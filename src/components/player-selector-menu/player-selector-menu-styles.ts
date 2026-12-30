@@ -43,6 +43,15 @@ export default css`
     --button-padding-right: 12px;
     --button-button-height: 3rem;
   }
+  .player-note {
+    margin-left: 0.25em;
+    font-size: 0.85em;
+    color: var(--md-sys-color-on-surface-variant);
+  }
+  .player-option[selected] .player-note {
+    color: inherit;
+    opacity: 0.85;
+  }
   #trigger-icon-player {
     --mdc-icon-size: 2rem;
   }

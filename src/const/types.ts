@@ -107,6 +107,7 @@ export interface ListItemData {
   icon: string;
   image?: ListImageData;
   title: string;
+  subtitle?: string;
   disabled?: boolean;
 }
 export type ListItems = ListItemData[];
