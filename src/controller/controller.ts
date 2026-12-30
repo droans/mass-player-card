@@ -84,8 +84,9 @@ export class MassCardController {
     return this._host;
   }
   private setupIfReady() {
-    void this.setMassUser();
     this._setupActiveController();
+    // Needs the active entity, and must run before the browser loads its items.
+    void this.setMassUser();
     this._setupActionsController();
     this._setupQueueController();
     this._setupBrowserController();
@@ -132,6 +133,7 @@ export class MassCardController {
       this.config,
       this.activeEntityId,
       this.host,
+      this.massUser,
     );
     this.markBrowserReady();
   }
@@ -193,7 +195,7 @@ export class MassCardController {
     if (this.Browser) {
       this.Browser.activeEntityId = entity;
     }
-    this._massUser = null;
+    this._massUser = undefined;
     this._massUserInfo = undefined;
     void this.setMassUser();
   }
