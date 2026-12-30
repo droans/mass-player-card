@@ -103,9 +103,6 @@ export default css`
     flex: 1;
   }
   .icons {
-    &.favorite.lower.active {
-      color: var(--md-sys-color-tertiary);
-    }
     &.lower {
       height: var(--icon-height);
       width: var(--icon-height);
