@@ -1,5 +1,5 @@
 import { CSSResultGroup, PropertyValues, TemplateResult } from "lit";
-import { customElement } from "lit/decorators.js";
+import { customElement, query } from "lit/decorators.js";
 import { html, literal } from "lit/static-html.js";
 import { VibrationPattern } from "../../const/common";
 import { PlayerEntitySupportedFeatures, RepeatMode } from "../../const/enums";
@@ -11,6 +11,49 @@ import styles from "./player-controls-expressive-styles";
 
 @customElement("mpc-player-controls-expressive")
 export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
+  @query("#icon-previous") previousIcon!: HTMLElement;
+  @query("#icon-next") nextIcon!: HTMLElement;
+  @query("#icon-backwards") skipBackwardsIcon!: HTMLElement;
+  @query("#icon-forwards") skipForwardsIcon!: HTMLElement;
+
+  private rotateAnimationOptions = { duration: 500, easing: "ease-in-out" };
+
+  private snapAnimationKeyframeValues: [`${number}px`, number][] = [
+    ["8px", 0.35],
+    ["3px", 0.65],
+    ["1px", 0.85],
+  ];
+  private snapAnimationOptions = {
+    duration: 750,
+    easing: "cubic-bezier(0.2, 0, 0, 1)",
+  };
+
+  private generateSnapKeyframes(direction: `left` | `right`) {
+    const homeKeyframe = { transform: "translateX(0)" };
+    const result: Keyframe[] = [homeKeyframe];
+
+    const directionSymbol = direction == `left` ? `-` : ``;
+    this.snapAnimationKeyframeValues.forEach(([px, offset]) => {
+      result.push({ transform: `translateX(${directionSymbol}${px})`, offset });
+    });
+
+    return result;
+  }
+  private generateRotateKeyframes(
+    direction: `clockwise` | `counter-clockwise`,
+  ): Keyframe[] {
+    const startDeg = direction == `clockwise` ? `0deg` : `360deg`;
+    const endDeg = direction == `clockwise` ? `360deg` : `0deg`;
+    return [
+      {
+        transform: `rotate(${startDeg})`,
+      },
+      {
+        transform: `rotate(${endDeg})`,
+      },
+    ];
+  }
+
   protected onFavoriteHold = () => {
     // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
     if (navigator.vibrate) {
@@ -19,42 +62,66 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
     const event_ = new Event("open-add-to-playlist-dialog");
     this.controller.host.dispatchEvent(event_);
   };
+  protected _onPrevious = async (event_: Event) => {
+    const keyFrames = this.generateSnapKeyframes(`left`);
+    this.previousIcon.animate(keyFrames, this.snapAnimationOptions);
+    await this.onPrevious(event_);
+  };
+  protected _onNext = async (event_: Event) => {
+    const keyFrames = this.generateSnapKeyframes(`right`);
+    this.nextIcon.animate(keyFrames, this.snapAnimationOptions);
+    await this.onNext(event_);
+  };
+  protected _onSkipForwards = async () => {
+    const keyFrames = this.generateRotateKeyframes(`clockwise`);
+    this.skipForwardsIcon.animate(keyFrames, this.rotateAnimationOptions);
+    await this.onSkipForwards();
+  };
+  protected _onSkipBackwards = async () => {
+    const keyFrames = this.generateRotateKeyframes(`counter-clockwise`);
+    this.skipBackwardsIcon.animate(keyFrames, this.rotateAnimationOptions);
+    await this.onSkipBackwards();
+  };
   protected renderSkipBackwards(): TemplateResult {
     if (this.hiddenElements.player.skip_backwards_button) {
       return html``;
     }
     return html`
       <mpc-button
-        .onPressService=${this.onSkipBackwards}
+        .onPressService=${this._onSkipBackwards}
         role="filled-variant"
         size="small"
         id="button-skip-backwards"
         elevation="-1"
         class="mpc-button skip backwards"
       >
-        <ha-svg-icon
-          .path=${this.Icons.SKIP_BACKWARD}
-          class="icons backwards"
-          id="icon-backwards"
-        ></ha-svg-icon>
+        <div class="icon-wrapper skip backwards">
+          <ha-svg-icon
+            .path=${this.Icons.SKIP_BACKWARD}
+            class="icons backwards"
+            id="icon-backwards"
+          ></ha-svg-icon>
+        </div>
       </mpc-button>
     `;
   }
   protected renderPrevious(): TemplateResult {
     return html`
       <mpc-button
-        .onPressService=${this.onPrevious}
+        .onPressService=${this._onPrevious}
         role="tonal"
         size="large"
         id="button-previous"
         elevation="-1"
         class="mpc-button previous"
       >
-        <ha-svg-icon
-          .path=${this.Icons.SKIP_PREVIOUS}
-          class="icons previous"
-          id="icon-previous"
-        ></ha-svg-icon>
+        <div class="icon-wrapper previous">
+          <ha-svg-icon
+            .path=${this.Icons.SKIP_PREVIOUS}
+            class="icons previous"
+            id="icon-previous"
+          ></ha-svg-icon>
+        </div>
       </mpc-button>
     `;
   }
@@ -70,29 +137,46 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
         id="${playing ? `button-play` : `button-pause`}"
         class="mpc-button play-pause"
       >
-        <ha-svg-icon
-          .path=${playing ? this.Icons.PAUSE : this.Icons.PLAY}
-          id="${playing ? `icon-play` : `icon-pause`}"
-          class="icons play-pause"
-        ></ha-svg-icon>
+        <div class="icon-wrapper play-pause">
+          <div class="flipper-container">
+            <div class="flipper ${playing ? `flipped` : ``}">
+              <div class="face playing" ?inert=${!playing}>
+                <ha-svg-icon
+                  .path=${this.Icons.PAUSE}
+                  id="icon-play"
+                  class="icons play-pause"
+                ></ha-svg-icon>
+              </div>
+              <div class="face paused" ?inert=${!playing}>
+                <ha-svg-icon
+                  .path=${this.Icons.PLAY}
+                  id="icon-pause"
+                  class="icons play-pause"
+                ></ha-svg-icon>
+              </div>
+            </div>
+          </div>
+        </div>
       </mpc-button>
     `;
   }
   protected renderNext(): TemplateResult {
     return html`
       <mpc-button
-        .onPressService=${this.onNext}
+        .onPressService=${this._onNext}
         role="tonal"
         size="large"
         id="button-next"
         class="mpc-button next"
         elevation="-1"
       >
-        <ha-svg-icon
-          .path=${this.Icons.SKIP_NEXT}
-          class="icons next"
-          id="icon-previous"
-        ></ha-svg-icon>
+        <div class="icon-wrapper skip next">
+          <ha-svg-icon
+            .path=${this.Icons.SKIP_NEXT}
+            class="icons next"
+            id="icon-next"
+          ></ha-svg-icon>
+        </div>
       </mpc-button>
     `;
   }
@@ -102,18 +186,20 @@ export class MassPlayerControlsExpressive extends MassPlayerControlsBase {
     }
     return html`
       <mpc-button
-        .onPressService=${this.onSkipForwards}
+        .onPressService=${this._onSkipForwards}
         role="filled-variant"
         size="small"
         id="button-skip-forwards"
         elevation="-1"
         class="mpc-button skip forwards"
       >
-        <ha-svg-icon
-          .path=${this.Icons.SKIP_FORWARD}
-          class="icons forwards"
-          id="icon-forwards"
-        ></ha-svg-icon>
+        <div class="icon-wrapper skip forwards">
+          <ha-svg-icon
+            .path=${this.Icons.SKIP_FORWARD}
+            class="icons forwards"
+            id="icon-forwards"
+          ></ha-svg-icon>
+        </div>
       </mpc-button>
     `;
   }
